@@ -15,6 +15,7 @@
 #include "menu_core.h"
 #include "../config/keymap_load.h"
 #include "../handler/upreq.h"
+#include "../tty/qmark.h"
 #include "keymap_default.inc"
 
 /* ixemul runs main on a stack of this size (ncurses and the UI library are deep); the cookie is what
@@ -216,6 +217,10 @@ static int viewer(void)
 int main(int argc, char **argv)
 {
     int rc;
+    if (qmark_argv(argc, argv)) { /* `amarchy-menu ?` shows the usage and ends */
+        fputs("usage: amarchy-menu menu [node] | viewer\n", stdout);
+        return 0;
+    }
     at_mark("start");
     keymap_load(&km, km_default_text);
     if (argc < 2) {

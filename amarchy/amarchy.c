@@ -16,6 +16,7 @@
 #include "../claude/util.h"
 #include "../config/keymap_load.h"
 #include "../handler/upactive.h"
+#include "../tty/qmark.h"
 #include "keymap_default.inc"
 
 struct RxsLib *RexxSysBase;
@@ -189,6 +190,10 @@ int main(void)
     struct RDArgs *rda;
     LONG args[1] = { 0 };
     int pri = 0;
+    if (qmark_line((const char *)GetArgStr())) { /* `Amarchy ?` shows the template and ends */
+        PutStr((STRPTR)"CX_PRIORITY/K/N\n");
+        return 0;
+    }
     if ((rda = ReadArgs((STRPTR)"CX_PRIORITY/K/N", args, 0))) {
         if (args[0])
             pri = (int)*(LONG *)args[0];
