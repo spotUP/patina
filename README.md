@@ -19,6 +19,8 @@ Patina is the desktop layer for AmigaOS 3, made for [UP-Term](https://github.com
 
 ![Patina theme list](docs/patina-menu-themes.png)
 
+Both lists scroll: the menu is at most 70% of the screen high, so the last row of each list shows only a part.
+
 ## Install
 
 1. Install the base package UP-Term 1.2 or newer: [spotUP/vtcon releases](https://github.com/spotUP/vtcon/releases/latest).
