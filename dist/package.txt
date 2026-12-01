@@ -1,0 +1,26 @@
+# The archive `make dist-patina` writes, in the format of vtcon dist/packages.txt (tools/pkgs.py reads it).
+# Patina is the authority of this row: vtcon's packages.txt row equals it (split plan S8).
+#   id          short name used by the Makefile, the tests and the rig scripts
+#   archive     the lha archive and the drawer in it
+#   version     <major>.<minor> of this archive
+#   needs-base  lowest base version the archive needs; "-" for the base itself
+#               and for a stand-alone package (own name, no UP-Term prefix: it
+#               installs on a Workbench with no UP-Term, K2-1 and the owner 2026-10-13)
+#   ixemul      lowest ixemul.library version the archive needs. With a needs-base
+#               it is the base's (nvim: "80", the patched library). A stand-alone
+#               archive with a version here carries an ixemul.library of its own and
+#               installs it only when no library of that version or newer is there
+#               (Python3: 47, never a downgrade, never over UP-Term's patched one)
+#   record      where an install leaves its MANIFEST, VERSIONS and options:
+#               UP-Term:pkg/<archive> when it needs the base, ENVARC:upkg/<archive>
+#               when it stands alone
+#   handed      kit paths (comma separated) the base hands over to this
+#               archive: the base's Update leaves them alone (kit-split D7)
+#   consumes    the repositories (comma separated; vtcon is this one) the archive is
+#               built from: the lines of its Files/VERSIONS (tools/mkversions.sh)
+#   launch      the AmigaDOS command line that starts the program from vsh, at the path the
+#               archive installs it; "-" for a package with nothing to start (libraries, git,
+#               perl, plain tools). upkg browse launches it on Enter; the .ipk control file
+#               and the Packages index carry it as `Launch:`
+# id    archive    version  needs-base  ixemul  record                 handed                                                consumes  launch
+patina  up-patina  1.1  1.2  -  UP-Term:pkg/up-patina  Files/Patina,Files/patina-menu,Files/patina-gui,Files/patina-index,Files/patina-flat,Files/patina-icons,Files/amnotify,Files/AmTile,Files/patina-themes,Files/lucide,Files/phosphor,Files/wbstartup,Files/bar.conf  patina  UP-Term:bin/Patina

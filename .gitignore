@@ -3,3 +3,4 @@ build/
 vendor/
 thoughts/spot/
 thoughts/searchable/
+__pycache__/
