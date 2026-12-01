@@ -191,6 +191,7 @@ $(BUILD)/patina_host: $(PATINA_HOST_OBJ)
 TEST_PY ?= python3.14
 # Source guards moved from vtcon in S9; they pass at Patina main. The other tests/*.py are not in this list yet.
 PATINA_PY_TESTS := \
+  tests/test_ipd_no_dos_under_list.py \
   tests/test_bar_font.py \
   tests/test_flat_clone_stack.py \
   tests/test_flat_hook_locks.py \
