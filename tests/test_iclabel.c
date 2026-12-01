@@ -8,6 +8,20 @@
 #include "../render/iconpen_core.h"
 #include "render/aa_ink_rule.h"
 
+/* S10-REL-AA-DEPTH: the depth gate. 8 role pens + 4 shades: off at 1-3 planes, on from 4 planes, on for true colour (RTG) */
+static void t_aa_screen(void)
+{
+    CHECK(!icl_aa_screen_ok(0));
+    CHECK(!icl_aa_screen_ok(1));
+    CHECK(!icl_aa_screen_ok(2));
+    CHECK(!icl_aa_screen_ok(3));
+    CHECK(icl_aa_screen_ok(4));
+    CHECK(icl_aa_screen_ok(8));
+    CHECK(icl_aa_screen_ok(16));
+    CHECK(icl_aa_screen_ok(24));
+    CHECK(icl_aa_screen_ok(32));
+}
+
 static void t_accept(void)
 {
     /* a Workbench label inside a drawer of inner area 4..195, 11..97 */
@@ -426,6 +440,7 @@ static void t_tab_reap_closed_only(void)
 
 void suite_iclabel(void)
 {
+    t_aa_screen();
     t_accept();
     t_mask();
     t_coverage();

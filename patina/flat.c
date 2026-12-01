@@ -2184,7 +2184,7 @@ static int icl_label(flatshared *r, struct RastPort *rp, CONST_STRPTR str, ULONG
     if (!icl_box(r, rp, w, str, count, b))
         return 0;
     depth = (int)GetBitMapAttr(rp->BitMap, BMA_DEPTH);
-    if (depth > 8 && !icl_cgx)
+    if ((depth > 8 && !icl_cgx) || !icl_aa_screen_ok(depth))   /* S10-REL-AA-DEPTH: too few colours for the shades */
         return 0;
     if (!AttemptSemaphore(&icl_ss)) {
         r->lskip++;

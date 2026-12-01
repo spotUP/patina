@@ -5,6 +5,14 @@
 #include "render/iconpen_core.h"
 #include "render/flat_core.h"
 #include "render/aa_ink_rule.h"
+#include "render/gthemes_core.h"   /* DK_ROLES */
+
+int icl_aa_screen_ok(int depth)
+{
+    if (depth > 8)
+        return 1;
+    return depth > 0 && (1L << depth) - DK_ROLES >= AA_INK_SHADES_LOW;
+}
 
 int icl_accept(int aa_on, int mode, int apen, int bpen, int x, int y, int w, int h, int il, int it, int ir, int ib)
 {

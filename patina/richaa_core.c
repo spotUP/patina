@@ -7,7 +7,7 @@ unsigned long rich_aa_calls;
 int rich_corners(int depth, int x, int y, int w, int h, unsigned long fg, unsigned long bg, rich_put_fn put, void *ctx)
 {
     int r, c, dx, dy, n = 0;
-    if (!put || depth < RICH_MIN_DEPTH || w < 3 || h < 3)
+    if (!put || !icl_aa_screen_ok(depth) || w < 3 || h < 3)
         return 0;
     r = raa_radius(h);
     if (r > h / 2)

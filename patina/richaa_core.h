@@ -7,8 +7,8 @@
 #define PATINA_RICHAA_CORE_H
 
 #include "roundaa_core.h"
+#include "iclabel_core.h"   /* icl_aa_screen_ok */
 
-#define RICH_MIN_DEPTH 4       /* below 16 colours the pens cannot show a shade: the box keeps its stock square corners */
 
 /* Writes the colour of one pixel (screen coordinates), rgb a mix of the box colour fg over bg; the host decides colour or pen
  * (a pen screen: raa_pen_colour, roundaa_core.h) */
@@ -16,7 +16,7 @@ typedef void (*rich_put_fn)(void *ctx, int x, int y, unsigned long rgb, unsigned
 
 /* Blends the four corners of the filled box (x, y, w, h) of colour fg over bg. Returns the pixels written (corner pixels with
  * coverage under 255, those with coverage 0 included: they take bg back); 0 and nothing written when the box is under 3 x 3 or
- * the screen is under RICH_MIN_DEPTH deep. rich_aa_calls counts every call that wrote (the tests' and the rig's proof it ran). */
+ * the screen fails icl_aa_screen_ok (too few colours for a shade). rich_aa_calls counts every call that wrote (the tests' and the rig's proof it ran). */
 int rich_corners(int depth, int x, int y, int w, int h, unsigned long fg, unsigned long bg, rich_put_fn put, void *ctx);
 
 extern unsigned long rich_aa_calls;

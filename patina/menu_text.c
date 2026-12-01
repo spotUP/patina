@@ -291,13 +291,14 @@ menu_text *mt_open(struct Screen *scr, int square, const char *spec, int aa)
     long size = 0;
     mtc_src src;
     fontpair_choice ch[FONTPAIR_MENU_MAX];
-    int i, n;
+    int i, n, depth;
     if (!m)
         return 0;
     m->scr = scr;
-    m->aa = aa;
+    depth = (int)GetBitMapAttr(scr->RastPort.BitMap, BMA_DEPTH);
+    m->aa = aa && icl_aa_screen_ok(depth);   /* S10-REL-AA-DEPTH: too few colours for the shades: hard edges */
     /* a true-colour screen draws every colour as itself (mt_fill, mt_draw): its pens are few and taken */
-    if (GetBitMapAttr(scr->RastPort.BitMap, BMA_DEPTH) > 8 && (m->cgx = OpenLibrary((STRPTR)"cybergraphics.library", 41)) != 0)
+    if (depth > 8 && (m->cgx = OpenLibrary((STRPTR)"cybergraphics.library", 41)) != 0)
         m->truecolor = 1;
     menu_screen_aspect(scr, &m->rx, &m->ry);
     if (!prefs_font_parse(spec, name, sizeof name, &size))

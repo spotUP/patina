@@ -274,7 +274,7 @@ static void rich_put(void *u, int x, int y, unsigned long rgb, unsigned long fg,
 }
 
 /* The box x0..y1 filled in role with antialiased rounded corners blended over bgrole (the colour around it); depth under
- * RICH_MIN_DEPTH keeps the square stock box */
+ * a screen failing icl_aa_screen_ok keeps the square stock box */
 static void fill_round(gui *g, int role, int bgrole, int x0, int y0, int x1, int y1)
 {
     fill(g, role, x0, y0, x1, y1);
