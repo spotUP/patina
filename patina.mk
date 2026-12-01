@@ -32,9 +32,10 @@ $(KEYMAP_DEFAULT_INC): $(UPCORE)/tools/gen_keymap_default.py $(UPCORE)/dist/keym
 	python3 $(UPCORE)/tools/gen_keymap_default.py $(UPCORE)/dist/keymap $@
 endif
 # libupkgui (patina-menu): a pinned upterm-ports commit (tools/upkgui.rev), unpacked and built under build/upkgui.
-ifndef UPKGUI_SYS
+# patina-menu links with upterm-ports' m68k-cc, so these must be set even when UPKGUI_SYS is given.
 UPTERM_ROOT ?= $(abspath $(PATINA)/..)
 UPTERM_PORTS ?= $(UPTERM_ROOT)/upterm-ports
+ifndef UPKGUI_SYS
 UPKGUI_REV := $(strip $(shell cat $(PATINA)/tools/upkgui.rev))
 UPKGUI_HOME ?= $(PATINA)/$(BUILD)/upkgui/$(UPKGUI_REV)
 UPKGUI_SYS ?= $(UPKGUI_HOME)/src/build/sysroot/UP-Term
