@@ -33,6 +33,11 @@ void suite_themeprev(void);
 void suite_menusrv(void);
 void suite_menu_text(void);
 void suite_tile(void);
+void suite_gthemes(void);
+void suite_desk(void);
+void suite_desk_start_apply(void);
+void suite_flat_core(void);
+void suite_iconpen(void);
 
 static const h_suite suites[] = {
     { "clips", suite_clips },
@@ -68,6 +73,11 @@ static const h_suite suites[] = {
     { "menusrv", suite_menusrv },
     { "menu_text", suite_menu_text },
     { "tile", suite_tile },
+    { "gthemes", suite_gthemes },
+    { "desk", suite_desk },
+    { "desk_start_apply", suite_desk_start_apply },
+    { "flat_core", suite_flat_core },
+    { "iconpen", suite_iconpen },
     { 0, 0 }
 };
 

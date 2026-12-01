@@ -80,6 +80,7 @@ PATINA_HOST_SRC := \
   $(UPCORE)/config/win_core.c \
   $(UPCORE)/engine/vtengine.c \
   $(UPCORE)/handler/be32.c \
+  $(UPCORE)/handler/pubscr_core.c \
   $(UPCORE)/handler/kcmode.c \
   $(UPCORE)/handler/keymap_act.c \
   $(UPCORE)/handler/slash.c \
@@ -139,16 +140,20 @@ PATINA_HOST_SRC := \
   tests/test_borderblank.c \
   tests/test_clips.c \
   tests/test_demo_core.c \
+  tests/test_desk.c \
   tests/test_dopusenv.c \
   tests/test_dopustb_bank.c \
   tests/test_dopustb.c \
+  tests/test_flat_core.c \
   tests/test_flat_core_patina.c \
   tests/test_flat_role_core.c \
+  tests/test_gthemes.c \
   tests/test_gthemes_patina.c \
   tests/test_help_core.c \
   tests/test_iclabel.c \
   tests/test_iconapply.c \
   tests/test_iconfile.c \
+  tests/test_iconpen.c \
   tests/test_inst.c \
   tests/test_job.c \
   tests/test_keymap_patina.c \
@@ -183,8 +188,36 @@ $(BUILD)/patina_host: $(PATINA_HOST_OBJ)
 
 -include $(PATINA_HOST_OBJ:.o=.d)
 
+TEST_PY ?= python3.14
+# Source guards moved from vtcon in S9; they pass at Patina main. The other tests/*.py are not in this list yet.
+PATINA_PY_TESTS := \
+  tests/test_bar_font.py \
+  tests/test_flat_clone_stack.py \
+  tests/test_flat_hook_locks.py \
+  tests/test_flat_icl_pens_persist.py \
+  tests/test_flat_on_hang_wild_call.py \
+  tests/test_flat_palette_quiet.py \
+  tests/test_flat_pens_per_screen.py \
+  tests/test_flat_prefs_notify.py \
+  tests/test_flat_single_instance.py \
+  tests/test_flat_unload_inflight.py \
+  tests/test_gui_chip_pens.py \
+  tests/test_gui_wbr_drop.py \
+  tests/test_ibase_lock_guard.py \
+  tests/test_icons_skip_glue.py \
+  tests/test_ipatch_guard.py \
+  tests/test_menu_wbr_drop.py \
+  tests/test_palette_write_closes_windows.py \
+  tests/test_patina_restore_original_wiring.py \
+  tests/test_revert_live_pens_deferred.py \
+  tests/test_screens_page_name_guard.py \
+  tests/test_uterm_wiring.py \
+  tests/test_wb_absent_restore.py \
+  tests/test_win_refresh.py
+
 test: $(BUILD)/patina_host
 	./$(BUILD)/patina_host $(ONLY)
+	@if [ -z "$(ONLY)" ]; then set -e; for t in $(PATINA_PY_TESTS); do $(TEST_PY) -I $$t; done; fi
 
 clean:
 	rm -rf $(BUILD)
