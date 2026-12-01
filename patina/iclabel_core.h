@@ -30,7 +30,7 @@
 /* S10-REL-AA-DEPTH: the one gate every antialiased draw on a screen goes through (menu text, icon labels, rich corners): 1 when
  * a screen of this depth can show the shades. True colour (deeper than 8) shows every shade as itself. A pen screen keeps its
  * DK_ROLES Workbench role pens (0-7) for the theme, so the shades come from the rest: AA_INK_SHADES_LOW of them must be free.
- * Depth 3 (8 colours) has none left (off), depth 4 (16) has 8 (on). */
+ * Depth 3 (8 colours) has none left (off); depth 4 (16) has 8 but stays off (owner eye check 2026-12-01); on from depth 5 (32). */
 int icl_aa_screen_ok(int depth);
 
 int icl_accept(int aa_on, int mode, int apen, int bpen, int x, int y, int w, int h, int il, int it, int ir, int ib);

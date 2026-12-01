@@ -15,7 +15,8 @@ static void t_aa_screen(void)
     CHECK(!icl_aa_screen_ok(1));
     CHECK(!icl_aa_screen_ok(2));
     CHECK(!icl_aa_screen_ok(3));
-    CHECK(icl_aa_screen_ok(4));
+    CHECK(!icl_aa_screen_ok(4));
+    CHECK(icl_aa_screen_ok(5));
     CHECK(icl_aa_screen_ok(8));
     CHECK(icl_aa_screen_ok(16));
     CHECK(icl_aa_screen_ok(24));

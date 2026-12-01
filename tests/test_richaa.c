@@ -22,7 +22,7 @@ static void put_pen(void *ctx, int x, int y, unsigned long rgb, unsigned long fg
     ((fb *)ctx)->px[y * 32 + x] = raa_pen_colour(rgb, fg, bg);
 }
 
-/* PATINA-BUTTON-CORNER-AA: on the 16-colour AGA welcome the Close / Open Help corners showed accent blue. Every corner pixel
+/* PATINA-BUTTON-CORNER-AA: on the 16-colour AGA welcome (now 32+ colours, AA is off at 16) the Close / Open Help corners showed accent blue. Every corner pixel
  * on a pen screen is the button face or the dialog background, never a third pen, and both show (the corner is rounded). */
 static void t_pen_screen_two_pens(void)
 {
@@ -32,7 +32,8 @@ static void t_pen_screen_two_pens(void)
     for (k = 0; k < 2; k++) {
         for (i = 0; i < 32 * 32; i++)
             f.px[i] = 0xDEADBEUL;
-        CHECK(rich_corners(4, 2, 3, 20, 12, face[k], ground[k], put_pen, &f) > 0);
+        CHECK_INT(rich_corners(4, 2, 3, 20, 12, face[k], ground[k], put_pen, &f), 0);   /* 16 colours: AA off (owner 2026-12-01) */
+        CHECK(rich_corners(5, 2, 3, 20, 12, face[k], ground[k], put_pen, &f) > 0);
         nf = nb = other = 0;
         for (i = 0; i < 32 * 32; i++) {
             if (f.px[i] == 0xDEADBEUL)
