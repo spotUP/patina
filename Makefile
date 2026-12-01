@@ -313,3 +313,8 @@ dist-patina: $(addprefix $(BUILD)/amiga/,$(AMIGA_PROGS)) $(UPUPDATE) $(LUCIDE_DA
 	cp -R dist/patina-themes $(KIT_patina)/Files/patina-themes
 	mkdir -p $(KIT_patina)/Files/lucide $(KIT_patina)/Files/phosphor && cp $(LUCIDE_DAT) $(OUTLINE_DAT) dist/lucide/LICENSE dist/lucide/SOURCE.txt $(KIT_patina)/Files/lucide/ && cp dist/phosphor/LICENSE dist/phosphor/SOURCE.txt $(KIT_patina)/Files/phosphor/
 	LHA=$(LHA) UPTERM_ROOT=$(UPTERM_ROOT) python3 tools/mkkit.py patina
+
+# both release assets: build/up-patina.lha and build/ipk/up-patina_<version>_<arch>.ipk (the names vtcon's tools/patina_assets.py globs as up-patina*)
+.PHONY: release-assets
+release-assets: dist-patina
+	python3 tools/pkgs.py ipk $(BUILD)
