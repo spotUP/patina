@@ -66,7 +66,7 @@ $(MENU_ICONS_INC): tools/gen_menu_icons.py $(UPCORE)/tools/gen_emoji.py dist/men
 # --- host test suite ---------------------------------------------------------
 
 HOSTCC ?= cc
-HOSTCFLAGS := -std=c89 -pedantic -D_ISOC99_SOURCE -Wno-long-long -Wall -Wextra -Werror -O1 -g \
+HOSTCFLAGS := -std=c89 -pedantic -D_ISOC99_SOURCE -Wno-long-long -Wno-format-truncation -Wall -Wextra -Werror -O1 -g \
               -fsanitize=address,undefined -DVT_CHECK_USED
 
 PATINA_HOST_SRC := \
