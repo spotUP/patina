@@ -1,0 +1,133 @@
+; Outline icon style of the flat Workbench (plan 2026-10-31-patina-lucide-icons.md, L2; style choice: todos s28 AM-ICONS-SET-CHOICE).
+; One row per target: `match = lucide-name`. tools/gen_lucide_icons.py renders each Lucide glyph
+; (build/lucide, lucide-static in the Makefile) to dist/Patina/Icons/outline.dat; an unknown Lucide name fails the build.
+; match is one of
+;   a path          SYS:Prefs/Font         (volume or assign, then the .info path without ".info")
+;   a default       def_drawer             (ENVARC:Sys/def_NAME.info; def_disk, def_drawer, def_tool, def_project, def_trashcan, def_RAM, every def_* of OS 3.2 Prefs/Env-Archive/Sys)
+;   a type fallback type:disk type:drawer type:tool type:project type:garbage type:kick type:device type:net
+; Workbench defaults
+def_disk        = hard-drive
+def_drawer      = folder
+def_tool        = wrench
+def_project     = file-text
+def_trashcan    = trash-2
+def_RAM         = memory-stick
+def_rad         = hard-drive
+def_cd0         = disc-3
+def_adf         = disc
+def_diskarchive = archive
+def_archive     = archive
+def_amigaguide  = book-open
+def_ascii       = file-text
+def_asm         = cpu
+def_c           = file-code
+def_cpp         = file-code
+def_h           = file-code
+def_i           = file-code
+def_src         = file-code
+def_font        = type
+def_iff         = image
+def_picture     = image
+def_key         = key-round
+def_kickstart   = cpu
+def_music       = music
+def_sound       = volume-2
+def_video       = film
+def_officedocs  = file-spreadsheet
+def_pdf         = file-text
+def_prefs       = settings
+def_rexx        = terminal
+def_script      = scroll-text
+; The system drawers
+SYS:System      = monitor-cog
+SYS:Utilities   = toolbox
+SYS:Prefs       = sliders-horizontal
+SYS:Tools       = hammer
+SYS:Devs        = plug
+SYS:Expansion   = puzzle
+SYS:Storage     = archive
+SYS:WBStartup   = rocket
+SYS:Locale      = languages
+SYS:Fonts       = type
+; SYS:Utilities
+SYS:Utilities/Clock       = clock
+SYS:Utilities/MultiView   = eye
+SYS:Utilities/Calculator  = calculator
+SYS:Utilities/More        = file-text
+SYS:Utilities/Notepad     = notebook-pen
+SYS:Utilities/AmigaDOS    = terminal
+; SYS:Prefs
+SYS:Prefs/Font          = type
+SYS:Prefs/Palette       = palette
+SYS:Prefs/Screenmode    = monitor
+SYS:Prefs/Time          = clock
+SYS:Prefs/Locale        = languages
+SYS:Prefs/Sound         = volume-2
+SYS:Prefs/Input         = keyboard
+SYS:Prefs/Pointer       = mouse-pointer-2
+SYS:Prefs/WBPattern     = layout-grid
+SYS:Prefs/Workbench     = layout-dashboard
+SYS:Prefs/Printer       = printer
+SYS:Prefs/Serial        = cable
+; SYS:System
+SYS:System/Shell        = terminal
+SYS:System/DiskCopy     = copy
+SYS:System/Format       = hard-drive-download
+SYS:System/RexxMast     = scroll-text
+; Patina and UP-Term
+UP-Term                 = square-terminal
+UP-Term:Patina         = layout-dashboard
+UP-Term:Patina/Icons   = shapes
+UP-Term:Patina/Themes  = palette
+UP-Term:Patina/Patina      = layout-dashboard
+UP-Term:Patina/patina-menu = menu
+UP-Term:Patina/patina-gui  = app-window
+UP-Term:Patina/AmTile       = layout-grid
+UP-Term:UPConsole       = square-terminal
+UP-Term:UP-Term         = square-terminal
+; Directory Opus 5.104 (DOpus5: assign; vendor/dopus5-5.104, VTCX:DOpus5 on rigs): every .info of the installed drawer, paths applied by ia_apply when the assign exists
+DOpus5:DirectoryOpus                                = app-window
+VTCX:DOpus5                                         = app-window
+DOpus5:Help                                         = life-buoy
+DOpus5:Help/DOpus5.guide                            = book-open
+DOpus5:Help/DOpusM2_ARexx.guide                     = scroll-text
+DOpus5:WBStartup/Opus5_Startup                      = rocket
+DOpus5:Icons/Lister                                 = list
+DOpus5:Icons/Settings                               = settings
+DOpus5:Icons/Command                                = square-terminal
+DOpus5:Icons/Filetype                               = file-search
+DOpus5:Icons/Group                                  = folders
+DOpus5:Icons/Buttons                                = layout-grid
+DOpus5:Icons/Environment                            = sliders-horizontal
+DOpus5:Icons/AppIcon                                = sticker
+DOpus5:Icons/PrintFilesAppIcon                      = printer
+DOpus5:Icons/FTP                                    = globe
+DOpus5:Icons/FTPSite                                = server
+DOpus5:Icons/FTPDirectory                           = folder-open
+DOpus5:Icons/FTPFile                                = file
+DOpus5:Icons/Icons-FTPNI/FTP                        = globe
+DOpus5:Icons/Icons-FTPNI/FTPSite                    = server
+DOpus5:Icons/Icons-FTPNI/FTPDirectory               = folder-open
+DOpus5:Icons/Icons-FTPNI/FTPFile                    = file
+DOpus5:Icons/Beavis_HL                              = smile
+DOpus5:Icons/Beavis_HNL                             = smile
+DOpus5:Icons/Beavis_HNL_Black                       = smile
+DOpus5:Icons/IntelOutsideEmboss                     = frame
+DOpus5:Icons/IntelOutsideEmboss2                    = frame
+DOpus5:Images/Icons/Connect.small                   = plug-zap
+DOpus5:Images/Icons/World.small                     = earth
+DOpus5:Images/Icons/FastView.small                  = eye
+DOpus5:Images/Icons/Library.small                   = library
+DOpus5:Images/Icons/ClipBoard.small                 = clipboard
+DOpus5:Images/Icons/FTPSend.small                   = cloud-upload
+DOpus5:Images/Icons/SysPrefs.small                  = cog
+DOpus5:Images/Icons/QuitFTP.small                   = log-out
+; Type fallbacks (any other .info)
+type:disk       = hard-drive
+type:drawer     = folder
+type:tool       = cog
+type:project    = file
+type:garbage    = trash-2
+type:kick       = cpu
+type:device     = usb
+type:net        = network

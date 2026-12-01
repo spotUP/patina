@@ -4,6 +4,7 @@
 #
 #   make amiga      the 8 Amiga programs (needs vbcc + NDK, see CLAUDE.md)
 #   make test       host suite, ONLY=<name> runs one case
+#   make dist-patina  release kit build/dist/up-patina.lha (needs vtcon upupdate)
 #
 # UPTERM_ROOT (default ..) must hold upterm-ports for the upkgui pin.
 
@@ -187,3 +188,86 @@ test: $(BUILD)/patina_host
 
 clean:
 	rm -rf $(BUILD)
+
+# --- release kit: make dist-patina -------------------------------------------
+# Ported from the vtcon dist-patina rule. Builds build/dist/up-patina.lha with
+# tools/mkkit.py from dist/package.txt and dist/addons/patina.
+#
+# Remaining vtcon coupling: every addon kit ships upupdate, a vtcon Amiga
+# program Patina cannot build. UPUPDATE points at the vtcon build output;
+# run `make amiga` in vtcon first or pass UPUPDATE=<path>.
+UPUPDATE ?= $(UPTERM_ROOT)/vtcon/build/amiga/upupdate
+KIT_patina := $(BUILD)/dist/up-patina
+
+# Patched host lha (the -lh5- prestart fix the Amiga side needs), built from
+# the pinned jca02266/lha revision.
+LHA := $(CURDIR)/$(BUILD)/host/lha
+LHA_REV := $(strip $(shell cat tools/lha/lha.rev))
+$(LHA): tools/lha/lha.rev tools/lha/lh-prestart.patch
+	rm -rf $(BUILD)/host/lha-src && mkdir -p $(BUILD)/host
+	git clone -q https://github.com/jca02266/lha.git $(BUILD)/host/lha-src
+	git -C $(BUILD)/host/lha-src checkout -q $(LHA_REV)
+	git -C $(BUILD)/host/lha-src apply "$(CURDIR)/tools/lha/lh-prestart.patch"
+	cd $(BUILD)/host/lha-src && autoreconf -fi >/dev/null 2>&1 && ./configure -q >/dev/null && $(MAKE) -s -C src >/dev/null
+	cp $(BUILD)/host/lha-src/src/lha $@
+	rm -rf $(BUILD)/host/lha-src
+	@echo "[OK] patched lha $(LHA_REV): $@"
+
+# Filled (Phosphor) and Outline (lucide-static) icon sets, rendered by
+# tools/gen_lucide_icons.py. Tarballs are fetched once and SHA-256 checked.
+PHOSPHOR_VER ?= 2.1.2
+PHOSPHOR_SHA256 ?= 40e3096099ca818c047979cece6a3764944d5200c67b64092f7bcd8bcd1d2b08
+PHOSPHOR_TTF_SHA256 ?= a53f5d2630cab5e3b7536ecb9d69d71519a2190298c22b1f8d770dd37bc2940a
+PHOSPHOR_CSS_SHA256 ?= 555980683a582c1910a954648b4ae38f58d76e797f02bfdc2c5e817901e6d4fc
+PHOSPHOR_TGZ := $(BUILD)/phosphor/web-$(PHOSPHOR_VER).tgz
+PHOSPHOR_TTF := $(BUILD)/phosphor/Phosphor-Fill.ttf
+PHOSPHOR_CP := $(BUILD)/phosphor/codepoints.json
+LUCIDE_VER ?= 1.66.0
+LUCIDE_SHA256 ?= 6a1debc19076123ece73f6729a9643ac90aab9c9db15f7c16debf72a9a02a82a
+LUCIDE_TTF_SHA256 ?= c6355db6e4f0834f62193f9effde900dab785c5c18877cf95cd1a44fa62fa8d5
+LUCIDE_CODEPOINTS_SHA256 ?= 7d6401da27c94468f2b5a2672b2826d6a041a3432b7d9ca6ca609ab5541b77b7
+LUCIDE_TGZ := $(BUILD)/lucide/lucide-static-$(LUCIDE_VER).tgz
+LUCIDE_TTF := $(BUILD)/lucide/lucide.ttf
+LUCIDE_DAT := $(BUILD)/icons/lucide.dat
+OUTLINE_DAT := $(BUILD)/icons/outline.dat
+
+$(PHOSPHOR_TGZ):
+	@mkdir -p $(@D)
+	curl -sSfL -o $@.tmp https://registry.npmjs.org/@phosphor-icons/web/-/web-$(PHOSPHOR_VER).tgz
+	echo "$(PHOSPHOR_SHA256)  $@.tmp" | shasum -a 256 -c -
+	mv $@.tmp $@
+$(PHOSPHOR_TTF): $(PHOSPHOR_TGZ)
+	tar -xzmf $(PHOSPHOR_TGZ) -C $(BUILD)/phosphor --strip-components=3 package/src/fill/Phosphor-Fill.ttf package/src/fill/style.css
+	echo "$(PHOSPHOR_TTF_SHA256)  $@" | shasum -a 256 -c -
+	echo "$(PHOSPHOR_CSS_SHA256)  $(BUILD)/phosphor/style.css" | shasum -a 256 -c -
+$(PHOSPHOR_CP): $(PHOSPHOR_TTF) tools/phosphor_codepoints.py
+	python3 -I tools/phosphor_codepoints.py $(BUILD)/phosphor/style.css $@
+$(LUCIDE_TGZ):
+	@mkdir -p $(@D)
+	curl -sSfL -o $@.tmp https://registry.npmjs.org/lucide-static/-/lucide-static-$(LUCIDE_VER).tgz
+	echo "$(LUCIDE_SHA256)  $@.tmp" | shasum -a 256 -c -
+	mv $@.tmp $@
+$(LUCIDE_TTF): $(LUCIDE_TGZ)
+	tar -xzmf $(LUCIDE_TGZ) -C $(BUILD)/lucide --strip-components=2 package/font/lucide.ttf package/font/codepoints.json
+	echo "$(LUCIDE_TTF_SHA256)  $@" | shasum -a 256 -c -
+	echo "$(LUCIDE_CODEPOINTS_SHA256)  $(BUILD)/lucide/codepoints.json" | shasum -a 256 -c -
+# one generator run writes both files (make 3.81 has no grouped targets)
+$(LUCIDE_DAT): tools/gen_lucide_icons.py tools/gen_menu_icons.py $(UPCORE)/tools/gen_emoji.py tools/mkicon.py dist/lucide-icons dist/lucide-icons-outline $(PHOSPHOR_TTF) $(PHOSPHOR_CP) $(LUCIDE_TTF) | $(VENV_FONTTOOLS)
+	@mkdir -p $(@D)
+	PYTHONPATH=$(UPCORE)/tools $(VENV_PY) tools/gen_lucide_icons.py dist/lucide-icons $(PHOSPHOR_TTF) $(LUCIDE_DAT) dist/lucide-icons-outline $(LUCIDE_TTF) $(OUTLINE_DAT)
+$(OUTLINE_DAT): $(LUCIDE_DAT)
+
+.PHONY: dist-patina
+dist-patina: $(addprefix $(BUILD)/amiga/,$(AMIGA_PROGS)) $(LUCIDE_DAT) $(OUTLINE_DAT) $(LHA)
+	@test -f $(UPUPDATE) || { echo "[ERROR] $(UPUPDATE) missing: build vtcon (make amiga) or pass UPUPDATE=<path>"; exit 1; }
+	@test "$$(cat VERSION)" = "$$(python3 tools/pkgs.py get patina version)" || { echo "[ERROR] VERSION and dist/package.txt disagree"; exit 1; }
+	rm -rf $(KIT_patina) && mkdir -p $(KIT_patina)/Files
+	cp $(UPUPDATE) $(KIT_patina)/Files/upupdate
+	cp $(addprefix $(BUILD)/amiga/,$(AMIGA_PROGS)) dist/bar.conf dist/instssblock.sh $(KIT_patina)/Files/
+	mkdir -p $(KIT_patina)/Files/man && cp man/patina.1 $(KIT_patina)/Files/man/
+	mkdir -p $(KIT_patina)/Files/wbstartup
+	python3 tools/mkicon.py $(KIT_patina)/Files/wbstartup/Patina.info --tool "UP-Term:bin/Patina" --plain --tooltype DONOTWAIT --tooltype STARTPRI=10
+	python3 tools/mkicon.py $(KIT_patina)/Files/wbstartup/patina-index.info --tool "UP-Term:bin/patina-index" --plain --tooltype DONOTWAIT --tooltype STARTPRI=-10 --tooltype TOOLPRI=-5
+	cp -R dist/patina-themes $(KIT_patina)/Files/patina-themes
+	mkdir -p $(KIT_patina)/Files/lucide $(KIT_patina)/Files/phosphor && cp $(LUCIDE_DAT) $(OUTLINE_DAT) dist/lucide/LICENSE dist/lucide/SOURCE.txt $(KIT_patina)/Files/lucide/ && cp dist/phosphor/LICENSE dist/phosphor/SOURCE.txt $(KIT_patina)/Files/phosphor/
+	LHA=$(LHA) UPTERM_ROOT=$(abspath $(CURDIR)/..) python3 tools/mkkit.py patina
