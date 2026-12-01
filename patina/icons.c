@@ -31,7 +31,8 @@
 
 long __stack = STK_BYTES(16384);
 const char patina_icons_stack_cookie[] = STK_COOKIE(16384);
-static const char ver[] = "$VER: patina-icons 1.0 (1.11.2026)";
+#include "patina_version.h"
+static const char ver[] = "$VER: patina-icons " PATINA_VERSION " (" PATINA_DATE ") (UP-Term)";
 
 struct Library *IconBase;
 struct IntuitionBase *IntuitionBase;

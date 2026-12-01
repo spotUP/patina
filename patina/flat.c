@@ -77,7 +77,8 @@
 #include <intuition/intuitionbase.h>
 #include <utility/tagitem.h>
 
-static const char ver[] = "$VER: patina-flat 0.1 (30.10.2026) (UP-Term)";
+#include "patina_version.h"
+static const char ver[] = "$VER: patina-flat " PATINA_VERSION " (" PATINA_DATE ") (UP-Term)";
 
 /* RULES.md rule 6: the stack the program asks for, and the cookie the Shell and Workbench read. */
 long __stack = STK_BYTES(16384);

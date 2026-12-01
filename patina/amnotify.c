@@ -14,7 +14,8 @@
 #include "note_core.h"
 #include "rexx_host.h"
 
-static const char ver[] = "$VER: amnotify 1.0 (29.10.2026) (UP-Term)";
+#include "patina_version.h"
+static const char ver[] = "$VER: amnotify " PATINA_VERSION " (" PATINA_DATE ") (UP-Term)";
 
 /* RULES.md rule 6: the stack the program asks for, and the cookie the Shell and Workbench read. */
 long __stack = 8192;

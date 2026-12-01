@@ -47,6 +47,9 @@
 #include "tty/qmark.h"
 #include "keymap_default.inc"
 
+#include "patina_version.h"
+static const char ver[] __attribute__((used)) = "$VER: patina-menu " PATINA_VERSION " (" PATINA_DATE ") (UP-Term)";
+
 /* ixemul runs main on a stack of this size (ncurses and the UI library are deep); the cookie is what
  * vsh, the Shell and Workbench read from the file to start it on that much (a 4 KB shell stack froze
  * rig 4). tests/test_patina_stack.py reads both from the built binary. */
@@ -820,6 +823,7 @@ static int serve(void)
 
 int main(int argc, char **argv)
 {
+    (void)ver;
     lf_init();
     if (qmark_argv(argc, argv)) { /* `patina-menu ?` shows the usage and ends */
         fputs("usage: patina-menu menu [node] | viewer | serve\n", stdout);

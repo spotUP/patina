@@ -52,6 +52,9 @@
 #include "iconapply_core.h"
 #include "keymap_default.inc"
 
+#include "patina_version.h"
+static const char ver[] = "$VER: Patina " PATINA_VERSION " (" PATINA_DATE ") (UP-Term)";
+
 
 /* cmd begins with word, any case */
 static int starts(const char *cmd, const char *word)
@@ -644,6 +647,7 @@ static int quit_cli(const char *a)
 
 int main(void)
 {
+    (void)ver;
     ULONG sigs, cxs, rxs, nos, nts, lps, wrs, cws, tks;
     int tick_open_ok;
     int row, ev;

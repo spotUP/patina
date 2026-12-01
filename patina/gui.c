@@ -71,6 +71,9 @@
 #include "amhelp.inc"          /* amhelp_welcome, amhelp_help: dist/patina.help through tools/gen_patina_help.py */
 #include "wbreset.h"
 
+#include "patina_version.h"
+static const char ver[] = "$VER: patina-gui " PATINA_VERSION " (" PATINA_DATE ") (UP-Term)";
+
 /* vbcc's startup runs main on this much, and the cookie is what vsh, the Shell and Workbench read from the
  * file to start it on that much. tests/test_patina_stack.py reads both from the built binary. */
 #define GUI_STACK 65536
@@ -2458,6 +2461,7 @@ static int serve(void)
 
 int main(int argc, char **argv)
 {
+    (void)ver;
     int rc;
 
     lf_init();

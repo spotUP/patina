@@ -37,6 +37,9 @@
 #include "tty/qmark.h"
 #include "stkprobe.h"
 
+#include "patina_version.h"
+static const char ver[] = "$VER: AmTile " PATINA_VERSION " (" PATINA_DATE ") (UP-Term)";
+
 #define PORT_NAME      "AMTILE"
 #define TILE_POLL_MICROS 250000UL
 #define TITLE_MAX      64             /* the opt-out patterns are matched on the title (TILE_CONF_LEN) */
@@ -619,6 +622,7 @@ static void shutdown(void)
 
 int main(int argc, char **argv)
 {
+    (void)ver;
     char line[64], result[REXX_HOST_OUT];
     int i;
     stk_probe_init("AMTIL");

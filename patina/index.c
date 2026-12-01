@@ -29,7 +29,8 @@
 #include "tty/qmark.h"
 #include "stkprobe.h"
 
-static const char ver[] = "$VER: patina-index 1.0 (23.10.2026) (UP-Term)";
+#include "patina_version.h"
+static const char ver[] = "$VER: patina-index " PATINA_VERSION " (" PATINA_DATE ") (UP-Term)";
 
 /* vbcc's startup (vc.lib) reads ___stack and runs main on a stack of this
  * size, whatever stack the Shell, script or menu gives it; the cookie says the
@@ -370,6 +371,7 @@ static int write_cache(void)
 
 int main(void)
 {
+    (void)ver;
     char names[IX_MAXVOLS][IX_VOL];
     int nv, i, napps = 0, ngames = 0;
     const char *args = (const char *)GetArgStr();
