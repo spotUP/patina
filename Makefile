@@ -162,11 +162,11 @@ PATINA_HOST_OBJ := $(patsubst %.c,$(BUILD)/host-obj/%.o,$(subst $(UPCORE)/,upcor
 
 $(BUILD)/host-obj/upcore/%.o: $(UPCORE)/%.c | $(MENU_ICONS_INC) $(AMHELP_INC)
 	@mkdir -p $(@D)
-	$(HOSTCC) $(HOSTCFLAGS) -DVT_COUNT_ALLOC -I$(PATINA) -I$(UPCORE) -I$(UPCORE)/tests/exec_host -I$(BUILD)/amiga -MMD -MP -c -o $@ $<
+	$(HOSTCC) $(HOSTCFLAGS) -DVT_COUNT_ALLOC -I$(PATINA) -I$(UPCORE) -I$(UPCORE)/tests -I$(UPCORE)/tests/exec_host -I$(BUILD)/amiga -MMD -MP -c -o $@ $<
 
 $(BUILD)/host-obj/%.o: %.c | $(MENU_ICONS_INC) $(AMHELP_INC)
 	@mkdir -p $(@D)
-	$(HOSTCC) $(HOSTCFLAGS) -DVT_COUNT_ALLOC -I$(PATINA) -I$(UPCORE) -I$(UPCORE)/tests/exec_host -I$(BUILD)/amiga -MMD -MP -c -o $@ $<
+	$(HOSTCC) $(HOSTCFLAGS) -DVT_COUNT_ALLOC -I$(PATINA) -I$(UPCORE) -I$(UPCORE)/tests -I$(UPCORE)/tests/exec_host -I$(BUILD)/amiga -MMD -MP -c -o $@ $<
 
 $(BUILD)/patina_host: $(PATINA_HOST_OBJ)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ $^
