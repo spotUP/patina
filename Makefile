@@ -179,7 +179,7 @@ $(BUILD)/host-obj/%.o: %.c | $(MENU_ICONS_INC) $(AMHELP_INC)
 	$(HOSTCC) $(HOSTCFLAGS) -DVT_COUNT_ALLOC -I$(PATINA) -I$(UPCORE) -I$(UPCORE)/tests -I$(UPCORE)/tests/exec_host -I$(BUILD)/amiga -MMD -MP -c -o $@ $<
 
 $(BUILD)/patina_host: $(PATINA_HOST_OBJ)
-	$(HOSTCC) $(HOSTCFLAGS) -o $@ $^
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ $^ -lm
 
 -include $(PATINA_HOST_OBJ:.o=.d)
 
