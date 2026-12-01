@@ -632,7 +632,7 @@ static void test_restore_continues(void)
     /* break the backup of the FIRST table entry: it fails, everything behind it must still be restored */
     for (i = 0; c.man.e[i].absent; i++) ;
     CK("backup path", li_backup_path(c.man.e[i].path, bp, sizeof bp) == 0 && mf_find(&s, bp) != NULL);
-    mf_find(&s, bp)->used = 0;
+    m_remove(&s, bp);   /* free the slot, a bare used = 0 leaked its data */
     c.restored = c.restore_failed = 0;
     CI("restore returns all but the broken one", ia_restore(&c), 15);
     CI("restored", (int)c.restored, 15);

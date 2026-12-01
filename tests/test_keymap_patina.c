@@ -895,6 +895,7 @@ static void a_picked_package_offers_only_its_fitting_actions(void)
     CHECK_INT(ca, 2);
     CHECK_STR(a[1].label, "Launch");
     ix_free(&x);
+    ix_pkg_free(&x);
 }
 /* The warm menu server resets the index at every open (ix_free, then the loaders): the Packages cache must survive
  * that, so upkg runs once per boot, again after a package job (stale) and again when upkg's status file changed. */
@@ -1006,6 +1007,7 @@ static void a_failed_upkg_gives_one_inert_row(void)
     CHECK_INT(it[0].ix, -1);
     CHECK(strstr(it[0].label, "upkg") != 0);
     ix_free(&x);
+    ix_pkg_free(&x);
 }
 /* PG.4, PG.5: Search asks through lf_ui.ask_value; Remove asks first; package jobs mark the list stale */
 static const char *pkg_ask_text;
@@ -1058,6 +1060,7 @@ static void package_search_asks_its_text_and_lists_the_matches(void)
     CHECK(strstr(it[0].label, "tiny") != 0);
     CHECK_INT(pkg_fake_loads, 1);                   /* it filters the one loaded list */
     ix_free(&x);
+    ix_pkg_free(&x);
 }
 static void remove_asks_first_and_a_package_job_marks_the_list_stale(void)
 {
@@ -1112,6 +1115,7 @@ static void remove_asks_first_and_a_package_job_marks_the_list_stale(void)
     lf_job_done(0, "upkg upgrade", 0);
     (void)c;
     ix_free(&x);
+    ix_pkg_free(&x);
 }
 static void terminal_rows_show_only_over_a_terminal(void)
 {
