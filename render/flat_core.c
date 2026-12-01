@@ -5,7 +5,7 @@
 #include "flat_glyph.h"
 #include "iconpen_core.h"
 #include "gthemes_core.h"
-#include "../device/romspan.h"
+#include "device/romspan.h"
 
 void flat_init(flat_state *s)
 {

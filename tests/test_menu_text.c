@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../patina/menu_text_core.h"
-#include "../render/ttf.h"
+#include "render/ttf.h"
 #include "data/symnerd_subset.h"
 #include "harness.h"
 

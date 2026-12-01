@@ -2,10 +2,10 @@
  * legacy source, the load chain, the migration and the shared install path, against a file table in memory. */
 #include <stdio.h>
 #include <string.h>
-#include "../config/amconf_core.h"
+#include "config/amconf_core.h"
 #include "../patina/leaf.h"
-#include "../prefs/settings_def.h"
-#include "../prefs/prefs_ui.h"
+#include "prefs/settings_def.h"
+#include "prefs/prefs_ui.h"
 #include "harness.h"
 #include "memfs.h"
 

@@ -7,7 +7,7 @@
 #include "../patina/clips_core.h"
 #include "../patina/index_core.h"
 #include "../patina/leaf.h"
-#include "../config/keymap.h"
+#include "config/keymap.h"
 
 static void add(clip_ring *r, const char *s)
 {

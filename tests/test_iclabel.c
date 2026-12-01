@@ -6,7 +6,7 @@
 #include "harness.h"
 #include "../patina/iclabel_core.h"
 #include "../render/iconpen_core.h"
-#include "../render/aa_ink_rule.h"
+#include "render/aa_ink_rule.h"
 
 static void t_accept(void)
 {

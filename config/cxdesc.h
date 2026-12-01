@@ -5,7 +5,7 @@
 #ifndef CXDESC_H
 #define CXDESC_H
 
-#include "../config/keymap.h"
+#include "config/keymap.h"
 
 /* The filter's description string: the class and the one qualifier every row needs. The raw code
  * and the qualifier masks come from cx_ixspec through SetFilterIX, so a national keymap does not

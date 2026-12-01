@@ -8,7 +8,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "gthemes_core.h"
-#include "../handler/pubscr_core.h"
+#include "handler/pubscr_core.h"
 #include "desk_core.h"
 
 #define IP_PENS 16

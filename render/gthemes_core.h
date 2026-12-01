@@ -7,8 +7,8 @@
 #ifndef GTHEMES_CORE_H
 #define GTHEMES_CORE_H
 
-#include "../config/upconf.h"
-#include "../prefs/prefs_core.h"
+#include "config/upconf.h"
+#include "prefs/prefs_core.h"
 
 #define GT_NAME 40
 #define GT_MAX 64

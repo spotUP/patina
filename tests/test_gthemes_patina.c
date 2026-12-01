@@ -5,14 +5,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include "../config/amconf_core.h"
+#include "config/amconf_core.h"
 #include "../render/desk_core.h"
 #include "../render/flat_core.h"
 #include "../render/gthemes_core.h"
 #include "../render/iconpen_core.h"
 #include "../patina/wbreset_core.h"
 #include "../patina/leaf.h"
-#include "../prefs/settings_def.h"
+#include "prefs/settings_def.h"
 #include "../patina/menu_core.h"
 #include "../patina/menu_theme.h"
 #include "../patina/pen_cache.h"

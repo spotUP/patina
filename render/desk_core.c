@@ -1,6 +1,6 @@
 /* desk_core: see desk_core.h */
 #include "desk_core.h"
-#include "../handler/be32.h"
+#include "handler/be32.h"
 
 #include <string.h>
 

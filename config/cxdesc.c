@@ -1,6 +1,6 @@
 #include <string.h>
 #include "cxdesc.h"
-#include "../config/upconf.h"
+#include "config/upconf.h"
 
 /* IEQUALIFIER_* values (devices/inputevent.h), kept here so the host builds */
 #define IEQ_LSHIFT   0x0001

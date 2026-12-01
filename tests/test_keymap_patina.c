@@ -3,26 +3,26 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../config/upconf.h"
-#include "../config/keymap.h"
-#include "../handler/keymap_act.h"
-#include "../handler/menu_ids.h"
+#include "config/upconf.h"
+#include "config/keymap.h"
+#include "handler/keymap_act.h"
+#include "handler/menu_ids.h"
 #include "../config/cxdesc.h"
 #include "../patina/bar_core.h"
-#include "../handler/slash.h"
+#include "handler/slash.h"
 #include "../patina/menu_core.h"
-#include "../prefs/settings_def.h"
+#include "prefs/settings_def.h"
 #include "../patina/menu_geom.h"
 #include "../patina/leaf.h"
 #include "../patina/menu_icon.h"
 #include "../patina/icon_core.h"
 #include "../patina/index_core.h"
-#include "../render/emoji.h"
-#include "../engine/vtengine.h"
+#include "render/emoji.h"
+#include "engine/vtengine.h"
 #include "harness.h"
 #include "memfs.h"
 #include "../render/gthemes_core.h"
-#include "../config/amconf_core.h"
+#include "config/amconf_core.h"
 
 #define RAW_K     0x27
 #define RAW_T     0x14
