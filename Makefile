@@ -4,7 +4,7 @@
 #
 #   make amiga      the 8 Amiga programs (needs vbcc + NDK, see CLAUDE.md)
 #   make test       host suite, ONLY=<name> runs one case
-#   make dist-patina  release kit build/dist/up-patina.lha (needs vtcon upupdate)
+#   make dist-patina  release kit build/dist/up-patina.lha
 #
 # UPTERM_ROOT (default ..) must hold upterm-ports for the upkgui pin.
 
@@ -227,10 +227,19 @@ clean:
 # Ported from the vtcon dist-patina rule. Builds build/dist/up-patina.lha with
 # tools/mkkit.py from dist/package.txt and dist/addons/patina.
 #
-# Remaining vtcon coupling: every addon kit ships upupdate, a vtcon Amiga
-# program Patina cannot build. UPUPDATE points at the vtcon build output;
-# run `make amiga` in vtcon first or pass UPUPDATE=<path>.
-UPUPDATE ?= $(UPTERM_ROOT)/vtcon/build/amiga/upupdate
+# Every addon kit ships upupdate (the installer's Update runs Files/upupdate).
+# It is built here from the upcore copy of vtcon's sources, same rule as vtcon's.
+UPUPDATE ?= $(BUILD)/amiga/upupdate
+
+# The 68020 check (upcore/tty/cpucheck.c, built for the 68000) linked in front of
+# the program's main, renamed up_main.
+$(BUILD)/amiga/obj/cpuchk-%.o: $(UPCORE)/tty/cpucheck.c $(UPCORE)/tty/bmsg.h $(UPCORE)/tty/bmsg.c
+	@mkdir -p $(@D)
+	$(subst -cpu=$(CPU),-cpu=68000,$(VC)) -DUP_PROG=$* -c -o $@ $<
+
+$(BUILD)/amiga/upupdate: $(UPCORE)/install/upupdate.c $(UPCORE)/install/updiff.c $(UPCORE)/install/updiff.h $(UPCORE)/tty/qmark.h $(BUILD)/amiga/obj/cpuchk-upupdate.o
+	@mkdir -p $(@D)
+	$(VC) -Dmain=up_main -dontwarn=153,65 -o $@ $(UPCORE)/install/upupdate.c $(UPCORE)/install/updiff.c $(BUILD)/amiga/obj/cpuchk-upupdate.o
 KIT_patina := $(BUILD)/dist/up-patina
 
 # Patched host lha (the -lh5- prestart fix the Amiga side needs), built from
@@ -292,8 +301,7 @@ $(LUCIDE_DAT): tools/gen_lucide_icons.py tools/gen_menu_icons.py $(UPCORE)/tools
 $(OUTLINE_DAT): $(LUCIDE_DAT)
 
 .PHONY: dist-patina
-dist-patina: $(addprefix $(BUILD)/amiga/,$(AMIGA_PROGS)) $(LUCIDE_DAT) $(OUTLINE_DAT) $(LHA)
-	@test -f $(UPUPDATE) || { echo "[ERROR] $(UPUPDATE) missing: build vtcon (make amiga) or pass UPUPDATE=<path>"; exit 1; }
+dist-patina: $(addprefix $(BUILD)/amiga/,$(AMIGA_PROGS)) $(UPUPDATE) $(LUCIDE_DAT) $(OUTLINE_DAT) $(LHA)
 	@test "$$(cat VERSION)" = "$$(python3 tools/pkgs.py get patina version)" || { echo "[ERROR] VERSION and dist/package.txt disagree"; exit 1; }
 	rm -rf $(KIT_patina) && mkdir -p $(KIT_patina)/Files
 	cp $(UPUPDATE) $(KIT_patina)/Files/upupdate
