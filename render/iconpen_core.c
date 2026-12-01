@@ -357,7 +357,7 @@ int ip_sync(ip_holder *h, const ip_ops *o, int hold, const void *screen, int dep
         memset(&th, 0, sizeof th);
         o->theme(o->ctx, &th, &flat, &mask);
         ip_colours(&th, ip_ground(&th, flat, mask), rgb);
-        ip_holder_obtain(h, o, screen, depth, rgb);   /* releases the old ones first */
+        ip_holder_obtain(h, o, screen, depth, (const uint8_t (*)[3])rgb);   /* releases the old ones first */
         n = desk_live_follow(&th, flat, mask, planes, lp, lc);
         h->rcount = n;                   /* S57-PENS47-UNOWNED: own the role pens before writing them (a pen another client holds is skipped) */
         for (k = 0; k < n; k++) {

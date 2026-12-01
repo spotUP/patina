@@ -90,17 +90,17 @@ static void test_cmap(void)
         CHECK(rgb[1][0] != rgb[3][0] || rgb[1][1] != rgb[3][1]);
         /* the patch writes exactly those bytes into the file's CMAP and nothing else */
         ilbm(file, &len);
-        CHECK_INT(dt_cmap_patch(file, len, rgb), 1);
+        CHECK_INT(dt_cmap_patch(file, len, (const uint8_t (*)[3])rgb), 1);
         CHECK(memcmp(file + 30, rgb, 24) == 0);
         CHECK(memcmp(file + 12, "BMHD", 4) == 0 && memcmp(file + 54, "BODY", 4) == 0);
-        CHECK_INT(dt_cmap_patch(file, len, rgb), 2);     /* already equal */
+        CHECK_INT(dt_cmap_patch(file, len, (const uint8_t (*)[3])rgb), 2);     /* already equal */
     }
     dt_cmap(&t[0], rgb);
     ilbm(file, &len);
     file[29] = 12;                                       /* a CMAP of 12 bytes (the old 4-pen brush) is refused, untouched */
-    CHECK_INT(dt_cmap_patch(file, len, rgb), 0);
+    CHECK_INT(dt_cmap_patch(file, len, (const uint8_t (*)[3])rgb), 0);
     CHECK_INT(file[30], 0x55);
-    CHECK_INT(dt_cmap_patch(file, 5, rgb), 0);
+    CHECK_INT(dt_cmap_patch(file, 5, (const uint8_t (*)[3])rgb), 0);
     {   /* the toolbar arrow, FORM ANIM: the CMAP of the first frame's FORM ILBM is patched, a later frame has none */
         uint8_t anim[12 + 12 + 8 + 24 + 8 + 4], cm[DT_PENS][3];
         memset(anim, 0, sizeof anim);
@@ -111,11 +111,11 @@ static void test_cmap(void)
         memcpy(anim + 24, "CMAP", 4);
         anim[31] = 24;
         memset(cm, 7, sizeof cm);
-        CHECK_INT(dt_cmap_patch(anim, sizeof anim, cm), 1);
+        CHECK_INT(dt_cmap_patch(anim, sizeof anim, (const uint8_t (*)[3])cm), 1);
         CHECK(memcmp(anim + 32, cm, 24) == 0);
-        CHECK_INT(dt_cmap_patch(anim, sizeof anim, cm), 2);
+        CHECK_INT(dt_cmap_patch(anim, sizeof anim, (const uint8_t (*)[3])cm), 2);
         memcpy(anim + 20, "ABCD", 4);                  /* a first frame that is not an ILBM is refused */
-        CHECK_INT(dt_cmap_patch(anim, sizeof anim, cm), 0);
+        CHECK_INT(dt_cmap_patch(anim, sizeof anim, (const uint8_t (*)[3])cm), 0);
     }
 }
 

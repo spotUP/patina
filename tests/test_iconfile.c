@@ -313,7 +313,7 @@ static void test_form_build(void)
     memset(&im, 0, sizeof im);
     im.width = 2; im.height = 1; im.depth = 6; im.data = planes; im.dlen = sizeof planes;
     for (i = 0; i < LI_FORM_COLOURS; i++) { rgb[i][0] = (uint8_t)i; rgb[i][1] = (uint8_t)(i + 100); rgb[i][2] = (uint8_t)(i + 200); }
-    n = li_form_build(&im, &im, rgb, out, sizeof out);
+    n = li_form_build(&im, &im, (const uint8_t (*)[3])rgb, out, sizeof out);
     CHECK_INT(n, 162);
     CHECK(memcmp(out, "FORM", 4) == 0 && memcmp(out + 8, "ICONFACE", 8) == 0);
     CHECK_INT(out[7], 154);                                   /* FORM size: everything after the size field */
@@ -344,9 +344,9 @@ static void test_form_build(void)
     }
     CHECK(memcmp(out + 94, "IMAG", 4) == 0);
     im.depth = 4;
-    CHECK_INT(li_form_build(&im, &im, rgb, out, sizeof out), 0);   /* only depth 6 sources */
+    CHECK_INT(li_form_build(&im, &im, (const uint8_t (*)[3])rgb, out, sizeof out), 0);   /* only depth 6 sources */
     im.depth = 6;
-    CHECK_INT(li_form_build(&im, &im, rgb, out, 100), 0);          /* the cap is honoured */
+    CHECK_INT(li_form_build(&im, &im, (const uint8_t (*)[3])rgb, out, 100), 0);          /* the cap is honoured */
 
     /* splice writes our tail in place of the source's FORM; RESTORE gives the original bytes back */
     len = make_dat(dat);
@@ -356,7 +356,7 @@ static void test_form_build(void)
     CHECK_INT(li_parse(g_a, len, &src), 0);
     CHECK(src.form_len > 0);
     li_edit_apply(&e, &src, &nrm, &sel);
-    n = li_form_build(&nrm, &sel, rgb, out, sizeof out);
+    n = li_form_build(&nrm, &sel, (const uint8_t (*)[3])rgb, out, sizeof out);
     CHECK(n > 0);
     {   /* every pixel of both images reads back through the icon.library reader as the planar image's index */
         static uint8_t got[256 * 256];
