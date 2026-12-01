@@ -76,8 +76,8 @@ static int word_in(const char *hay, const char *word)
 static void the_shipped_keymap_loads_whole(void)
 {
     static char file[32768], ids[32768];
-    long n = slurp("dist/keymap", file, sizeof(file));
-    long m = slurp("handler/menu_ids.h", ids, sizeof(ids));
+    long n = slurp("upcore/dist/keymap", file, sizeof(file));
+    long m = slurp("upcore/handler/menu_ids.h", ids, sizeof(ids));
     int i, scoped_menu = 0;
     CHECK(n > 0 && m > 0);
     if (n <= 0 || m <= 0)
@@ -176,7 +176,7 @@ static void cap_actions_parse(void)
     CHECK_INT((int)lf_plan(KA_CAP), (int)LF_CAP);
     {   /* the shipped keymap: three cap: rows (region, screen, window) on the Help key, none skipped */
         static char file[32768];
-        long n = slurp("dist/keymap", file, sizeof(file));
+        long n = slurp("upcore/dist/keymap", file, sizeof(file));
         int caps = 0;
         CHECK(n > 0);
         CHECK(keymap_parse(&km, file, n));
@@ -213,7 +213,7 @@ static void gui_quit_actions_parse(void)
     CHECK_INT((int)lf_plan(KA_PATINA), (int)LF_QUIT);
     {
         static char file[32768];
-        long n = slurp("dist/keymap", file, sizeof(file));
+        long n = slurp("upcore/dist/keymap", file, sizeof(file));
         int help_bind = 0, quit_bind = 0, help_row = 0, quit_row = 0;
         CHECK(n > 0 && keymap_parse(&km, file, n));
         for (i = 0; i < (size_t)km.nbind; i++) {
@@ -418,7 +418,7 @@ static void shipped_settings_has_the_six_page_groups(void)
 static void the_shipped_menu_has_learn_system_and_install_groups(void)
 {
     static char buf[32768];
-    long n = slurp("dist/keymap", buf, sizeof(buf));
+    long n = slurp("upcore/dist/keymap", buf, sizeof(buf));
     CHECK(n > 0 && keymap_parse(&km, buf, n));
     CHECK(root_has_group("Learn", 1) && root_has_group("System", 1) && root_has_group("Install", 1));
     CHECK(root_has_group("Learn", 0) && root_has_group("System", 0) && root_has_group("Install", 0));
@@ -630,7 +630,7 @@ static void menu_in_terminal_setting(void)
     CHECK(!parse("[bind]\nsuper+alt+k = otherviewer\n") || km.skipped == 1);
     {
         static char file[32768];
-        long n = slurp("dist/keymap", file, sizeof(file));
+        long n = slurp("upcore/dist/keymap", file, sizeof(file));
         CHECK(n > 0);
         CHECK(strstr(file, "othermenu") == 0);
         CHECK(strstr(file, "otherviewer") == 0);
@@ -677,7 +677,7 @@ static void cx_descriptions_and_qualifier_mask(void)
     CHECK_INT((int)cx_qual_mask(0x00c0), 0);
     CHECK_INT((int)cx_qual_mask(0x0240), 0);
     /* every row of the shipped file carries its own raw code into the filter */
-    n = slurp("dist/keymap", buf, sizeof(buf));
+    n = slurp("upcore/dist/keymap", buf, sizeof(buf));
     CHECK(n > 0 && keymap_parse(&km, buf, n));
     for (i = 0; i < km.nbind; i++) {
         cx_ixspec(&km.bind[i], &x);
@@ -747,7 +747,7 @@ static void style_theme_lists_the_gui_theme_rows(void)
     ix_index x;
     const char *labels[2] = { "nord (current)", "solo" };
     const char *names[2] = { "nord", "solo" };
-    long n = slurp("dist/keymap", file, sizeof(file));
+    long n = slurp("upcore/dist/keymap", file, sizeof(file));
     int c;
     CHECK(n > 0 && keymap_parse(&km, file, n));
     memset(&x, 0, sizeof x);
@@ -823,7 +823,7 @@ static void packages_group_lists_its_rows_and_drops_the_old_node(void)
 {
     static char file[32768], icons[16384];
     mn_item it[MN_MAX_ITEMS];
-    long n = slurp("dist/keymap", file, sizeof(file)), ni = slurp("dist/menu-icons", icons, sizeof(icons));
+    long n = slurp("upcore/dist/keymap", file, sizeof(file)), ni = slurp("dist/menu-icons", icons, sizeof(icons));
     static const char *const nodes[] = { "packages", "packages.browse", "packages.search", "packages.installed",
                                          "packages.upgrades", "packages.upgrades.all", "packages.refresh" };
     int c, i;
@@ -861,7 +861,7 @@ static void a_picked_package_offers_only_its_fitting_actions(void)
     mn_item it[MN_MAX_ITEMS + 64], a[8];
     ix_index x;
     char line[96];
-    long n = slurp("dist/keymap", file, sizeof(file));
+    long n = slurp("upcore/dist/keymap", file, sizeof(file));
     int c, ca;
     CHECK(n > 0 && keymap_parse(&km, file, n));
     memset(&x, 0, sizeof x);
@@ -935,7 +935,7 @@ static void the_package_list_loads_once_and_reloads_when_stale(void)
     static char file[32768];
     mn_item it[MN_MAX_ITEMS + 64];
     ix_index x;
-    long n = slurp("dist/keymap", file, sizeof(file));
+    long n = slurp("upcore/dist/keymap", file, sizeof(file));
     int c;
     CHECK(n > 0 && keymap_parse(&km, file, n));
     memset(&x, 0, sizeof x);
@@ -995,7 +995,7 @@ static void a_failed_upkg_gives_one_inert_row(void)
     mn_item it[MN_MAX_ITEMS + 8];
     ix_index x;
     pk_rows none;
-    long n = slurp("dist/keymap", file, sizeof(file));
+    long n = slurp("upcore/dist/keymap", file, sizeof(file));
     CHECK(n > 0 && keymap_parse(&km, file, n));
     memset(&x, 0, sizeof x);
     memset(&none, 0, sizeof none);
@@ -1025,7 +1025,7 @@ static void package_search_asks_its_text_and_lists_the_matches(void)
     mn_item it[MN_MAX_ITEMS + 64], g;
     ix_index x;
     lf_ui ui;
-    long n = slurp("dist/keymap", file, sizeof(file));
+    long n = slurp("upcore/dist/keymap", file, sizeof(file));
     int c, i;
     CHECK(n > 0 && keymap_parse(&km, file, n));
     memset(&x, 0, sizeof x);
@@ -1065,7 +1065,7 @@ static void remove_asks_first_and_a_package_job_marks_the_list_stale(void)
     mn_item it[MN_MAX_ITEMS + 64], a[8];
     char line[128];
     ix_index x;
-    long n = slurp("dist/keymap", file, sizeof(file));
+    long n = slurp("upcore/dist/keymap", file, sizeof(file));
     int c, ca, i;
     CHECK(n > 0 && keymap_parse(&km, file, n));
     memset(&x, 0, sizeof x);
@@ -1117,7 +1117,7 @@ static void terminal_rows_show_only_over_a_terminal(void)
 {
     static char file[32768];
     mn_item it[MN_MAX_ITEMS];
-    long n = slurp("dist/keymap", file, sizeof(file));
+    long n = slurp("upcore/dist/keymap", file, sizeof(file));
     int c;
     CHECK(n > 0 && keymap_parse(&km, file, n));
     c = ix_level_t(&km, 0, "", "", it, MN_MAX_ITEMS, 0);
@@ -1259,7 +1259,7 @@ static void osd_size_counts_the_reachable_levels(void)
      * "Configure lister display format" (31 columns + 2 + 2 pads)) */
     {
         static char file[32768];
-        long n = slurp("dist/keymap", file, sizeof(file));
+        long n = slurp("upcore/dist/keymap", file, sizeof(file));
         CHECK(n > 0 && keymap_parse(&km, file, n));
         mn_osd_size(&km, "", &cols, &rows);
         CHECK_INT(cols, 31 + 2 + 2 * MN_OSD_PAD);       /* "Configure lister display format" in Dopus */
@@ -1370,7 +1370,7 @@ static void drawn_menu_geometry_follows_the_font_and_screen(void)
     char head[KM_ID];
     mn_item items[MN_MAX_ITEMS];
     mg_geom g;
-    long n = slurp("dist/keymap", file, sizeof(file));
+    long n = slurp("upcore/dist/keymap", file, sizeof(file));
 
     /* topaz 8 on 640x256 hires: R 30, row 16 + 2 * V(5) 3 = 22; V(2) 2, V(18) 11, V(34) 20, V(6) 4, V(3) 2, V(12) 7, V(10) 6,
      * V(300) 180; across twice those: 4, 22, 14, 12, 360 */
@@ -1550,7 +1550,7 @@ static void icons_are_not_upscaled_from_16px(void)
 static void every_shipped_menu_node_has_an_icon_image(void)
 {
     static char file[32768];
-    long n = slurp("dist/keymap", file, sizeof(file));
+    long n = slurp("upcore/dist/keymap", file, sizeof(file));
     long plen = 0;
     const vt_u8 *page = mi_page(&plen);
     mg_metrics m;
@@ -1612,7 +1612,7 @@ static void the_key_viewer_lists_every_bind_row(void)
 {
     static char file[32768], text[32768];
     char *p;
-    long n = slurp("dist/keymap", file, sizeof(file));
+    long n = slurp("upcore/dist/keymap", file, sizeof(file));
     int expect = 0, lines = 0, in_bind = 0, printed;
     char *line;
     CHECK(n > 0);
@@ -1625,7 +1625,7 @@ static void the_key_viewer_lists_every_bind_row(void)
             expect += strstr(line, "1..9") && strstr(line, "=") && strstr(line, "1..9") < strstr(line, "=") ? 9 : 1;
     }
     CHECK(expect > 30);
-    n = slurp("dist/keymap", file, sizeof(file));
+    n = slurp("upcore/dist/keymap", file, sizeof(file));
     CHECK(keymap_parse(&km, file, n));
     CHECK_INT(km.nbind, expect);
     printed = mn_viewer_text(&km, text, sizeof text);
@@ -1776,7 +1776,7 @@ static void a_hotkey_dopus_script_without_a_port_shows_the_notice_window(void)
 static void the_dopus_group_needs_a_port(void)
 {
     static char file[32768];
-    long n = slurp("dist/keymap", file, sizeof(file));
+    long n = slurp("upcore/dist/keymap", file, sizeof(file));
     CHECK(n > 0 && keymap_parse(&km, file, n));
     CHECK_INT(mn_cond(1, 0, 0), MN_COND_TERM);
     CHECK_INT(mn_cond(0, 1, 0), MN_COND_DOPUS);
@@ -2316,7 +2316,7 @@ static void the_network_panel_lists_info_rows_then_up_and_down(void)
 {
     static char buf[32768];
     mn_item it[MN_MAX_ITEMS];
-    long n = slurp("dist/keymap", buf, sizeof(buf));
+    long n = slurp("upcore/dist/keymap", buf, sizeof(buf));
     int c;
     CHECK(n > 0 && keymap_parse(&km, buf, n));
     mn_net_hook = net_hook;
@@ -3472,7 +3472,7 @@ static void typing_reboot_at_root_finds_system_reboot_with_the_shipped_keymap(vo
     static char file[32768], text[60 * 40];
     mn_item *it;
     int *idx, i, n, c, len = 0;
-    long fn = slurp("dist/keymap", file, sizeof(file));
+    long fn = slurp("upcore/dist/keymap", file, sizeof(file));
     CHECK(fn > 0 && parse(file));
     for (i = 0; i < 60; i++)
         len += snprintf(text + len, sizeof text - len, "app\tApp%03d\tWork:App%03d\n", i, i);
@@ -3506,7 +3506,7 @@ static void menu_item_id_cases(void)
     static char file[32768];
     mn_item it[TEST_LEVEL_MAX];
     char id[KM_ID * 2 + 2];
-    long fn = slurp("dist/keymap", file, sizeof(file));
+    long fn = slurp("upcore/dist/keymap", file, sizeof(file));
     const char *const nodes[] = { "", "games", "apps" };
     int ni, i, n, ran = 0, want = 0, got_utils = 0, got_idx_games = 0, got_idx_apps = 0;
     CHECK(fn > 0 && keymap_parse(&km, file, fn));
@@ -3626,7 +3626,7 @@ static void an_index_row_launches_its_tool_path_and_a_rescan_row_ships_in_the_ap
     ix_load_text(&km, &x, "app\tZed\tWork:Zed\n");
     CHECK_INT(x.n, 1);
     /* the shipped menu has the Rescan apps row, and it starts the scanner */
-    n = slurp("dist/keymap", buf, sizeof(buf));
+    n = slurp("upcore/dist/keymap", buf, sizeof(buf));
     CHECK(n > 0 && keymap_parse(&km, buf, n));
     for (i = 0; i < km.nmenu; i++)
         if (!strcmp(km.menu[i].id, "settings.patina.rescan"))
@@ -3802,7 +3802,7 @@ static void the_shipped_settings_patina_group_holds_rescan_preferences_font_and_
     static ix_index x;
     mn_item it[TEST_LEVEL_MAX];
     int n, g, i, found = 0;
-    long len = slurp("dist/keymap", buf, sizeof(buf));
+    long len = slurp("upcore/dist/keymap", buf, sizeof(buf));
     CHECK(len > 0 && keymap_parse(&km, buf, len));
     check_row("settings.patina.rescan", KA_SCAN, "patina-index");
     /* run: opened an UP-Term window beside the Prefs window (A1200 2026-10-26) */

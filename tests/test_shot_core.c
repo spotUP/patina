@@ -177,7 +177,7 @@ static void round_trip(long wd, long ht, int depth)
     if (!f) { free(img); free(m.b); return; }
     fwrite(m.b, 1, (size_t)m.n, f);
     fclose(f);
-    pp = popen("python3 -I tools/ilbm_decode.py /tmp/shot_core_rt.ilbm 2>&1", "r");
+    pp = popen("python3 -I upcore/tools/ilbm_decode.py /tmp/shot_core_rt.ilbm 2>&1", "r");
     CHECK(pp != NULL);
     if (pp) {
         long hw = 0, hh = 0, hd = 0, hc = 0;
@@ -236,7 +236,7 @@ static void deep_ilbm(long wd, long ht)
     if (!f) { free(img); free(m.b); return; }
     fwrite(m.b, 1, (size_t)m.n, f);
     fclose(f);
-    pp = popen("python3 -I tools/ilbm_decode.py /tmp/shot_core_deep.ilbm 2>&1", "r");
+    pp = popen("python3 -I upcore/tools/ilbm_decode.py /tmp/shot_core_deep.ilbm 2>&1", "r");
     CHECK(pp != NULL);
     if (pp) {
         long hw = 0, hh = 0, hd = 0, hc = 9;

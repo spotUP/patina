@@ -168,7 +168,7 @@ static void test_shipped_text_placeholders(void)
     static char km_file[32768], txt[16384];
     static const char *names[2] = { "welcome", "help" };
     keymap k;
-    long tn = help_slurp("dist/patina.help", txt, sizeof txt), kn = help_slurp("dist/keymap", km_file, sizeof km_file);
+    long tn = help_slurp("dist/patina.help", txt, sizeof txt), kn = help_slurp("upcore/dist/keymap", km_file, sizeof km_file);
     int s, seen = 0;
     CHECK(tn > 0);
     CHECK(kn > 0);
