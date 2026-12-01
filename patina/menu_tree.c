@@ -268,7 +268,9 @@ int mn_children_t(const keymap *k, const char *node, mn_item *out, int max, int 
             cpy(out[n].label + 1, rest + 1, seglen < KM_LABEL ? seglen : KM_LABEL);
         } else if (k->menu[i].kind == KA_SETTINGS) {
             /* a settings page: a group here, its rows below it; static children of the same id already made
-             * this group, so it is listed once */
+             * this group, so it is listed once; a page the Prefs window hides (sd_page_by_name -1) is left out */
+            if (sd_page_by_name(k->menu[i].arg) < 0)
+                continue;
             for (j = 0; j < n; j++)
                 if (out[j].row == MN_ROW_GROUP && !strcmp(out[j].seg, rest))
                     dup = 1;
