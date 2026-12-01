@@ -270,4 +270,4 @@ dist-patina: $(addprefix $(BUILD)/amiga/,$(AMIGA_PROGS)) $(LUCIDE_DAT) $(OUTLINE
 	python3 tools/mkicon.py $(KIT_patina)/Files/wbstartup/patina-index.info --tool "UP-Term:bin/patina-index" --plain --tooltype DONOTWAIT --tooltype STARTPRI=-10 --tooltype TOOLPRI=-5
 	cp -R dist/patina-themes $(KIT_patina)/Files/patina-themes
 	mkdir -p $(KIT_patina)/Files/lucide $(KIT_patina)/Files/phosphor && cp $(LUCIDE_DAT) $(OUTLINE_DAT) dist/lucide/LICENSE dist/lucide/SOURCE.txt $(KIT_patina)/Files/lucide/ && cp dist/phosphor/LICENSE dist/phosphor/SOURCE.txt $(KIT_patina)/Files/phosphor/
-	LHA=$(LHA) UPTERM_ROOT=$(abspath $(CURDIR)/..) python3 tools/mkkit.py patina
+	LHA=$(LHA) UPTERM_ROOT=$(UPTERM_ROOT) python3 tools/mkkit.py patina
