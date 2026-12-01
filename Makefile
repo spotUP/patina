@@ -1,0 +1,180 @@
+# Patina stand-alone build. patina.mk holds the Amiga targets (kept diffable
+# against the vtcon copy it came from); this file adds the generators the
+# fragment expects from its includer and the host test suite.
+#
+#   make amiga      the 8 Amiga programs (needs vbcc + NDK, see CLAUDE.md)
+#   make test       host suite, ONLY=<name> runs one case
+#
+# UPTERM_ROOT (default ..) must hold upterm-ports for the upkgui pin.
+
+BUILD := build
+PATINA := $(CURDIR)
+UPCORE := $(PATINA)/upcore
+
+include patina.mk
+
+.DEFAULT_GOAL := amiga
+
+AMIGA_PROGS := Patina patina-menu patina-gui patina-index patina-flat \
+               patina-icons amnotify AmTile
+
+.PHONY: amiga test clean
+amiga: $(addprefix $(BUILD)/amiga/,$(AMIGA_PROGS))
+
+# --- generated headers -------------------------------------------------------
+
+$(AMHELP_INC): dist/patina.help $(UPCORE)/dist/keymap tools/gen_patina_help.py
+	@mkdir -p $(@D)
+	python3 tools/gen_patina_help.py dist/patina.help $(UPCORE)/dist/keymap $@
+
+VENV_PY := .venv/bin/python
+VENV_FONTTOOLS := .venv/.fonttools-installed
+$(VENV_FONTTOOLS):
+	python3 -m venv .venv
+	$(VENV_PY) -m pip install -q fonttools && touch $@
+
+NERDFONTS_VER ?= 3.5.1
+NERDFONTS_SHA256 ?= 01172f37db8543edb102e5cb5c64101c9f4686630804d49b419aa07b23a69996
+SYMBOLS_TTF_SHA256 ?= fe471e538392f51910faab985fa8e192a39dd3426125edd15b71b3680df0e749
+SYMBOLS_ARCHIVE := $(BUILD)/symbolsnerd/NerdFontsSymbolsOnly-$(NERDFONTS_VER).tar.xz
+SYMBOLS_TTF := $(BUILD)/symbolsnerd/SymbolsNerdFontMono-Regular.ttf
+
+$(SYMBOLS_ARCHIVE):
+	@mkdir -p $(@D)
+	curl -fsSL -o $@.part https://github.com/ryanoasis/nerd-fonts/releases/download/v$(NERDFONTS_VER)/NerdFontsSymbolsOnly.tar.xz
+	echo "$(NERDFONTS_SHA256)  $@.part" | shasum -a 256 -c -
+	mv $@.part $@
+
+$(SYMBOLS_TTF): $(SYMBOLS_ARCHIVE)
+	tar -xJmf $(SYMBOLS_ARCHIVE) -C $(BUILD)/symbolsnerd SymbolsNerdFontMono-Regular.ttf
+	echo "$(SYMBOLS_TTF_SHA256)  $@" | shasum -a 256 -c -
+
+$(MENU_ICONS_INC): tools/gen_menu_icons.py $(UPCORE)/tools/gen_emoji.py dist/menu-icons $(SYMBOLS_TTF) | $(VENV_FONTTOOLS)
+	@mkdir -p $(@D)
+	PYTHONPATH=$(UPCORE)/tools $(VENV_PY) tools/gen_menu_icons.py dist/menu-icons $(SYMBOLS_TTF) $@
+
+# --- host test suite ---------------------------------------------------------
+
+HOSTCC ?= cc
+HOSTCFLAGS := -std=c89 -pedantic -Wno-long-long -Wall -Wextra -Werror -O1 -g \
+              -fsanitize=address,undefined -DVT_CHECK_USED
+
+PATINA_HOST_SRC := \
+  $(UPCORE)/claude/util.c \
+  $(UPCORE)/config/amconf_core.c \
+  $(UPCORE)/config/amconf_keys.c \
+  config/cxdesc.c \
+  $(UPCORE)/config/keymap.c \
+  $(UPCORE)/config/upconf_rows.c \
+  $(UPCORE)/config/upconf.c \
+  $(UPCORE)/config/win_core.c \
+  $(UPCORE)/engine/vtengine.c \
+  $(UPCORE)/handler/be32.c \
+  $(UPCORE)/handler/kcmode.c \
+  $(UPCORE)/handler/keymap_act.c \
+  $(UPCORE)/handler/slash.c \
+  patina/bar_core.c \
+  patina/barconf_core.c \
+  patina/borderblank_core.c \
+  patina/clips_core.c \
+  patina/demo_core.c \
+  patina/dopusenv_core.c \
+  patina/dopustb_bank_core.c \
+  patina/dopustb_core.c \
+  patina/flat_glyph.c \
+  patina/flat_role_core.c \
+  patina/help_core.c \
+  patina/iclabel_core.c \
+  patina/icon_core.c \
+  patina/iconapply_core.c \
+  patina/iconfile_core.c \
+  patina/index_core.c \
+  patina/index_load.c \
+  patina/inst_core.c \
+  patina/job_core.c \
+  patina/leaf_core.c \
+  patina/leaf_pkg.c \
+  patina/menu_core.c \
+  patina/menu_fontspec_core.c \
+  patina/menu_geom.c \
+  patina/menu_icon.c \
+  patina/menu_text_core.c \
+  patina/menu_theme.c \
+  patina/menu_tree.c \
+  patina/menusrv_core.c \
+  patina/note_core.c \
+  patina/pkgs_core.c \
+  patina/richaa_core.c \
+  patina/roundaa_core.c \
+  patina/shot_core.c \
+  patina/status_core.c \
+  patina/themeprev_core.c \
+  patina/tick_core.c \
+  patina/tile_core.c \
+  patina/wbmode_core.c \
+  patina/wbreset_core.c \
+  $(UPCORE)/prefs/prefs_core.c \
+  $(UPCORE)/prefs/settings_def.c \
+  render/desk_core.c \
+  $(UPCORE)/render/emoji.c \
+  render/flat_core.c \
+  render/gthemes_core.c \
+  render/iconpen_core.c \
+  $(UPCORE)/render/ttf.c \
+  $(UPCORE)/render/unifont.c \
+  $(UPCORE)/tests/harness.c \
+  tests/test_amconf_patina.c \
+  tests/test_bar.c \
+  tests/test_barconf.c \
+  tests/test_borderblank.c \
+  tests/test_clips.c \
+  tests/test_demo_core.c \
+  tests/test_dopusenv.c \
+  tests/test_dopustb_bank.c \
+  tests/test_dopustb.c \
+  tests/test_flat_core_patina.c \
+  tests/test_flat_role_core.c \
+  tests/test_gthemes_patina.c \
+  tests/test_help_core.c \
+  tests/test_iclabel.c \
+  tests/test_iconapply.c \
+  tests/test_iconfile.c \
+  tests/test_inst.c \
+  tests/test_job.c \
+  tests/test_keymap_patina.c \
+  tests/test_main_patina.c \
+  tests/test_menu_fontspec.c \
+  tests/test_menu_text.c \
+  tests/test_menusrv.c \
+  tests/test_note_core.c \
+  tests/test_pkgs.c \
+  tests/test_richaa.c \
+  tests/test_settings_def_patina.c \
+  tests/test_shot_core.c \
+  tests/test_status_core.c \
+  tests/test_themeprev.c \
+  tests/test_tick.c \
+  tests/test_tile.c \
+  tests/test_wbmode.c \
+  tests/test_wbreset.c
+
+PATINA_HOST_OBJ := $(patsubst %.c,$(BUILD)/host-obj/%.o,$(subst $(UPCORE)/,upcore/,$(PATINA_HOST_SRC)))
+
+$(BUILD)/host-obj/upcore/%.o: $(UPCORE)/%.c | $(MENU_ICONS_INC) $(AMHELP_INC)
+	@mkdir -p $(@D)
+	$(HOSTCC) $(HOSTCFLAGS) -DVT_COUNT_ALLOC -I$(PATINA) -I$(UPCORE) -I$(UPCORE)/tests/exec_host -I$(BUILD)/amiga -MMD -MP -c -o $@ $<
+
+$(BUILD)/host-obj/%.o: %.c | $(MENU_ICONS_INC) $(AMHELP_INC)
+	@mkdir -p $(@D)
+	$(HOSTCC) $(HOSTCFLAGS) -DVT_COUNT_ALLOC -I$(PATINA) -I$(UPCORE) -I$(UPCORE)/tests/exec_host -I$(BUILD)/amiga -MMD -MP -c -o $@ $<
+
+$(BUILD)/patina_host: $(PATINA_HOST_OBJ)
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ $^
+
+-include $(PATINA_HOST_OBJ:.o=.d)
+
+test: $(BUILD)/patina_host
+	./$(BUILD)/patina_host $(ONLY)
+
+clean:
+	rm -rf $(BUILD)

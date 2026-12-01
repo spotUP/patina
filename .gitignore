@@ -1,0 +1,5 @@
+build/
+.venv/
+vendor/
+thoughts/spot/
+thoughts/searchable/
