@@ -59,11 +59,12 @@ static void test_dopus_arrow(void)
     };
     uint32_t sums[FLAT_EL_COUNT] = { 0x780fd46bu, 0xba2cf172u, 0xbdaa116au, 0xf8b63678u };
     int y, n, why = -1;
+    const flat_dopus_build *tab = flat_dopus_table(&n);   /* n is set before it is read: argument order is unspecified */
     CHECK_INT(FLAT_EL_RENDERIMAGE, 3);
     CHECK_INT(FLAT_LVO_RENDERIMAGE, -654);
-    CHECK_INT(flat_dopus_gate(flat_dopus_table(&n), n, 73, 8, sums, &why), 15);   /* 5.104: RenderImage measured from the vendor hunk */
+    CHECK_INT(flat_dopus_gate(tab, n, 73, 8, sums, &why), 15);   /* 5.104: RenderImage measured from the vendor hunk */
     sums[FLAT_EL_RENDERIMAGE] ^= 1;
-    CHECK_INT(flat_dopus_gate(flat_dopus_table(&n), n, 73, 8, sums, &why), 7);    /* other RenderImage bytes: that element stays stock */
+    CHECK_INT(flat_dopus_gate(tab, n, 73, 8, sums, &why), 7);    /* other RenderImage bytes: that element stays stock */
     CHECK_INT(flat_body_prologue(FLAT_EL_RENDERIMAGE, (const unsigned char *)"\x4f\xef\xff\x64\x48\xe7\x3f\x3e"), 0);  /* LVO swap only */
     CHECK_INT(flat_dopus_arrow_name("DOpus5:Images/ToolbarArrow.image"), 1);
     CHECK_INT(flat_dopus_arrow_name("dopus5:images/toolbararrow.image"), 1);
@@ -1088,7 +1089,7 @@ static void test_which_from_gtype(void)
         CHECK_INT(cv->pix[10][11] == 1 && cv->pix[11][10] == 1 && cv->pix[12][12] == 1, 1);                          /* small: 1 px cut only */
         for (y = 0; y < 40; y++) for (x = 0; x < 60; x++) cv->pix[y][x] = (x + y) & 3;   /* patterned fill: each corner its own neighbour */
         CHECK_INT(flat_frame_draw_round(&fs, 1, 10, 10, 20, 8, 1, 0, round_fill, round_read, cv), 1);
-        CHECK_INT(cv->pix[10][10] == (9 + 9 & 3) && cv->pix[17][29] == (30 + 18 & 3) && cv->pix[10][29] == (30 + 9 & 3), 1);   /* pressed too */
+        CHECK_INT(cv->pix[10][10] == ((9 + 9) & 3) && cv->pix[17][29] == ((30 + 18) & 3) && cv->pix[10][29] == ((30 + 9) & 3), 1);   /* pressed too */
         CHECK_INT(cv->pix[12][12] == 2, 1);                                                                          /* pressed body: pen_text */
         CHECK_INT(flat_button_corners(20, 8, cut), 4);                                                               /* small: 4 cuts */
         CHECK_INT(cut[0][0] == 0 && cut[0][1] == 0 && cut[0][2] == -1 && cut[0][3] == -1, 1);
@@ -1668,14 +1669,14 @@ static void test_scroller(void)
     /* RL6: 3.2 paints the knob as several fills (frame strips + interior), never one fill equal to the knob: every strip cuts the
      * corner pixels it contains, the interior cuts none, and across the strips every corner pixel is cut */
     {
-        int cuts[FLAT_ROUND_MAX][2], all[FLAT_ROUND_MAX][2], n, i, j, total = 0, seen_tl = 0, seen_br = 0;
+        int cuts[FLAT_ROUND_MAX][2], n, i, j, total = 0, seen_tl = 0, seen_br = 0;
         static const int strip[5][4] = { {10, 20, 25, 20}, {10, 69, 25, 69}, {10, 21, 10, 68}, {25, 21, 25, 68}, {11, 21, 24, 68} };
         for (j = 0; j < 5; j++) {
             n = flat_scroller_cuts(10, 20, 16, 100, 0, 1, 0, 0, 0, 0x8000, strip[j][0], strip[j][1], strip[j][2], strip[j][3], cuts);
             if (j == 4) CHECK_INT(n, 0);                                                         /* the interior has no corner */
             for (i = 0; i < n; i++) {
                 CHECK_INT(cuts[i][0] >= strip[j][0] && cuts[i][0] <= strip[j][2] && cuts[i][1] >= strip[j][1] && cuts[i][1] <= strip[j][3], 1);
-                all[total][0] = cuts[i][0]; all[total][1] = cuts[i][1]; total++;
+                total++;
                 if (cuts[i][0] == 10 && cuts[i][1] == 20) seen_tl = 1;
                 if (cuts[i][0] == 25 && cuts[i][1] == 69) seen_br = 1;
             }
@@ -2132,6 +2133,7 @@ static void test_clone_private_slot(void)
 {
     flat_clone_key k[FLAT_CLONE_OBJS];
     int n = 0, i;
+    memset(k, 0, sizeof k);
     CHECK_INT(flat_clone_slot(k, n, FLAT_CLONE_OBJS, FLAT_W_DEPTH, 0, 23, 11), 0);        /* empty table: append */
     k[n].which = FLAT_W_DEPTH; k[n].size = 0; k[n].w = 23; k[n].h = 11; n++;
     CHECK_INT(flat_clone_slot(k, n, FLAT_CLONE_OBJS, FLAT_W_DEPTH, 0, 23, 11), 0);        /* the same image: reused, not remade */
