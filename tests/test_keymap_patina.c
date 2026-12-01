@@ -1526,9 +1526,10 @@ static void icons_are_not_upscaled_from_16px(void)
 {
     static vt_u8 idx[MI_SRC * MI_SRC], cov[MI_SRC * MI_SRC];
     long plen = 0;
+    const vt_u8 *page = mi_page(&plen); /* before plen is read: argument order is unspecified (GCC goes right to left) */
     int i, j, x, y, finer = 0;
     CHECK_INT(MI_SRC, 32);
-    CHECK(ce_page_check_px(mi_page(&plen), plen, 0xE0, MI_PIXELS));
+    CHECK(ce_page_check_px(page, plen, 0xE0, MI_PIXELS));
     for (i = 0; i < mi_count(); i++) {
         const vt_u8 *g = mi_find(mi_id(i));
         int blocks = 1;
