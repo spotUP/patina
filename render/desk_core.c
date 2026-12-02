@@ -288,8 +288,8 @@ static unsigned wide(uc_u32 c, int shift)
 }
 
 /* FILENAME-PEN: the one place the pen maps of a palette.prefs body are written. The 8-colour table keeps the pens as they are; the
- * 4-colour table (pens 0-3 only) folds every pen at or above the colour count to DK_BG, so a role on pen 5 (DK_DARKER) never names a
- * pen the screen does not have. */
+ * 4-colour table (pens 0-3 only) folds every pen at or above the colour count to DK_BG, so a role on pen 4 or above (selection, muted,
+ * the light-mode dark tone on pen 6) never names a pen the screen does not have. */
 int desk_pen_fold(int pen, int ncolors)
 {
     return pen >= ncolors ? DK_BG : pen;
@@ -537,9 +537,9 @@ int desk_flat_start_refresh(int flat, const unsigned char *cur, long curlen, con
 }
 
 /* FLAT-BACKDROP-SAME-AS-WINDOW: the pen the ROOT tile is drawn in, a dedicated pen of its own. Chosen by measurement: a WBPattern tile has
- * PT_DEPTH_MAX (3) bitplanes, so it can only name pens 0-7. Pens 0-3 are the stock icon pens (pen 1 is DK_MUTED since FILENAME-PEN: the fixed pen of Workbench list-view file names,
- * and the outline of stock icons, which turn muted grey), pen 4 is the flat button fill (DK_SELECTION), and the flat DrawInfo map only ever
- * uses pens 0, 1 and 2. Pen 5 (DK_DARKER) is BLOCKPEN/BARTRIMPEN in the live DrawInfo array since FILENAME-PEN, so the backdrop has pen 7, which is in the tile range and in no DrawInfo slot: recolouring it to the theme dark
+ * PT_DEPTH_MAX (3) bitplanes, so it can only name pens 0-7. Pens 0-3 are the stock icon pens (MODE-PEN-LAYOUT: pen 1 darker and pen 2 lighter than the face in both modes; pen 1 is also the
+ * fixed pen of Workbench list-view file names), pen 4 is the flat button fill (DK_SELECTION), and the flat DrawInfo map only ever
+ * uses pens 0, 1 and 2. The dark tone (BLOCKPEN/BARTRIMPEN) is pen 1 in dark mode and pen 6 in light mode, so the backdrop has pen 7, which is in the tile range and in no DrawInfo slot: recolouring it to the theme dark
  * changes nothing but the backdrop. Never BACKGROUNDPEN: with no pattern the root fills with it, the window interior pen. */
 int desk_backdrop_pen_at(int depth)
 {
@@ -675,8 +675,9 @@ long desk_palette_theme(const unsigned char *cur, long curlen, const gtheme *t, 
     memcpy(out, cur, (size_t)curlen);
     for (p = 0; p < DK_ROLES; p++) {
         /* WB-TITLE-GREEN: the role pen goes through the entry that reaches it. On a screen deeper than 3 planes IPrefs resolves the
-         * pen map's pen 5 (DK_DARKER: BARTRIMPEN, BLOCKPEN) to screen pen 253, the pen entry 5 sets, so entry 5 holds the dark tone;
-         * left at the user's stock colour it drew a green line under the screen title bar. */
+         * pen map's pens 4-7 to screen pens 252-255, the pens entries 4-7 set, so each of those entries holds its pen's colour (the
+         * light-mode dark tone of BARTRIMPEN/BLOCKPEN sits on pen 6); left at the user's stock colour it drew a green line under the
+         * screen title bar. */
         long e = palette_entry(out, curlen, desk_palette_pen(p, depth), depth);
         if (e >= 0)
             palette_put_rgb(out + e, desk_pen_colour(t, p, flat_backdrop));

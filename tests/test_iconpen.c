@@ -35,8 +35,8 @@ static void test_colours_and_fold(void)
             CHECK(p != DK_GREEN && p != DK_BACKDROP);
             if (depth == 2) CHECK(p >= 0 && p <= DK_ACCENT);
             if (depth >= 6) CHECK_INT(p, IP_FIRST + slot);
-            if (depth == 5) CHECK(slot >= 8 ? p == slot : (p >= 0 && p <= DK_DARKER));
-            if (depth == 4) CHECK(slot >= 8 && slot < 12 ? p == slot : (p >= 0 && p <= DK_DARKER));   /* S92E-PENS: 12-15 fold */
+            if (depth == 5) CHECK(slot >= 8 ? p == slot : (p >= 0 && p <= 5));   /* gt_nearest_role_pen: pens 0..5 */
+            if (depth == 4) CHECK(slot >= 8 && slot < 12 ? p == slot : (p >= 0 && p <= 5));   /* S92E-PENS: 12-15 fold */
         }
 }
 
@@ -45,8 +45,8 @@ static void test_plan_no_overlap(void)
     unsigned char pens[DK_SLOTS];
     int depth, i, f, k;
     CHECK_INT(DK_SELECTION, 4);
-    CHECK_INT(DK_MUTED, 1); /* FILENAME-PEN: Workbench draws list-view file names with fixed pen 1 */
-    CHECK_INT(DK_DARKER, 5);
+    CHECK_INT(DK_DARKER, 1); /* MODE-PEN-LAYOUT: the dark-mode pen of a role is its enum value, pen 1 darker than the face */
+    CHECK_INT(DK_MUTED, 5);
     for (depth = 2; depth <= 8; depth++) {
         desk_pen_plan p;
         desk_pen_plan_for(depth, &p);

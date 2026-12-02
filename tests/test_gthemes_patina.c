@@ -604,31 +604,33 @@ static unsigned long te2_digest(const te2_view *v)
     return h;
 }
 
-/* captured from main (3e4027bd) before TE-2, in shipped[] order */
+/* captured from main (3e4027bd) before TE-2, in shipped[] order; re-captured for
+   MODE-PEN-LAYOUT (pen 1 = shadow, pen 2 = shine): old digests reproduced from the
+   new capture with pens 1/5 swapped back, so only pen colours moved */
 static const unsigned long te2_base[] = {
-    0xbd82649dUL /* catppuccin-latte */,
-    0xd01ab843UL /* catppuccin */,
-    0xe4b792c0UL /* ethereal */,
-    0x361cbeddUL /* everforest */,
-    0x40e65359UL /* flexoki-light */,
-    0x21913d56UL /* gruvbox */,
-    0x1bd4a003UL /* hackerman */,
-    0x1d8ea28eUL /* jade-horse */,
-    0x002d1687UL /* kanagawa */,
-    0x1d476c3dUL /* last-horizon */,
-    0x916023e2UL /* lumon */,
-    0xd1c016fbUL /* lupine */,
-    0x897675d6UL /* matte-black */,
-    0x43d14065UL /* miasma */,
-    0xd3f320eaUL /* nord */,
-    0x75e0c7f0UL /* retro-82 */,
-    0xaaa24214UL /* ristretto */,
-    0xe577544eUL /* rose-pine */,
-    0x34814e92UL /* solitude */,
-    0x07209f4bUL /* starship */,
-    0x3b6c1589UL /* tokyo-night */,
-    0x8b1d1921UL /* vantablack */,
-    0x33fb808eUL /* white */
+    0x28274581UL /* catppuccin-latte */,
+    0x9f0f72b7UL /* catppuccin */,
+    0xbe7726f4UL /* ethereal */,
+    0x14864ac5UL /* everforest */,
+    0xb4c03815UL /* flexoki-light */,
+    0xc83d59feUL /* gruvbox */,
+    0x6086067bUL /* hackerman */,
+    0x21614206UL /* jade-horse */,
+    0x5a8784a3UL /* kanagawa */,
+    0x3fc685ddUL /* last-horizon */,
+    0x8702c366UL /* lumon */,
+    0xdfc82ca7UL /* lupine */,
+    0x5a280d6aUL /* matte-black */,
+    0x10f48ad5UL /* miasma */,
+    0x6896bed2UL /* nord */,
+    0x982c6fd4UL /* retro-82 */,
+    0xbe413f88UL /* ristretto */,
+    0x44549ff2UL /* rose-pine */,
+    0xa781a09eUL /* solitude */,
+    0xbe9202e7UL /* starship */,
+    0x2b38c865UL /* tokyo-night */,
+    0xb8bd1e79UL /* vantablack */,
+    0xc8890a3eUL /* white */
 };
 
 static void test_gthemes_te2_baseline(void)

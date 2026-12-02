@@ -738,6 +738,7 @@ static int dk_apply(const gtheme *th, char *why, int cap)
     static unsigned char ic_cur[DK_BUF];
     static unsigned char ic_snap_buf[DK_IC_BUF];
     long ic_len, ic_snap_len;
+    desk_pen_set_light(th->light);   /* MODE-PEN-LAYOUT: the pen maps follow the theme being applied, not the one loaded before */
     ap = amconf_borrow();
     flat_pens = amconf_desk_flat_pens(ap);
     dmask = amconf_desk_mask(ap);
@@ -1164,6 +1165,7 @@ static int dk_flat_pens(const gtheme *th)
     int nlive = 0, flat, own, theme, restore, taken, sync, depth;
     unsigned long idle = 0;
     long len, wlen, plen;
+    desk_pen_set_light(th->light);   /* MODE-PEN-LAYOUT: the pen maps follow the theme being applied, not the one loaded before */
     ap = amconf_borrow();
     flat = amconf_desk_flat_pens(ap) && !dk_flat_failed;   /* FLAT-FALLBACK: no patina-flat this boot, stock pens */
     own = flat && !((amconf_desk_mask(ap) >> DT_WBPATTERN) & 1);
@@ -1575,10 +1577,10 @@ int desk_dos_flat_pens_refresh(void)
     amconf_return(ap);                  /* flat is all it reads */
     if (!flat || !dk_palette_editor_ok())
         return 0;
+    gt_dos_load_current(&th);           /* MODE-PEN-LAYOUT: first, it sets the pen layout desk_pens_for reads */
     desk_pens_for(flat, pens);
     if (!dk_palette_file_stale(flat, pens))
         return 0;
-    gt_dos_load_current(&th);
     dk_live_want = 0;
     dk_arc_only = rexx_port_exists(DOPUS_PORT);   /* S92-DKAPPLY */
     done = dk_flat_pens(&th);
@@ -1911,6 +1913,7 @@ void desk_dos_revert(void)
             amconf_save(ap, 1, &failed);     /* the writer the pick uses: ENV: and ENVARC: */
         }
         gt_dos_load(name, &prev);
+        desk_pen_set_light(prev.light);  /* MODE-PEN-LAYOUT: the reverted pen maps take the previous theme's layout */
         dk_rv_theme = &prev;
         amconf_return(ap);
     }
