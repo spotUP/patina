@@ -925,10 +925,10 @@ static void test_title_accent(void)
     flat_title t;
     memset(&s, 0, sizeof s);
     s.enabled = 1; s.pen_outline = 3; s.pen_ptext = 0; s.pen_dimtext = 5; s.pen_text = 2;
-    /* active: accent band over the title bar only (rows 0..bar_h-2), title text dark on it */
+    /* active: accent band over the title bar only (rows 0..bar_h-1), title text dark on it */
     CHECK_INT(flat_title_decide(&s, 3, 1, "Shell", 200, 11, "Shell", 5, 9, 0, 199, &t), 1);
     CHECK_INT(t.band_pen, 3);
-    CHECK_INT(t.bx0 == 0 && t.by0 == 0 && t.bx1 == 199 && t.by1 == 9, 1);   /* row 10 = bar_h-1 is the edge row */
+    CHECK_INT(t.bx0 == 0 && t.by0 == 0 && t.bx1 == 199 && t.by1 == 10, 1);   /* S10-TOOLBAR-OVERLAP: row 10 = bar_h-1 is band too */
     /* FLAT-GADGETS-RIG8: the band misses every system gadget (close left, depth + zoom relright, drag bar ignored) */
     {
         flat_gadrect g[4] = { { 0, 0, 18, 11, 0, 0, 0 }, { -18, 0, 18, 11, 1, 0, 0 }, { -36, 0, 18, 11, 1, 0, 0 },
@@ -1055,13 +1055,14 @@ static void test_inactive_pens(void)
         CHECK_INT(flat_side_fill_pen(&s, 5, 200, 100, 4, 11, 4, 2, 4, 20, 100, 30, o), -1);   /* interior: a selected row */
         CHECK_INT(flat_side_fill_pen(&s, 3, 200, 100, 4, 11, 4, 2, 0, 11, 3, 97, o), -1);     /* another pen */
         /* FLAT-INNER-BEVEL: Font prefs window 402 x 146, borders 4/14/4/2 */
-        CHECK_INT(flat_inner_edge_fill(&s, 402, 146, 4, 14, 4, 2, 3, 13, 397, 13), 2);    /* top row */
-        CHECK_INT(flat_inner_edge_fill(&s, 402, 146, 4, 14, 4, 2, 3, 14, 3, 144), 2);     /* left col */
-        CHECK_INT(flat_inner_edge_fill(&s, 402, 146, 4, 14, 4, 2, 398, 13, 398, 143), 2); /* right col */
-        CHECK_INT(flat_inner_edge_fill(&s, 402, 146, 4, 14, 4, 2, 4, 144, 398, 144), 2);  /* bottom row */
-        CHECK_INT(flat_inner_edge_fill(&s, 402, 146, 4, 14, 4, 2, 398, 130, 398, 143), -1); /* short: a size gadget edge */
-        CHECK_INT(flat_inner_edge_fill(&s, 402, 146, 4, 14, 4, 2, 4, 20, 100, 20), -1);   /* interior line */
-        CHECK_INT(flat_inner_edge_fill(&s, 402, 146, 4, 14, 4, 2, 0, 0, 0, 145), -1);     /* outer edge */
+        CHECK_INT(flat_inner_edge_fill(&s, 3, 1, 402, 146, 4, 14, 4, 2, 3, 13, 397, 13), flat_frame_pen(&s, 3, 1)); /* top row: the band pen */
+        CHECK(flat_frame_pen(&s, 3, 1) >= 0 && flat_frame_pen(&s, 3, 1) != s.pen_back);   /* S10-TOOLBAR-OVERLAP: accent, not the ground */
+        CHECK_INT(flat_inner_edge_fill(&s, 3, 1, 402, 146, 4, 14, 4, 2, 3, 14, 3, 144), 2);     /* left col */
+        CHECK_INT(flat_inner_edge_fill(&s, 3, 1, 402, 146, 4, 14, 4, 2, 398, 13, 398, 143), 2); /* right col */
+        CHECK_INT(flat_inner_edge_fill(&s, 3, 1, 402, 146, 4, 14, 4, 2, 4, 144, 398, 144), 2);  /* bottom row */
+        CHECK_INT(flat_inner_edge_fill(&s, 3, 1, 402, 146, 4, 14, 4, 2, 398, 130, 398, 143), -1); /* short: a size gadget edge */
+        CHECK_INT(flat_inner_edge_fill(&s, 3, 1, 402, 146, 4, 14, 4, 2, 4, 20, 100, 20), -1);   /* interior line */
+        CHECK_INT(flat_inner_edge_fill(&s, 3, 1, 402, 146, 4, 14, 4, 2, 0, 0, 0, 145), -1);     /* outer edge */
         CHECK_INT(flat_side_fill_pen(&s, 5, 200, 100, 4, 11, 4, 2, 0, 11, 3, 100, o), -1);    /* past the window: untouched */
         s.held = 1;
         CHECK_INT(flat_side_fill_pen(&s, 5, 200, 100, 4, 11, 4, 2, 0, 11, 3, 97, o), -1);

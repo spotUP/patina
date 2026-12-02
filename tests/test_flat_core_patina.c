@@ -2392,8 +2392,9 @@ static void test_clone_band_rows_strip(void)
 {
     flat_state st;
     int x, y, edge = 0;
-    CHECK_INT(flat_clone_band_rows(0, 11, 11), 10);
-    CHECK_INT(flat_clone_band_rows(2, 11, 11), 8);
+    CHECK_INT(flat_clone_band_rows(0, 11, 11), 11);      /* S10-TOOLBAR-OVERLAP: band through row border_top-1 */
+    CHECK_INT(flat_clone_band_rows(2, 11, 11), 9);
+    CHECK_INT(flat_clone_band_rows(0, 12, 11), 11);      /* a box reaching below the bar keeps its lower rows out of the band */
     CHECK_INT(flat_clone_band_rows(0, 11, 30), 11);
     CHECK_INT(flat_clone_band_rows(12, 11, 11), 0);
     /* PATINA-TITLEGAD-BAR-ROW13: depth gadget 14 rows from row 0 on a BarHeight 13 bar: the trim line is the box's last row */
@@ -2407,7 +2408,18 @@ static void test_clone_band_rows_strip(void)
     cv_clear();
     g_render_calls = 0;
     g_clip_le = -1;
-    /* S32-TITLE-STRIP: row 10 is the title bar's bottom edge (background), not band */
+    /* S10-TOOLBAR-OVERLAP: a gadget box as tall as the bar (BorderTop 11) is band down to its last row, full width, no edge pen */
+    CHECK_INT(flat_clone_draw(&st, FLAT_W_DEPTH, FLAT_IM_DRAW, 0, 0, 0, 24, 11, 'B', -1, 'T', flat_clone_band_rows(0, 11, 11), 'E', clip_render, 0,
+                              cv_fill, 0, g_scr), FLAT_CLONE_OK);
+    for (x = 0; x < 24; x++)
+        CHECK(cv[10][x] == 'B' || cv[10][x] == 'T');
+    for (y = 0; y < 11; y++)
+        for (x = 0; x < 24; x++)
+            CHECK(cv[y][x] != 'E');
+    cv_clear();
+    g_render_calls = 0;
+    g_clip_le = -1;
+    /* S32-TITLE-STRIP edge path still works for a caller that passes fewer band rows than the box: the rows below take the edge pen */
     CHECK_INT(flat_clone_draw(&st, FLAT_W_DEPTH, FLAT_IM_DRAW, 0, 0, 0, 24, 11, 'B', -1, 'T', 10, 'E', clip_render, 0, cv_fill, 0, g_scr), FLAT_CLONE_OK);
     for (y = 0; y < 11; y++)
         for (x = 0; x < 24; x++) {

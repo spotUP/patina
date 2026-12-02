@@ -1421,15 +1421,18 @@ int flat_side_fill_pen(const flat_state *s, int fg, int ww, int wh, int bl, int 
 /* The inner box Intuition 3.1 bevels inside a bordered window (ROM 0xfe5a26 calls the embossed box 0xfe0cec at x bl-1, y bt-1,
  * size ww-(bl+br-2) x wh-(bt+bb-2)): four 1 px RectFills, top row bt-1, left col bl-1, right col ww-br, bottom row wh-bb.
  * A line on that box longer than half its side is the bevel, not a border gadget edge; it becomes the ground. */
-int flat_inner_edge_fill(const flat_state *s, int ww, int wh, int bl, int bt, int br, int bb, int x0, int y0, int x1, int y1)
+int flat_inner_edge_fill(const flat_state *s, int depth, int active, int ww, int wh, int bl, int bt, int br, int bb, int x0, int y0, int x1,
+                         int y1)
 {
     int l = bl - 1, t = bt - 1, r = ww - br, b = wh - bb;
     if (!s->enabled || s->held || l < 0 || t < 0 || r <= l || b <= t)
         return -1;
     if (x0 == x1 && (x0 == l || x0 == r) && y0 >= t && y1 <= b && 2 * (y1 - y0 + 1) > b - t + 1)
         return s->pen_back;
-    if (y0 == y1 && (y0 == t || y0 == b) && x0 >= l && x1 <= r && 2 * (x1 - x0 + 1) > r - l + 1)
-        return s->pen_back;
+    if (y0 == y1 && (y0 == t || y0 == b) && x0 >= l && x1 <= r && 2 * (x1 - x0 + 1) > r - l + 1) {
+        int band = y0 == t ? flat_frame_pen(s, depth, active) : -1;   /* S10-TOOLBAR-OVERLAP: the top row is the title band's last row */
+        return band >= 0 ? band : s->pen_back;
+    }
     return -1;
 }
 
@@ -1484,7 +1487,7 @@ int flat_title_decide(const flat_state *s, int depth, int active, const char *ti
             return 0;
     t->band_pen = -1;
     t->bg_pen = -1;
-    t->bx0 = bx0; t->by0 = 0; t->bx1 = bx1; t->by1 = bar_h > 1 ? bar_h - 2 : 0;   /* S10-GADGET-HEADER-PIXELS: row bar_h-1 is the edge row (flat_clone_band_rows), never band */
+    t->bx0 = bx0; t->by0 = 0; t->bx1 = bx1; t->by1 = bar_h - 1;   /* S10-TOOLBAR-OVERLAP (owner: accent, all windows): the band runs through row bar_h-1, content starts under it */
     if (active) {
         t->band_pen = flat_frame_pen(s, depth, 1);
         t->bg_pen = t->band_pen;

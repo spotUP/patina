@@ -209,7 +209,7 @@ int flat_clone_pen(const flat_state *s, int role, int frame_pen, int knob_pen);
 int flat_glyph_fg_pen(const flat_state *s, int grole, int text_pen, int frame_pen, int knob_pen);
 int flat_glyph_box_role(const flat_state *s, int grole, int brole, int frame_pen, int knob_pen);
 int flat_glyph_knob_gadget(unsigned long which);
-/* S32-TITLE-STRIP: how many rows of a gadget box (top at window row box_top, height h) lie on the title band, which is window rows 0 .. border_top-2 (the bar's last row is its edge, the background colour): clamp(border_top - 1 - box_top, 0, h). */
+/* S32-TITLE-STRIP: how many rows of a gadget box (top at window row box_top, height h) lie on the title band, which is window rows 0 .. border_top-1 (S10-TOOLBAR-OVERLAP, owner: accent through the bar's last row): clamp(border_top - box_top, 0, h). */
 int flat_clone_band_rows(int box_top, int h, int border_top);
 /* PATINA-TITLEGAD-BAR-ROW13: Intuition paints the screen title bar as rows 0 .. BarHeight, the last one the trim line in
  * BARTRIMPEN, and sizes the screen depth gadget BarHeight + 1 rows from row 0, so the gadget box covers the trim line. The box

@@ -2919,7 +2919,7 @@ static int rf_edge(flatshared *r, struct RastPort *rp, struct Window *w, const L
 /* FLAT-INNER-BEVEL: Intuition 3.1 bevels a 1 px inner box inside the border (ROM 0xfe5a26 via 0xfe0cec); a flat window has none */
 static int rf_inner(flatshared *r, struct RastPort *rp, struct Window *w, const LONG *b)
 {
-    int p = flat_inner_edge_fill(st_scr(r, w->WScreen), w->Width, w->Height, w->BorderLeft, w->BorderTop, w->BorderRight, w->BorderBottom,
+    int p = flat_inner_edge_fill(st_scr(r, w->WScreen), rp->BitMap ? rp->BitMap->Depth : 0, (w->Flags & WFLG_WINDOWACTIVE) != 0, w->Width, w->Height, w->BorderLeft, w->BorderTop, w->BorderRight, w->BorderBottom,
                                  (int)b[0], (int)b[1], (int)b[2], (int)b[3]);
     UBYTE fg;
     if (p < 0)

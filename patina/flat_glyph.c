@@ -445,7 +445,7 @@ int flat_glyph_knob_gadget(unsigned long which)
 
 int flat_clone_band_rows(int box_top, int h, int border_top)
 {
-    int n = border_top - 1 - box_top;
+    int n = border_top - box_top;   /* S10-TOOLBAR-OVERLAP: the band runs through row border_top-1 */
     return n < 0 ? 0 : n > h ? h : n;
 }
 
