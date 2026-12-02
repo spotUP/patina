@@ -1,0 +1,24 @@
+@page { size: A4; margin: 22mm 20mm 24mm 20mm;
+  @bottom-center { content: "Patina " string(ver) " Manual - page " counter(page); font: 9pt Helvetica, Arial, sans-serif; color: #555; } }
+@page :first { @bottom-center { content: none; } }
+html { font: 10.5pt/1.5 Helvetica, Arial, sans-serif; color: #1b1f24; background: #fff; }
+h1, h2, h3 { font-family: Helvetica, Arial, sans-serif; font-style: normal; color: #0b2a4a; break-after: avoid; }
+h2 { font-size: 17pt; margin: 1.6em 0 .5em; border-bottom: 1.5pt solid #0b2a4a; padding-bottom: .15em; }
+h3 { font-size: 12.5pt; margin: 1.2em 0 .4em; }
+a { color: #0b4f9c; text-decoration: none; }
+code, pre { font-family: Menlo, Courier, monospace; font-size: 9pt; background: #eef1f5; padding: 0 .2em; }
+pre { padding: .6em; white-space: pre-wrap; break-inside: avoid; }
+table { border-collapse: collapse; width: 100%; margin: .8em 0; font-size: 9.5pt; break-inside: avoid; }
+th, td { border: .5pt solid #8a94a3; padding: .25em .5em; text-align: left; vertical-align: top; }
+th { background: #dde4ee; }
+figure { margin: 1em 0; break-inside: avoid; page-break-inside: avoid; }
+figure img { width: 100%; height: auto; display: block; }
+figcaption { font-size: 9pt; color: #444; margin-top: .3em; break-before: avoid; }
+.title { page-break-after: always; padding-top: 70mm; string-set: ver attr(data-ver); }
+.title h1 { font-size: 40pt; margin: 0; }
+.title p { font-size: 16pt; color: #0b2a4a; margin: .4em 0 0; }
+.toc { page-break-after: always; }
+.toc h2 { border: 0; }
+.toc ol { list-style: none; padding: 0; }
+.toc li { margin: .3em 0; }
+.toc a::after { content: leader('.') target-counter(attr(href), page); }

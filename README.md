@@ -51,3 +51,5 @@ Patina is built inside the UP-Term tree, in the `patina/` directory: [spotUP/UP-
 ## Licence
 
 MIT, Copyright (c) 2026 spotUP. The Phosphor icons are MIT, the Lucide icons ISC, the colour themes keep their own licences. See `LICENSES.txt` in the package.
+
+User manual: [docs/MANUAL.md](docs/MANUAL.md)
