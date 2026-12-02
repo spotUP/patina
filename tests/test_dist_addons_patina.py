@@ -23,8 +23,6 @@ class PatinaAddOn(unittest.TestCase):
         for f in ('Install.installer', 'install.dos', 'parts.txt'):
             self.assertTrue((A / f).is_file(), f)
 
-    # Patina lacks this: the Patina-Pens block echoes 7 lines into S:User-Startup with no per-line `If WARN`/`Quit 20`.
-    @unittest.expectedFailure
     def test_a_failed_write_ends_the_install_with_rc_20_before_the_success_line(self):
         """Every Copy and every Echo to a file is followed by `If WARN` / `Quit 20` (FailAt 21 lets rc 20 pass)."""
         lines = scripts()['dos'].splitlines()
