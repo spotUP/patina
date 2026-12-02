@@ -1160,6 +1160,11 @@ int flat_secondary_face(const flat_state *st)
     return face != st->pen_back && face != st->pen_ptext ? face : st->pen_line;
 }
 
+int flat_secondary_ring(const flat_state *st, int ids, int fill, int role)
+{
+    return st && fill && ids != 1 && role == FLAT_ROLE_SECONDARY && flat_secondary_face(st) == st->pen_line;
+}
+
 int flat_gr_row_face(const flat_state *st, int pen)
 {
     return st && st->pen_line && pen == st->pen_line ? flat_secondary_face(st) : -1;

@@ -1393,7 +1393,7 @@ static int c8_draw(Object *obj, Msg msg)
                       ox, oy, ox + w - 1, oy + h - 1);
         /* a pressed filled frame arms the Text patch for its label; any other frame draw on this rastport disarms */
         flat_tx_frame(&r->tx, flat_tx_surface(d->imp_RPort->Layer, d->imp_RPort->BitMap), FindTask(NULL),
-                      flat_tx_arm(d->imp_State == 1, fill, role), fill, ox, oy, ox + w - 1, oy + h - 1);
+                      flat_tx_arm(d->imp_State == 1, fill, role) && !flat_secondary_ring(&st, (int)d->imp_State, fill, role), fill, ox, oy, ox + w - 1, oy + h - 1);
     }
     r->fflat++;
     return 1;
@@ -2675,7 +2675,7 @@ static void bb_done(flatshared *r, struct RastPort *rp, const LONG *b, int bb)
     const void *surf = flat_tx_surface(rp->Layer, rp->BitMap);
     struct Task *me = FindTask(NULL);
     flat_gh_frame(&r->gh, surf, me, ids == 1, 1, (int)b[0], (int)b[1], (int)b[2], (int)b[3]);
-    flat_tx_frame(&r->tx, surf, me, flat_tx_arm(ids == 1, 1, role), 1, (int)b[0], (int)b[1], (int)b[2], (int)b[3]);
+    flat_tx_frame(&r->tx, surf, me, flat_tx_arm(ids == 1, 1, role) && !flat_secondary_ring(&bb_st, ids, 1, role), 1, (int)b[0], (int)b[1], (int)b[2], (int)b[3]);
     r->bhits++;
 }
 

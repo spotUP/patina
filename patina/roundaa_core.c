@@ -180,7 +180,8 @@ int raa_frame_box(raa_job *j)
 {
     int ok;
     raa_inset(j);
-    ok = j->s && j->fill && raa_frame_beside(j);   /* beside the corners, before the box is painted */
+    /* EASYREQ-SECONDARY-BUTTON: no corner blend for a secondary ring: the blend reads the ground at the centre and would wipe the ring corners */
+    ok = j->s && j->fill && !flat_secondary_ring(j->s, j->ids, j->fill, j->role) && raa_frame_beside(j);
     if (!flat_frame_draw_round(j->s, j->ids, j->ox, j->oy, j->w, j->h, j->fill, j->role, j->fn, j->rd, j->ctx))
         return RAA_BOX_NONE;
     return ok ? RAA_BOX_BLEND : RAA_BOX_PLAIN;

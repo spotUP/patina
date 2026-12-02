@@ -685,8 +685,11 @@ int flat_frame_draw(const flat_state *s, int ids, int ox, int oy, int w, int h, 
         /* CANCEL-INVISIBLE-FLAT / CYCLE-FILL: a secondary face in the label pen or the window ground (no held select pen: face =
          * pen_back) hides the label and the box; that button takes the accent like the primary (flat_secondary_face) */
         int sec = flat_secondary_face(s);
-        fn(ctx, ox, oy, x1, y1, role == FLAT_ROLE_PLAIN ? face : ids == 1 ? s->pen_text : role == FLAT_ROLE_SECONDARY ? sec : s->pen_line);
-        return 1;
+        if (!flat_secondary_ring(s, ids, fill, role)) {
+            fn(ctx, ox, oy, x1, y1, role == FLAT_ROLE_PLAIN ? face : ids == 1 ? s->pen_text : role == FLAT_ROLE_SECONDARY ? sec : s->pen_line);
+            return 1;
+        }
+        fn(ctx, ox, oy, x1, y1, s->pen_back);        /* EASYREQ-SECONDARY-BUTTON: ground inside (erases a pressed fill), the ring below */
     }
     fn(ctx, ox, oy, x1, oy, s->pen_line);            /* top */
     fn(ctx, ox, y1, x1, y1, s->pen_line);            /* bottom */
