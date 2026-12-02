@@ -3164,6 +3164,16 @@ static int rf_checker(flatshared *r, struct RastPort *rp, struct Window *w, cons
     return 1;
 }
 
+/* S10-FLAT-BUDGET-RF: the ROM window fills after rf_scroller (the 3.1 checker, then the outer edge, side and inner bevel of a
+ * bordered window with an outline) as one call from flat_rf_c, so its frame stays in budget (S62-FLAT-RF-TX-BUDGET); rf_scroller,
+ * the deep chain, stays a direct call so this frame is not on its path. */
+static int rf_window(flatshared *r, struct RastPort *rp, struct Window *w, const LONG *b)
+{
+    if (rf_checker(r, rp, w, b))
+        return 1;
+    return r->st.pen_outline && !(w->Flags & WFLG_BORDERLESS) && (rf_edge(r, rp, w, b) || rf_side(r, rp, w, b) || rf_inner(r, rp, w, b));
+}
+
 void flat_rf_c(struct RastPort *rp, LONG x0, LONG y0, LONG x1, LONG y1, ULONG ret)
 {
     flatshared *r = g_r;
@@ -3209,9 +3219,7 @@ void flat_rf_c(struct RastPort *rp, LONG x0, LONG y0, LONG x1, LONG y1, ULONG re
         rf_strfill(r, rp, b);
     if (on && rf_gbox(r, rp, b))
         return;
-    if (on && w && rom && (rf_disabled(r, rp, w, b) || rf_scroller(r, rp, w, b) || rf_checker(r, rp, w, b)))
-        return;
-    if (on && r->st.pen_outline && w && !(w->Flags & WFLG_BORDERLESS) && rom && (rf_edge(r, rp, w, b) || rf_side(r, rp, w, b) || rf_inner(r, rp, w, b)))
+    if (on && w && rom && (rf_disabled(r, rp, w, b) || rf_scroller(r, rp, w, b) || rf_window(r, rp, w, b)))
         return;
     ((rectfn)r->rsw.saved)(rp, x0, y0, x1, y1, (struct Library *)GfxBase);
 }
