@@ -18,15 +18,10 @@ include patina.mk
 # vtcon.mk UPTERM_VERSION_WRITE pattern), so `make -q` stays stable and a
 # version bump in dist/package.txt rebuilds the 8 programs. Their $$VER
 # strings use PATINA_VERSION and PATINA_DATE.
-# shortcut: Flat page hidden for Patina v1.1 (owner 2026-12-01), unhide when the flat look is finished.
-# The release kit goals build with -DUP_FLAT_RELEASE (upcore/prefs/prefs_ui.h): flat look off by default,
-# Flat settings page hidden. Dev builds keep both on. The header records the form so a switch rebuilds.
-PATINA_RELEASE := $(if $(filter dist-patina release-assets,$(MAKECMDGOALS)),1,0)
-ifeq ($(PATINA_RELEASE),1)
-VC += -DUP_FLAT_RELEASE
-endif
+# Release and dev builds are one form (no -DUP_FLAT_RELEASE since owner 2026-12-02: flat theme on again,
+# upcore/prefs/prefs_ui.h), so the header carries no release marker and a dev/dist switch rebuilds nothing.
 PATINA_VERSION_H := $(BUILD)/amiga/patina_version.h
-PATINA_VERSION_WRITE := $(shell mkdir -p $(dir $(PATINA_VERSION_H)) && printf '\#define PATINA_VERSION "%s"\n\#define PATINA_DATE "%s"\n\#define PATINA_RELEASE %s\n' "$$(python3 tools/pkgs.py get patina version)" "$$(date +%d.%m.%y)" $(PATINA_RELEASE) >$(PATINA_VERSION_H).new && if cmp -s $(PATINA_VERSION_H).new $(PATINA_VERSION_H); then rm $(PATINA_VERSION_H).new; else mv $(PATINA_VERSION_H).new $(PATINA_VERSION_H); fi)
+PATINA_VERSION_WRITE := $(shell mkdir -p $(dir $(PATINA_VERSION_H)) && printf '\#define PATINA_VERSION "%s"\n\#define PATINA_DATE "%s"\n' "$$(python3 tools/pkgs.py get patina version)" "$$(date +%d.%m.%y)" >$(PATINA_VERSION_H).new && if cmp -s $(PATINA_VERSION_H).new $(PATINA_VERSION_H); then rm $(PATINA_VERSION_H).new; else mv $(PATINA_VERSION_H).new $(PATINA_VERSION_H); fi)
 PATINA_INC += -I$(BUILD)/amiga
 
 .DEFAULT_GOAL := amiga
