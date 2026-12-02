@@ -1002,6 +1002,8 @@ static void test_which_from_gtype(void)
         CHECK_INT((int)sz, 2);
         CHECK_INT(flat_img_record(tab, FLAT_IMG_RECS, &objs[4], 0x00, 1), 0);       /* not an arrow Which: not recorded */
         CHECK_INT(flat_img_record(tab, FLAT_IMG_RECS, &objs[4], FLAT_W_CHECKIMAGE, 1), 1);   /* a check box image is found again at draw time */
+        CHECK_INT(flat_img_record(tab, FLAT_IMG_RECS, &objs[5], 0x05, 1), 1);       /* PATINA-BAR-DEPTH-FIRSTFRAME: a fresh screen's depth image is flat from its first draw */
+        CHECK_INT(flat_img_which(tab, FLAT_IMG_RECS, &objs[5], NULL), 0x05);
         CHECK_INT(flat_img_which(tab, FLAT_IMG_RECS, &objs[4], NULL), FLAT_W_CHECKIMAGE);
         flat_img_forget(tab, FLAT_IMG_RECS, &objs[4]);
         CHECK_INT(flat_img_record(tab, FLAT_IMG_RECS, &objs[4], FLAT_W_PROPKNOB, 0), 1);     /* DOPUS-PROPKNOB: a knob frame is found again at draw time */

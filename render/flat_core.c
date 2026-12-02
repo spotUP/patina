@@ -503,7 +503,7 @@ static int img_put(flat_img_rec *t, int n, const void *obj, unsigned long which,
 
 int flat_img_record(flat_img_rec *t, int n, const void *obj, unsigned long which, unsigned long size)
 {
-    if (!obj || (which != 0x01u && which != FLAT_W_CHECKIMAGE && which != FLAT_W_MXIMAGE && which != FLAT_W_PROPKNOB && (which < 0x0Au || which > 0x0Du)))   /* ZOOMIMAGE, CHECKIMAGE (sysiclass answers no OM_GET: S74-CHECKBOX-GROUND), a prop knob frame or an arrow */
+    if (!obj || (which != 0x01u && which != 0x05u && which != FLAT_W_CHECKIMAGE && which != FLAT_W_MXIMAGE && which != FLAT_W_PROPKNOB && (which < 0x0Au || which > 0x0Du)))   /* ZOOMIMAGE, SDEPTHIMAGE (PATINA-BAR-DEPTH-FIRSTFRAME: a new screen's depth gadget, before aspect_update knows the screen), CHECKIMAGE (sysiclass answers no OM_GET: S74-CHECKBOX-GROUND), a prop knob frame or an arrow */
         return 0;
     return img_put(t, n, obj, which, size);
 }

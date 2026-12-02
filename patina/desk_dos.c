@@ -341,10 +341,21 @@ static struct Task *dk_wb_task(int *idle);
 static int dk_live_palette(const unsigned char *pal, long len)
 {
     static ULONG tab[1 + 3 * 256 + 1];
+    static unsigned char safe[DK_BUF];
     int i, n = 0, depth, cnt, mapped = 0;
-    struct IntuitionBase *IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 39);
-    struct GfxBase *GfxBase = (struct GfxBase *)OpenLibrary((STRPTR)"graphics.library", 39);
-    struct Screen *scr = IntuitionBase && GfxBase ? ipd_lock_wb_screen() : 0;
+    struct IntuitionBase *IntuitionBase;
+    struct GfxBase *GfxBase;
+    struct Screen *scr;
+    /* PATINA-DOPUS-STALE-TRIMPEN: on 3.1 the live pens are the ones the written file sets, its 3.1-safe form (BARTRIM = BARBLOCK,
+     * pal_list_31). The start path's desk map put BARTRIMPEN 1 live under DOpus (a dark line under the bar) while ENVARC: held 0. */
+    if (!dk_palette_editor_ok()) {
+        long safe_len = desk_palette_31safe(pal, len, safe, sizeof safe);
+        if (safe_len > 0)
+            pal = safe, len = safe_len;
+    }
+    IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 39);
+    GfxBase = (struct GfxBase *)OpenLibrary((STRPTR)"graphics.library", 39);
+    scr = IntuitionBase && GfxBase ? ipd_lock_wb_screen() : 0;
     if (scr) {
         int src[4] = { 0, 1, 2, 3 };
         struct DrawInfo *dri = GetScreenDrawInfo(scr);
