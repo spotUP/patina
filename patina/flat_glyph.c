@@ -95,10 +95,10 @@ static int cross_x(int k, int n, int span)
 }
 
 /* close (owner: a cross like every modern app, no border): both diagonals corner to corner of the inner area of the shared gadget box,
- * one row per step, 2 x side columns wide (owner: too thin at 1 x side); the second diagonal mirrors the first, so the cross is symmetric */
+ * one row per step, side columns wide plus the bridge to the next row (S10-CLOSEX-FAT owner: 2 x side plus the bridge read too fat); the second diagonal mirrors the first, so the cross is symmetric */
 static void g_close(plan *g)
 {
-    int ax0, ay0, k, m, n, span, lo, hi, w = 2 * g->side;
+    int ax0, ay0, k, m, n, span, lo, hi, w = g->side;
     gbox(g);
     garea(g);                                                   /* the inner area, as if the frame was there: not edge to edge */
     ax0 = g->ix0; ay0 = g->iy0;

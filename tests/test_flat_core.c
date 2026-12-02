@@ -925,10 +925,10 @@ static void test_title_accent(void)
     flat_title t;
     memset(&s, 0, sizeof s);
     s.enabled = 1; s.pen_outline = 3; s.pen_ptext = 0; s.pen_dimtext = 5; s.pen_text = 2;
-    /* active: accent band over the title bar only (rows 0..bar_h-1), title text dark on it */
+    /* active: accent band over the title bar only (rows 0..bar_h-2), title text dark on it */
     CHECK_INT(flat_title_decide(&s, 3, 1, "Shell", 200, 11, "Shell", 5, 9, 0, 199, &t), 1);
     CHECK_INT(t.band_pen, 3);
-    CHECK_INT(t.bx0 == 0 && t.by0 == 0 && t.bx1 == 199 && t.by1 == 10, 1);
+    CHECK_INT(t.bx0 == 0 && t.by0 == 0 && t.bx1 == 199 && t.by1 == 9, 1);   /* row 10 = bar_h-1 is the edge row */
     /* FLAT-GADGETS-RIG8: the band misses every system gadget (close left, depth + zoom relright, drag bar ignored) */
     {
         flat_gadrect g[4] = { { 0, 0, 18, 11, 0, 0, 0 }, { -18, 0, 18, 11, 1, 0, 0 }, { -36, 0, 18, 11, 1, 0, 0 },

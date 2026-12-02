@@ -354,6 +354,25 @@ static void test_glyph_frame_bg(void)
     CHECK_INT(cv[0][0], '.');
 }
 
+/* S10-CLOSEX-FAT: the close cross strokes side columns plus the bridge to the next row's step, not 2 x side (owner: too fat).
+ * Pins the widest and the narrowest run of the 14 x 12 and the rig's 20 x 14 close boxes at side 1. */
+static void test_close_stroke_width(void)
+{
+    flat_prim p[FLAT_GLYPH_MAX_PRIMS];
+    int sz[2][2] = { { 14, 12 }, { 20, 14 } }, s, i, n, w, mx, mn;
+    for (s = 0; s < 2; s++) {
+        n = flat_glyph_plan(FLAT_W_CLOSE, sz[s][0], sz[s][1], FLAT_G_NORMAL, p, FLAT_GLYPH_MAX_PRIMS);
+        CHECK(n > 1);
+        mx = 0; mn = 99;
+        for (i = 1; i < n; i++) {
+            w = p[i].x1 - p[i].x0 + 1;
+            mx = w > mx ? w : mx;
+            mn = w < mn ? w : mn;
+        }
+        CHECK_INT(mx * 100 + mn, 302);                         /* 3 wide at most, 2 at least (was 4 / 3 at 2 x side) */
+    }
+}
+
 static void test_glyph_states(void)
 {
     flat_state st;
@@ -2824,6 +2843,7 @@ void suite_flat_core_patina(void)
     test_glyph_solid_and_state_equal();
     test_glyph_gadgets_distinct();
     test_glyph_states();
+    test_close_stroke_width();
     test_glyph_frame_bg();
     test_glyph_route();
     test_round_aa();

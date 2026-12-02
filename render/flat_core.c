@@ -1484,7 +1484,7 @@ int flat_title_decide(const flat_state *s, int depth, int active, const char *ti
             return 0;
     t->band_pen = -1;
     t->bg_pen = -1;
-    t->bx0 = bx0; t->by0 = 0; t->bx1 = bx1; t->by1 = bar_h - 1;
+    t->bx0 = bx0; t->by0 = 0; t->bx1 = bx1; t->by1 = bar_h > 1 ? bar_h - 2 : 0;   /* S10-GADGET-HEADER-PIXELS: row bar_h-1 is the edge row (flat_clone_band_rows), never band */
     if (active) {
         t->band_pen = flat_frame_pen(s, depth, 1);
         t->bg_pen = t->band_pen;
