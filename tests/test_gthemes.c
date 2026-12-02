@@ -1866,7 +1866,7 @@ static void test_gthemes_te8_budget(void)
     gt_budget_share_text(&b, 6, t, sizeof t); CHECK_STR(t, "Shares a pen with Muted Text");
     gt_budget_share_text(&b, 7, t, sizeof t); CHECK_STR(t, "Shares a pen with Muted Text");
     gt_budget_share_text(&b, 8, t, sizeof t); CHECK_STR(t, "Shares a pen with Accent");
-    gt_budget_share_text(&b, 9, t, sizeof t); CHECK_STR(t, "Shares a pen with Accent");
+    gt_budget_share_text(&b, 9, t, sizeof t); CHECK_STR(t, "Shares a pen with Text"); /* THEME-PENS-PATINA: pm_dist puts red nearer the light text than the teal accent */
     gt_pen_budget(&g, 8, &b);
     CHECK_INT(b.held, 27); CHECK_INT(b.free, 229);
     CHECK_INT(b.colours, 9); CHECK_INT(b.shared, 27); CHECK_INT(b.needing, 3); CHECK_INT(b.fold, 0);
