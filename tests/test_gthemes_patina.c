@@ -545,13 +545,13 @@ static void test_gthemes_role_table(void)
         CHECK_INT(rgb[MT_OK], r.ok);
         CHECK_INT(rgb[MT_FAIL], r.fail);
     }
-    /* the role-to-pen map keeps the pen-index == enum contract (0..7) */
+    /* the role-to-pen map (dark mode): pens 0-3 are the enum, 4-7 the MagicWB order (THEME-PENS-PATINA) */
     CHECK_INT(desk_pen_of_role(GR_BACKGROUND), DK_DARKER);
     CHECK_INT(desk_pen_of_role(GR_SURFACE), DK_BG);
     CHECK_INT(desk_pen_of_role(GR_TEXT), DK_FG);
-    CHECK_INT(desk_pen_of_role(GR_MUTED), DK_MUTED);
+    CHECK_INT(desk_pen_of_role(GR_MUTED), 6);
     CHECK_INT(desk_pen_of_role(GR_ACCENT), DK_ACCENT);
-    CHECK_INT(desk_pen_of_role(GR_SELECTION), DK_SELECTION);
+    CHECK_INT(desk_pen_of_role(GR_SELECTION), 5);
     CHECK_INT(DK_BACKDROP, 7);
     {
         unsigned char tx, ln, bk;

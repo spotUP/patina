@@ -203,8 +203,8 @@ void desk_start_file_pens(int flat, int palette_ok, unsigned char pens[DK_SLOTS]
 
 void desk_pen_plan_for(int depth, desk_pen_plan *p)
 {
-    p->button = DK_SELECTION;
-    p->backdrop = depth >= PT_DEPTH_MAX ? DK_BACKDROP : DK_BG; /* FLAT-COLOUR-OVERHAUL: pen 7 is its own backdrop pen; FILENAME-PEN: below 3 planes the shared darker pen (5) is off the screen and folds to DK_BG, the same rule as the 4-colour pen map */
+    p->button = desk_role_pen(desk_pen_light(), DK_SELECTION);
+    p->backdrop = depth >= PT_DEPTH_MAX ? desk_role_pen(desk_pen_light(), DK_BACKDROP) : DK_BG; /* FLAT-COLOUR-OVERHAUL: the backdrop role has its own pen; FILENAME-PEN: below 3 planes the shared darker pen (5) is off the screen and folds to DK_BG, the same rule as the 4-colour pen map */
     if (depth >= 6) {
         p->icon_first = 32; p->icon_count = 16; p->icon_slot = 0;
     } else if (depth == 4) {
@@ -397,7 +397,7 @@ uc_u32 desk_pen_colour(const gtheme *t, int pen, int flat_backdrop)
         return gt_elem_rgb(t, GTE_DESKTOP_BACKDROP, flat_backdrop ? gt_darker(t) : t->muted); /* flat: the dark tone, whether flat or the desktop-theme part writes the tile */
     if (pen == DK_BG)
         return gt_elem_rgb(t, GTE_REQUESTER_BACKGROUND, desk_pen_rgb(t, pen));
-    if (pen == DK_SELECTION)
+    if (pen == desk_role_pen(t->light, DK_SELECTION))
         return gt_elem_rgb(t, GTE_BUTTON_FACE, desk_pen_rgb(t, pen));
     return desk_pen_rgb(t, pen);
 }
@@ -538,8 +538,9 @@ int desk_flat_start_refresh(int flat, const unsigned char *cur, long curlen, con
 
 /* FLAT-BACKDROP-SAME-AS-WINDOW: the pen the ROOT tile is drawn in, a dedicated pen of its own. Chosen by measurement: a WBPattern tile has
  * PT_DEPTH_MAX (3) bitplanes, so it can only name pens 0-7. Pens 0-3 are the stock icon pens (MODE-PEN-LAYOUT: pen 1 darker and pen 2 lighter than the face in both modes; pen 1 is also the
- * fixed pen of Workbench list-view file names), pen 4 is the flat button fill (DK_SELECTION), and the flat DrawInfo map only ever
- * uses pens 0, 1 and 2. The dark tone (BLOCKPEN/BARTRIMPEN) is pen 1 in dark mode and pen 6 in light mode, so the backdrop has pen 7, which is in the tile range and in no DrawInfo slot: recolouring it to the theme dark
+ * fixed pen of Workbench list-view file names), the flat button fill is DK_SELECTION's pen, and the flat DrawInfo map only ever
+ * uses pens 0, 1 and 2. The dark tone (BLOCKPEN/BARTRIMPEN) is pen 1 in dark mode and pen 6 in light mode, so the backdrop has pen 7 (light) or
+ * pen 4 (dark, THEME-PENS-PATINA: MagicWB's dark grey slot), which is in the tile range and in no DrawInfo slot: recolouring it to the theme dark
  * changes nothing but the backdrop. Never BACKGROUNDPEN: with no pattern the root fills with it, the window interior pen. */
 int desk_backdrop_pen_at(int depth)
 {

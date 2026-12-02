@@ -27,16 +27,16 @@ static void test_colours_and_fold(void)
     /* fold: full roles land on their own pen, no fold ever lands on green or red */
     CHECK_INT(ip_fold(&t, IP_FG100, 3), DK_FG);
     CHECK_INT(ip_fold(&t, IP_ACCENT100, 3), DK_ACCENT);
-    CHECK_INT(ip_fold(&t, IP_SELBG, 3), DK_SELECTION);
-    CHECK_INT(ip_fold(&t, IP_MUTED100, 3), DK_MUTED);
+    CHECK_INT(ip_fold(&t, IP_SELBG, 3), desk_role_pen(0, DK_SELECTION));   /* THEME-PENS-PATINA: dark pen 5 */
+    CHECK_INT(ip_fold(&t, IP_MUTED100, 3), desk_role_pen(0, DK_MUTED));    /* dark pen 6 */
     for (depth = 2; depth <= 8; depth++)
         for (slot = 0; slot < IP_PENS; slot++) {
             int p = ip_fold(&t, slot, depth);
-            CHECK(p != DK_GREEN && p != DK_BACKDROP);
+            CHECK(p != desk_role_pen(0, DK_GREEN) && p != desk_role_pen(0, DK_BACKDROP));
             if (depth == 2) CHECK(p >= 0 && p <= DK_ACCENT);
             if (depth >= 6) CHECK_INT(p, IP_FIRST + slot);
-            if (depth == 5) CHECK(slot >= 8 ? p == slot : (p >= 0 && p <= 5));   /* gt_nearest_role_pen: pens 0..5 */
-            if (depth == 4) CHECK(slot >= 8 && slot < 12 ? p == slot : (p >= 0 && p <= 5));   /* S92E-PENS: 12-15 fold */
+            if (depth == 5) CHECK(slot >= 8 ? p == slot : (p >= 0 && p <= 6));   /* gt_nearest_role_pen: dark pens 0-3, 5, 6 */
+            if (depth == 4) CHECK(slot >= 8 && slot < 12 ? p == slot : (p >= 0 && p <= 6));   /* S92E-PENS: 12-15 fold */
         }
 }
 
@@ -50,8 +50,8 @@ static void test_plan_no_overlap(void)
     for (depth = 2; depth <= 8; depth++) {
         desk_pen_plan p;
         desk_pen_plan_for(depth, &p);
-        CHECK_INT(p.button, 4);
-        CHECK_INT(p.backdrop, depth >= 3 ? DK_BACKDROP : DK_BG); /* FLAT-COLOUR-OVERHAUL: own pen at 3+ planes; FILENAME-PEN: below that pen 5 folds to DK_BG */
+        CHECK_INT(p.button, 5);  /* THEME-PENS-PATINA: dark mode, selection on pen 5, backdrop on pen 4 */
+        CHECK_INT(p.backdrop, depth >= 3 ? 4 : DK_BG); /* FLAT-COLOUR-OVERHAUL: own pen at 3+ planes; FILENAME-PEN: below that pen 5 folds to DK_BG */
         CHECK_INT(desk_backdrop_pen_at(depth), p.backdrop); /* L6: the backdrop pen (WBPattern tile, palette write) is the plan's */
         CHECK(p.button != p.backdrop);
         CHECK(p.icon_first + p.icon_count <= (1 << depth));

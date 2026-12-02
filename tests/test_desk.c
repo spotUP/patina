@@ -869,9 +869,9 @@ static void test_flat_colour_pens(void)
     int n = load_all(all, SHIPPED_MAX), i, depth;
     CHECK_INT(n, 23);
     for (depth = 3; depth <= 8; depth++) {
-        CHECK(desk_backdrop_pen_at(depth) != DK_MUTED);
+        CHECK(desk_backdrop_pen_at(depth) != desk_role_pen(0, DK_MUTED));
         CHECK(desk_backdrop_pen_at(depth) != DK_DARKER);
-        CHECK(desk_backdrop_pen_at(depth) != DK_SELECTION);
+        CHECK(desk_backdrop_pen_at(depth) != desk_role_pen(0, DK_SELECTION));
         CHECK(desk_backdrop_pen_at(depth) < 8);
     }
     CHECK_INT(desk_backdrop_pen_at(2), DK_BG); /* below 3 planes pen 5 is off the screen: it folds to DK_BG like the 4-colour pen map */
@@ -880,7 +880,7 @@ static void test_flat_colour_pens(void)
         if (gt_contrast(all[i].selection, all[i].bg) >= 150)
             CHECK_INT(sel, all[i].selection); /* a good selection is left alone */
         CHECK(gt_contrast(sel, all[i].bg) >= 150);
-        CHECK_INT(desk_pen_colour(&all[i], DK_MUTED, 1), (long)all[i].muted);
+        CHECK_INT(desk_pen_colour(&all[i], desk_role_pen(all[i].light, DK_MUTED), 1), (long)all[i].muted);
         CHECK(desk_pen_colour(&all[i], desk_backdrop_pen(), 1) == gt_darker(&all[i]));
     }
 }
