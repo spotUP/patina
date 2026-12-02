@@ -334,12 +334,14 @@ static void dk_wait_palette(const unsigned char *pal, long len)
 
 /* AGA-BOOT-DEADLOCK: the colours of a palette.prefs set straight on the Workbench viewport (LoadRGB32, gfx 39; KS 3.1 is 40), pen by
  * pen as IPrefs would (desk_palette_rgb, the inverse of desk_palette_landed). Nothing is written, so IPrefs does not reset the screen.
- * The pen map (DrawInfo pens) cannot change live; it stays as the file in force has it. Returns how many pens were set. */
-unsigned long desk_dos_live_palettes;
+ * S10-PENMAP-FIX: the pen map goes on live too (desk_live_pen_map into the screen's DrawInfo pens), then the frames of Workbench's and
+ * our windows redraw; other programs repaint on the theme send. Returns how many pens were set. */
+unsigned long desk_dos_live_palettes, desk_dos_live_maps;
+static struct Task *dk_wb_task(int *idle);
 static int dk_live_palette(const unsigned char *pal, long len)
 {
     static ULONG tab[1 + 3 * 256 + 1];
-    int i, n = 0, depth, cnt;
+    int i, n = 0, depth, cnt, mapped = 0;
     struct IntuitionBase *IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 39);
     struct GfxBase *GfxBase = (struct GfxBase *)OpenLibrary((STRPTR)"graphics.library", 39);
     struct Screen *scr = IntuitionBase && GfxBase ? ipd_lock_wb_screen() : 0;
@@ -348,7 +350,13 @@ static int dk_live_palette(const unsigned char *pal, long len)
         struct DrawInfo *dri = GetScreenDrawInfo(scr);
         depth = scr->RastPort.BitMap->Depth;
         cnt = depth >= 8 ? 256 : 1 << depth;
-        if (dri) { /* PATINA-EASYREQ-PENS: the colours follow the DrawInfo pens in force, not the pen map the file names */
+        if (dri) {
+            /* S10-PENMAP-FIX: the file's pen map goes into the screen's own DrawInfo pens (no reset under DOpus, so nothing else
+             * would change it); then desk_live_pen_src finds them equal and the colours go in file order. When the file's map
+             * cannot be written (no pen list, pen off the screen) PATINA-EASYREQ-PENS still remaps the colours onto the pens in force. */
+            Forbid();
+            mapped = desk_live_pen_map(pal, len, depth, dri->dri_Pens, (int)dri->dri_NumPens);
+            Permit();
             desk_live_pen_src(pal, len, depth, dri->dri_Pens, (int)dri->dri_NumPens, src);
             FreeScreenDrawInfo(scr, dri);
         }
@@ -370,6 +378,13 @@ static int dk_live_palette(const unsigned char *pal, long len)
     }
     if (n)
         desk_dos_live_palettes++;
+    if (mapped) {
+        int wb_idle;
+        desk_dos_live_maps++;
+        am_sentinel("PATINA_DESK_LIVE_MAP", (long)mapped);
+        dk_wb_task(&wb_idle);
+        win_refresh_frames(wb_idle);   /* frames are drawn with the DrawInfo pens: the bevels take the new map now */
+    }
     if (GfxBase)
         CloseLibrary((struct Library *)GfxBase);
     if (IntuitionBase)

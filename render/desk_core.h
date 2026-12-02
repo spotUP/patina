@@ -151,6 +151,12 @@ long desk_palette_rgb(const unsigned char *cur, long curlen, int pen, int depth)
 /* PATINA-EASYREQ-PENS: src[i] = the file pen whose colour goes on live pen i (0-3) so TEXT/BACKGROUND/FILL follow the DrawInfo pens in
  * force (live[DK_SLOTS order]); 1 when not identity. */
 int desk_live_pen_src(const unsigned char *pal, long len, int depth, const unsigned short *live, int nlive, int src[4]);
+/* S10-PENMAP-FIX (owner option d, 2026-12-02): write the palette.prefs pal's pen map into live (the screen's DrawInfo pens in force,
+ * nlive slots) as IPrefs would at screen open: the list for depth, pens 4-7 (and the 0xFExx form) on the last four screen pens at
+ * depth > 3, BLOCKPEN left alone. dk_live_palette has no screen reset under DOpus, so without this a dark <-> light pick keeps the
+ * open-time map until reboot. Returns how many slots changed; 0 with live untouched when the file names no pen up to FILL or a pen
+ * is off the screen (desk_live_pen_src then remaps the colours instead). */
+int desk_live_pen_map(const unsigned char *pal, long len, int depth, unsigned short *live, int nlive);
 /* S85-FIRST-REDRAW: 1 when the live colours (rgb4, nlive GetRGB4 entries) show every pen the palette.prefs pal sets */
 int desk_palette_landed(const unsigned char *pal, long len, const unsigned short *rgb4, int nlive, int depth);
 long desk_palette_set_rgb(const unsigned char *cur, long curlen, int pen, int depth, uc_u32 c, unsigned char *out, long cap);

@@ -641,6 +641,45 @@ int desk_live_pen_src(const unsigned char *pal, long len, int depth, const unsig
     return moved;
 }
 
+int desk_live_pen_map(const unsigned char *pal, long len, int depth, unsigned short *live, int nlive)
+{
+    long pos = DK_HDR, body = -1, size, off;
+    unsigned short want[DK_SLOTS];
+    int i, n, changed = 0, ncolors = 1 << (depth > 8 ? 8 : depth);
+    char id[4];
+    if (!pal || !is_prefs(pal, len) || !live || nlive <= DK_FILL || depth < 2)
+        return 0;
+    while (body < 0 && next_chunk(pal, len, &pos, id, &body, &size))
+        if (memcmp(id, "PALT", 4) || size < PAL_COLORS)
+            body = -1;
+    if (body < 0)
+        return 0;
+    off = body + (depth >= 3 ? PAL_8PENS : PAL_4PENS);
+    for (n = 0; n < nlive && n < DK_SLOTS; n++) {
+        unsigned w = get16(pal + off + 2 * n);
+        int pen;
+        if (w == 0xffff)
+            break;
+        if (w >= PAL_PEN_C3 && w < PAL_PEN_C3 + 4)
+            pen = desk_palette_pen((int)(w - PAL_PEN_C3) + 4, depth);   /* S57-PAL31-PEN5: the 0xFExx form of entries 4-7 */
+        else if (depth > 3 && w >= 4 && w < 8)
+            pen = desk_palette_pen((int)w, depth);                       /* WB-TITLE-GREEN: pens 4-7 on the last four */
+        else
+            pen = (int)w;
+        if (pen < 0 || pen >= ncolors)
+            return 0;
+        want[n] = (unsigned short)pen;
+    }
+    if (n <= DK_FILL)
+        return 0;   /* the file names no pen for a slot up to FILL: leave the map alone, the remap path takes over */
+    for (i = 0; i < n; i++)
+        if (i != DK_BLOCK && live[i] != want[i]) {   /* BLOCKPEN-IGNORED: 3.2 keeps BLOCKPEN at 1 whatever the file holds */
+            live[i] = want[i];
+            changed++;
+        }
+    return changed;
+}
+
 /* S85-FIRST-REDRAW: 1 when every pen the palette.prefs pal sets shows its colour on the live screen (rgb4 = nlive 4-bit 0x0RGB
  * entries, GetRGB4). IPrefs reads a palette notice 1.5-7 s late while it looks idle, so the colours on the screen are the only proof. */
 int desk_palette_landed(const unsigned char *pal, long len, const unsigned short *rgb4, int nlive, int depth)

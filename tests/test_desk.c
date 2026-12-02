@@ -114,6 +114,46 @@ static void test_desk_live_pen_src(void)
     CHECK_INT(src[1], 1);
 }
 
+/* S10-PENMAP-FIX: a live apply on a screen opened with another map (Intuition defaults, no palette.prefs at boot) writes the file's
+ * map into the DrawInfo pens, after which desk_live_pen_src is identity: register p gets file colour p, the map in force is the file's. */
+static void test_desk_live_pen_map(void)
+{
+    static unsigned char out[BUF_MAX];
+    static const unsigned short dflt[DK_SLOTS] = { 0, 1, 1, 2, 1, 3, 1, 0, 2, 1, 2, 1, 0 };
+    unsigned char pens[DK_SLOTS];
+    unsigned short live[DK_SLOTS];
+    int src[4], i, flat, depth;
+    gtheme t;
+    long n;
+    probe_theme(&t);
+    for (flat = 0; flat <= 1; flat++) {
+        desk_pens_for(flat, pens);
+        n = desk_palette(&t, 8, pens, out, sizeof out);
+        for (depth = 2; depth <= 8; depth++) {
+            int nc = 1 << depth;
+            memcpy(live, dflt, sizeof live);
+            CHECK(desk_live_pen_map(out, n, depth, live, DK_SLOTS) > 0);
+            for (i = 0; i < DK_SLOTS; i++) {
+                int want = desk_pen_fold(pens[i], depth >= 3 ? 8 : 4);
+                if (depth > 3 && want >= 4)
+                    want = desk_palette_pen(want, depth);
+                if (i != DK_BLOCK)
+                    CHECK_INT(live[i], want);
+                CHECK(live[i] < nc);
+            }
+            CHECK_INT(live[DK_BLOCK], dflt[DK_BLOCK]);
+            CHECK_INT(desk_live_pen_src(out, n, depth, live, DK_SLOTS, src), 0);   /* colours in file order */
+            CHECK_INT(desk_live_pen_map(out, n, depth, live, DK_SLOTS), 0);        /* second apply: nothing to change */
+        }
+    }
+    /* no file, too few live pens, 1 plane: untouched */
+    memcpy(live, dflt, sizeof live);
+    CHECK_INT(desk_live_pen_map(0, 0, 3, live, DK_SLOTS), 0);
+    CHECK_INT(desk_live_pen_map(out, n, 3, live, DK_FILL), 0);
+    CHECK_INT(desk_live_pen_map(out, n, 1, live, DK_SLOTS), 0);
+    CHECK(!memcmp(live, dflt, sizeof live));
+}
+
 static void test_desk_palette(void)
 {
     static unsigned char gold[BUF_MAX], out[BUF_MAX], out4[BUF_MAX];
@@ -2473,6 +2513,7 @@ void suite_desk(void)
     test_desk_icons_state();
     test_desk_palette();
     test_desk_live_pen_src();
+    test_desk_live_pen_map();
     test_desk_palette_flat();
     test_desk_filename_pen();
     test_desk_live_baseline_ignores_menu();
