@@ -1,6 +1,6 @@
 # Patina 1.2 User Manual
 
-Patina is the Workbench desktop layer for [UP-Term](https://github.com/spotUP/vtcon) on AmigaOS 3. It puts the whole machine under one key, the Left Amiga key, which Patina calls Super. One menu lists every program, setting and action. Patina also tiles windows, changes colour themes for the whole desktop, draws a status bar, takes screenshots and shows notices.
+Patina is the Workbench desktop layer for [UP-Term](https://github.com/spotUP/vtcon) on AmigaOS 3. It puts the whole machine under one key, the Left Amiga key, which Patina calls Super. One menu lists every program, setting and action. Patina also tiles windows, changes colour themes for the whole desktop, draws a status bar and takes screenshots.
 
 Patina 1.2 needs UP-Term 1.2 or newer and AmigaOS 3.0 or newer (m68k). Without Patina, UP-Term boots and works as before.
 
@@ -246,25 +246,21 @@ The installer never overwrites an existing `bar.conf`.
 | Super+Shift+Help | the whole screen |
 | Super+Ctrl+Help | the active window |
 
-The picture is saved as an IFF file in `RAM:Shots` (change with `shot-dir` in `ENVARC:Patina/prefs`) and is also put on the clipboard. Patina shows a notice when a shot is saved.
+The picture is saved as an IFF file in `RAM:Shots` (change with `shot-dir` in `ENVARC:Patina/prefs`) and is also put on the clipboard.
 
 ![Region capture](release-1.2/rtg-capture.png)
 
 ## Notices
 
-A notice is a short message in the corner of the screen from Patina or from a program. Patina uses them for screenshots and for Safe to switch off.
+A notice is a short message that a script or program sends to Patina. Patina 1.2 queues notices but does not draw them yet. On-screen notices come in a later version.
 
-To send one from a script:
+To queue one from a script:
 
     amnotify -t 3 Done "build ok"
 
-The title is required, the body is optional, `-t` is the time in seconds (0 to 3600; 0 stays until dismissed). Return code 0 means sent, 5 means Patina is not running, 10 means bad arguments.
+The title is required, the body is optional, `-t` is the time in seconds (0 to 3600; 0 stays until dismissed). Return code 0 means queued, 5 means Patina is not running, 10 means bad arguments.
 
-Safe to switch off (System menu, or Super+Esc) writes every disk volume out without restarting, then shows a notice: "Safe to switch off", or "Not all disks answered".
-
-![A notice](release-1.2/rtg-notify.png)
-
-![A notice on a 16-colour screen](release-1.2/aga16-notify.png)
+Safe to switch off (System menu, or Super+Esc) writes every disk volume out without restarting.
 
 ## The app index
 
