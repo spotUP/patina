@@ -167,6 +167,49 @@ uc_u32 desk_role(const gtheme *t, int role)
     }
 }
 
+static const signed char pen_role_tab[2][8] = {
+    { DK_BG, DK_DARKER, DK_FG, DK_ACCENT, DK_SELECTION, DK_MUTED, DK_GREEN, DK_BACKDROP },
+    { DK_BG, DK_FG, DK_SHINE_ROLE, DK_ACCENT, DK_SELECTION, DK_MUTED, DK_DARKER, DK_BACKDROP }
+};
+
+int desk_pen_role(int light, int pen)
+{
+    return pen >= 0 && pen < 8 ? pen_role_tab[light ? 1 : 0][pen] : DK_BACKDROP;
+}
+
+int desk_role_pen(int light, int role)
+{
+    int pen;
+    for (pen = 0; pen < 8; pen++)
+        if (pen_role_tab[light ? 1 : 0][pen] == role)
+            return pen;
+    return DK_BG;
+}
+
+uc_u32 desk_pen_rgb(const gtheme *t, int pen)
+{
+    int role = desk_pen_role(t->light, pen);
+    uc_u32 face = desk_role(t, DK_BG), c;
+    if (role == DK_SHINE_ROLE)
+        return gt_mix(face, 0xFFFFFFUL, 60);
+    c = desk_role(t, role);
+    if (!t->light && pen == 1 && gt_luma(c) >= gt_luma(face))
+        return gt_mix(face, 0, 50); /* the stock order needs pen 1 below the face */
+    return c;
+}
+
+static int desk_light_mode;
+
+void desk_pen_set_light(int light)
+{
+    desk_light_mode = light ? 1 : 0;
+}
+
+int desk_pen_light(void)
+{
+    return desk_light_mode;
+}
+
 /* the one colour distance of every "nearest pen" choice (gt_nearest_role_pen, the flat role pens): squared RGB over 0xRRGGBB */
 unsigned long gt_rgb_dist2(uc_u32 a, uc_u32 b)
 {
@@ -178,10 +221,10 @@ unsigned long gt_rgb_dist2(uc_u32 a, uc_u32 b)
 /* the nearest role pen: gt_rgb_dist2 over the pens DK_BG..last, strict < so a tie keeps the lower pen */
 int gt_nearest_role_pen(const gtheme *t, uc_u32 c, int depth)
 {
-    int pen, best = 0, last = depth <= 2 ? DK_ACCENT : DK_DARKER; /* 3 at depth 2, 5 (DK_DARKER) from depth 3 */
+    int pen, best = 0, last = depth <= 2 ? 3 : 5; /* pens 0..3 at depth 2, 0..5 from depth 3 */
     unsigned long bd = 0, d;
     for (pen = 0; pen <= last; pen++) {
-        d = gt_rgb_dist2(c, desk_role(t, pen));
+        d = gt_rgb_dist2(c, desk_pen_rgb(t, pen));
         if (pen == 0 || d < bd) {
             bd = d;
             best = pen;
@@ -1981,9 +2024,11 @@ static int needing_colours(const gt_model *m, int depth, const gtheme *t, uc_u32
         seen[nseen++] = c;
         if (depth >= 4 && is_icon_elem(e))
             continue;               /* held icon pens carry these */
-        for (pen = 0; pen < DK_ROLES; pen++)
-            if (pen != DK_GREEN && pen != DK_BACKDROP && (desk_role(t, pen) & 0xFFFFFFUL) == c)
+        for (pen = 0; pen < DK_ROLES; pen++) {
+            int role = desk_pen_role(t->light, pen);
+            if (role != DK_GREEN && role != DK_BACKDROP && (desk_pen_rgb(t, pen) & 0xFFFFFFUL) == c)
                 break;
+        }
         if (pen == DK_ROLES)
             need[nneed++] = c;
     }

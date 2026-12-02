@@ -67,8 +67,8 @@ void desk_pens(unsigned char pens[DK_SLOTS])
     pens[DK_DETAIL] = (unsigned char)surface;
     pens[DK_BLOCK] = (unsigned char)ground;
     pens[DK_TEXT] = (unsigned char)text;
-    pens[DK_SHINE] = (unsigned char)text;
-    pens[DK_SHADOW] = (unsigned char)ground;
+    pens[DK_SHINE] = 2;     /* MODE-PEN-LAYOUT: the stock order in both modes, pen 2 lighter and pen 1 darker than the face */
+    pens[DK_SHADOW] = 1;
     pens[DK_FILL] = (unsigned char)desk_pen_of_role(GR_ACCENT);
     pens[DK_FILLTEXT] = (unsigned char)surface;
     pens[DK_BACKGROUND] = (unsigned char)surface;
@@ -97,8 +97,8 @@ void desk_pens_flat(unsigned char pens[DK_SLOTS])
  * None may equal the surface pen the frame now takes (shine == shadow == fill == DK_BG), except back. */
 int desk_pen_of_role(int role)
 {
-    static const unsigned char pen[GR_ROLES] = { DK_DARKER, DK_BG, DK_FG, DK_MUTED, DK_ACCENT, DK_SELECTION, DK_MUTED };
-    return role >= 0 && role < GR_ROLES ? pen[role] : DK_BG;
+    static const unsigned char dk[GR_ROLES] = { DK_DARKER, DK_BG, DK_FG, DK_MUTED, DK_ACCENT, DK_SELECTION, DK_MUTED };
+    return role >= 0 && role < GR_ROLES ? desk_role_pen(desk_pen_light(), dk[role]) : DK_BG;
 }
 
 void desk_flat_glyph_pens(unsigned char *text, unsigned char *line, unsigned char *back)
@@ -167,6 +167,7 @@ void desk_flat_look(const gtheme *t, flat_state *s)
  * boot holds the same selection, inactive-bar and look fields as one that was synced later. */
 void desk_flat_full(int flat, int gadgets, int aa, const gtheme *t, flat_state *s)
 {
+    desk_pen_set_light(t->light);           /* MODE-PEN-LAYOUT: patina-flat's own start loads no current theme */
     desk_flat_state(flat, gadgets, aa, s);
     desk_flat_inbar(t, s);                  /* S32-INACTIVE-BAR: the theme `inactive` colour, and sel_rgb */
     desk_flat_look(t, s);                   /* TE-6.1: the version-5 look fields and knob colour */
@@ -203,7 +204,7 @@ void desk_start_file_pens(int flat, int palette_ok, unsigned char pens[DK_SLOTS]
 void desk_pen_plan_for(int depth, desk_pen_plan *p)
 {
     p->button = DK_SELECTION;
-    p->backdrop = depth >= PT_DEPTH_MAX ? DK_BACKDROP : desk_pen_fold(DK_DARKER, 1 << (depth > 0 ? depth : 1)); /* FLAT-COLOUR-OVERHAUL: pen 7 is its own backdrop pen; FILENAME-PEN: below 3 planes the shared darker pen (5) is off the screen and folds to DK_BG, the same rule as the 4-colour pen map */
+    p->backdrop = depth >= PT_DEPTH_MAX ? DK_BACKDROP : DK_BG; /* FLAT-COLOUR-OVERHAUL: pen 7 is its own backdrop pen; FILENAME-PEN: below 3 planes the shared darker pen (5) is off the screen and folds to DK_BG, the same rule as the 4-colour pen map */
     if (depth >= 6) {
         p->icon_first = 32; p->icon_count = 16; p->icon_slot = 0;
     } else if (depth == 4) {
@@ -336,7 +337,7 @@ long desk_palette(const gtheme *t, int ncolors, const unsigned char pens[DK_SLOT
     if (ncolors != 4 && ncolors != 8)
         return 0;
     for (i = 0; i < ncolors; i++) {
-        uc_u32 c = desk_role(t, i);
+        uc_u32 c = desk_pen_rgb(t, i);
         rgb16[i][0] = (unsigned short)wide(c, 16);
         rgb16[i][1] = (unsigned short)wide(c, 8);
         rgb16[i][2] = (unsigned short)wide(c, 0);
@@ -395,10 +396,10 @@ uc_u32 desk_pen_colour(const gtheme *t, int pen, int flat_backdrop)
     if (pen == desk_backdrop_pen())
         return gt_elem_rgb(t, GTE_DESKTOP_BACKDROP, flat_backdrop ? gt_darker(t) : t->muted); /* flat: the dark tone, whether flat or the desktop-theme part writes the tile */
     if (pen == DK_BG)
-        return gt_elem_rgb(t, GTE_REQUESTER_BACKGROUND, desk_role(t, pen));
+        return gt_elem_rgb(t, GTE_REQUESTER_BACKGROUND, desk_pen_rgb(t, pen));
     if (pen == DK_SELECTION)
-        return gt_elem_rgb(t, GTE_BUTTON_FACE, desk_role(t, pen));
-    return desk_role(t, pen);
+        return gt_elem_rgb(t, GTE_BUTTON_FACE, desk_pen_rgb(t, pen));
+    return desk_pen_rgb(t, pen);
 }
 
 int desk_live_follow(const gtheme *t, int flat, unsigned mask, int depth, int pens[4], uc_u32 rgb[4])
@@ -965,8 +966,8 @@ long desk_font_pens(unsigned char *buf, long len, int text_mode)
         return -1;
     if (b < 0)
         return 0;
-    buf[b + FP_FRONT] = DK_FG;     /* the label */
-    buf[b + FP_BACK] = DK_DARKER;  /* the backdrop */
+    buf[b + FP_FRONT] = (unsigned char)desk_role_pen(desk_pen_light(), DK_FG);     /* the label */
+    buf[b + FP_BACK] = (unsigned char)desk_role_pen(desk_pen_light(), DK_DARKER);  /* the backdrop */
     buf[b + FP_DRAW] = 0;          /* JAM1 */
     buf[b + FP_SPECIAL] = (unsigned char)(text_mode == DK_ICONTEXT_OUTLINE || text_mode == DK_ICONTEXT_SHADOW ? text_mode : DK_ICONTEXT_PLAIN);
     return 1;
@@ -1649,7 +1650,7 @@ int desk_preview(desk_pv *p, const gtheme *t)
         p->have = 1;
     }
     for (i = 0; i < p->npens; i++)
-        p->set(p->ctx, i, desk_role(t, i));
+        p->set(p->ctx, i, desk_pen_rgb(t, i));
     return 1;
 }
 

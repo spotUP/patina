@@ -439,7 +439,7 @@ int wb_pens_plan(const gtheme *th, uc_u32 rgb[WB_PENS])
     /* S84-WB-TITLE-PENS: pen i gets the colour of role pen i, the order desk_palette writes and every Patina pen map reads (text on
      * pen 2, muted on pen 1). The old surface/text/muted/accent order put the muted grey under TEXTPEN and BARDETAILPEN. */
     for (i = 0; i < WB_PENS; i++)
-        if ((rgb[i] = desk_role(th, i)) > 0xFFFFFFUL)
+        if ((rgb[i] = desk_pen_rgb(th, i)) > 0xFFFFFFUL)
             return 0;
-    return gt_contrast(rgb[DK_BG], rgb[DK_FG]) >= GT_FLOOR_TEXT;
+    return gt_contrast(rgb[DK_BG], rgb[desk_role_pen(th->light, DK_FG)]) >= GT_FLOOR_TEXT;
 }

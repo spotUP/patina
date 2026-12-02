@@ -41,4 +41,5 @@ void gt_dos_load_current(gtheme *out)
     char name[GT_NAME];
     gt_dos_current(name, sizeof name);
     gt_dos_load(name, out);
+    desk_pen_set_light(out->light); /* MODE-PEN-LAYOUT: the theme-less pen maps follow the current theme's mode */
 }

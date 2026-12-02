@@ -161,6 +161,7 @@ PATINA_HOST_SRC := \
   tests/test_iconapply.c \
   tests/test_iconfile.c \
   tests/test_iconpen.c \
+  tests/test_pen_layout.c \
   tests/test_inst.c \
   tests/test_job.c \
   tests/test_keymap_patina.c \

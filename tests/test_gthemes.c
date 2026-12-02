@@ -1709,10 +1709,10 @@ static void test_gthemes_nearest_role_pen_ties_low_and_caps_at_depth(void)
         for (pen = 0; pen < DK_ROLES; pen++)
             CHECK(depth > 2 || gt_nearest_role_pen(&t, desk_role(&t, pen), depth) <= DK_ACCENT);
     for (c = 0; c < 0x1000000UL; c += 0x10F1UL) {              /* the first pen at the minimum distance wins: a tie goes to the lower pen */
-        int want = 0, last = DK_DARKER;
+        int want = 0, last = 5;   /* MODE-PEN-LAYOUT: pens 0..5 at depth 3, by pen colour */
         unsigned long bd = 0;
         for (pen = 0; pen <= last; pen++) {
-            uc_u32 r = desk_role(&t, pen);
+            uc_u32 r = desk_pen_rgb(&t, pen);
             long dr = (long)((c >> 16) & 255) - (long)((r >> 16) & 255), dg = (long)((c >> 8) & 255) - (long)((r >> 8) & 255),
                  db = (long)(c & 255) - (long)(r & 255);
             unsigned long d = (unsigned long)(dr * dr + dg * dg + db * db);

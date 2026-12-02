@@ -38,6 +38,7 @@ void suite_desk(void);
 void suite_desk_start_apply(void);
 void suite_flat_core(void);
 void suite_iconpen(void);
+void suite_pen_layout(void);
 
 static const h_suite suites[] = {
     { "clips", suite_clips },
@@ -78,6 +79,7 @@ static const h_suite suites[] = {
     { "desk_start_apply", suite_desk_start_apply },
     { "flat_core", suite_flat_core },
     { "iconpen", suite_iconpen },
+    { "pen_layout", suite_pen_layout },
     { 0, 0 }
 };
 

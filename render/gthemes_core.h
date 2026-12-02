@@ -58,14 +58,29 @@ void gt_roles_of(const gtheme *t, gt_roles *r);
 
 /* the role pens and desk_role live here, not in desk_core, because the theme editor (gt_pen_budget) needs them and patina-index
  * links this file without desk_core.c; desk_core.h includes this header so every desktop user still sees them */
-/* the eight palette roles of the flat mapping (OD13): the pen index of a role is its enum value.
- * FILENAME-PEN: Workbench draws the list-view file names with the fixed DrawInfo pen 1, so pen 1 holds the muted text colour
- * (DK_MUTED) and follows every theme; Patina's own dark tone (DK_DARKER: BLOCKPEN, BARTRIMPEN, the label backdrop) lives on pen 5.
+/* the eight palette roles of the flat mapping (OD13).
+ * MODE-PEN-LAYOUT (v1.1.1): the pen of a role follows the theme mode, so pens 0/1/2 keep the stock Workbench order (pen 0 face,
+ * pen 1 darker, pen 2 lighter) that 4-colour icons, window bevels and DOpus assume. Dark mode: the enum value is the pen
+ * (0 BG, 1 DARKER, 2 FG, 3 ACCENT, 4 SELECTION, 5 MUTED, 6 GREEN, 7 BACKDROP). Light mode: 0 BG, 1 FG, 2 a light shine tone,
+ * 3 ACCENT, 4 SELECTION, 5 MUTED, 6 DARKER, 7 BACKDROP (no GREEN pen). desk_pen_role / desk_role_pen are the one table.
+ * Workbench draws list-view file names with the fixed pen 1: the text in light mode, the dark tone in dark mode.
  * RL8: a view of the role table (gt_roles_of): BG = GR_SURFACE, MUTED = GR_MUTED, FG = GR_TEXT, ACCENT = GR_ACCENT, SELECTION =
  * GR_SELECTION, DARKER = GR_BACKGROUND, GREEN = status ok. DK_BACKDROP (pen 7, was DK_RED) is the Workbench backdrop pen at 3+
  * planes; palette.prefs still writes the fail tone there (byte-compatible), the screen gets desk_pen_colour's backdrop colour. */
-enum { DK_BG, DK_MUTED, DK_FG, DK_ACCENT, DK_SELECTION, DK_DARKER, DK_GREEN, DK_BACKDROP, DK_ROLES };
+enum { DK_BG, DK_DARKER, DK_FG, DK_ACCENT, DK_SELECTION, DK_MUTED, DK_GREEN, DK_BACKDROP, DK_ROLES };
+#define DK_SHINE_ROLE (-1)   /* desk_pen_role of light-mode pen 2: no role colour, desk_pen_rgb derives it */
+/* the colour of a role (DK_* value), whatever pen it sits on */
 uc_u32 desk_role(const gtheme *t, int role);
+/* the role (DK_* or DK_SHINE_ROLE) on a pen 0..7 in a mode; pens out of range give DK_BACKDROP */
+int desk_pen_role(int light, int pen);
+/* the pen of a role in a mode; a role with no pen (GREEN in light mode) gives DK_BG */
+int desk_role_pen(int light, int role);
+/* the colour palette.prefs and the live screen put on a pen: the role colour of desk_pen_role(t->light, pen), the shine tone,
+ * and in dark mode a darker-than-face guard on pen 1 */
+uc_u32 desk_pen_rgb(const gtheme *t, int pen);
+/* the mode the theme-less pen maps (desk_pens, desk_pen_of_role, desk_font_pens) use: set where the current theme is loaded */
+void desk_pen_set_light(int light);
+int desk_pen_light(void);
 /* the role pen (DK_BG..DK_DARKER; DK_ACCENT at most on depth <= 2) nearest to rgb 0xRRGGBB at a screen depth: squared RGB distance,
  * ties to the lower pen. The one rule behind ip_fold and the pen budget. */
 int gt_nearest_role_pen(const gtheme *t, uc_u32 rgb, int depth);
