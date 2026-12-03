@@ -1089,7 +1089,8 @@ static void test_which_from_gtype(void)
         CHECK_INT(f.n == 1 && f.r[0][4] == 2, 1);                              /* pressed: text pen fill (the accent is the unpressed fill), no outline */
         memset(&f, 0, sizeof f);
         CHECK_INT(flat_frame_draw(&fs, 0, 10, 20, 8, 6, 1, FLAT_ROLE_SECONDARY, frame_rec, &f), 1);
-        CHECK_INT(f.n == 1 && f.r[0][4] == 4, 1);                              /* secondary: the face pen_button */
+        /* EASYREQ-SECONDARY-BUTTON (owner "Cancel not outline"): a held face of its own is still the ring: ground fill, four pen_line sides */
+        CHECK_INT(f.n == 5 && f.r[0][4] == fs.pen_back && f.r[1][4] == fs.pen_line && f.r[4][4] == fs.pen_line, 1);
         fs.pen_button = 0; fs.pen_ptext = 0;
         memset(&f, 0, sizeof f);
         CHECK_INT(flat_frame_draw(&fs, 0, 10, 20, 8, 6, 1, FLAT_ROLE_SECONDARY, frame_rec, &f), 1);
@@ -1106,7 +1107,7 @@ static void test_which_from_gtype(void)
         CHECK_INT(flat_secondary_ring(&fs, 0, 0, FLAT_ROLE_SECONDARY), 0);
         CHECK_INT(flat_secondary_ring(0, 0, 1, FLAT_ROLE_SECONDARY), 0);
         fs.pen_button = 4;
-        CHECK_INT(flat_secondary_ring(&fs, 0, 1, FLAT_ROLE_SECONDARY), 0);      /* a held face of its own: the fill stays */
+        CHECK_INT(flat_secondary_ring(&fs, 0, 1, FLAT_ROLE_SECONDARY), 1);      /* a held face of its own: still the ring (owner "Cancel not outline") */
         {   /* EasyRequest "OK|Cancel": the rightmost (rc 0) is secondary, the left primary; a one-button requester is primary */
             flat_box ok = { 10, 50, 60, 14 }, cancel = { 200, 50, 60, 14 }, row[2];
             row[0] = ok; row[1] = cancel;
@@ -1159,9 +1160,9 @@ static void test_which_from_gtype(void)
         for (y = 0; y < 40; y++) for (x = 0; x < 60; x++) cv->pix[y][x] = 0;
         CHECK_INT(flat_frame_draw_round(&fs, 0, 10, 10, 30, 14, 1, FLAT_ROLE_SECONDARY, round_fill, round_read, cv), 1);
         CHECK_INT(cv->pix[10][10] == 0 && cv->pix[10][11] == 0 && cv->pix[11][10] == 0, 1);           /* corner cut stays */
-        /* OWNER-2026-11-08 FLAT-BUTTON-NO-RING: secondary = solid pen_button fill, corner cut stays (surface pen), edge pixel beside it is the fill */
-        CHECK_INT(cv->pix[10][12] == 4 && cv->pix[12][10] == 4, 1);                                   /* edge row and column are fill, not outline */
-        CHECK_INT(cv->pix[11][11] == 4 && cv->pix[11][38] == 4 && cv->pix[22][11] == 4 && cv->pix[22][38] == 4 && cv->pix[12][12] == 4, 1);
+        /* EASYREQ-SECONDARY-BUTTON: secondary = pen_line ring on the ground (pen_button is never painted), corner cut stays */
+        CHECK_INT(cv->pix[10][12] == 3 && cv->pix[12][10] == 3 && cv->pix[23][20] == 3 && cv->pix[15][39] == 3, 1);   /* the ring's sides */
+        CHECK_INT(cv->pix[15][20] == 0 && cv->pix[12][12] != 4, 1);                                   /* ground inside, no pen_button face */
         for (y = 0; y < 40; y++) for (x = 0; x < 60; x++) cv->pix[y][x] = 0;
         CHECK_INT(flat_frame_draw_round(&fs, 0, 10, 10, 30, 14, 1, FLAT_ROLE_PRIMARY, round_fill, round_read, cv), 1);
         CHECK_INT(cv->pix[11][11] == 3, 1);                                                           /* primary: accent body pen_line, no bridge */
@@ -1218,10 +1219,10 @@ static void test_which_from_gtype(void)
         }
         memset(&f, 0, sizeof f);
         CHECK_INT(flat_frame_draw(&fs, 0, 10, 20, 8, 6, 1, FLAT_ROLE_SECONDARY, frame_rec, &f), 1);
-        CHECK_INT(f.n == 1 && f.r[0][4] == 4, 1);                            /* secondary: one full-box fill in pen_button, no ring */
+        CHECK_INT(f.n == 5 && f.r[0][4] == fs.pen_back && f.r[1][4] == fs.pen_line, 1);   /* EASYREQ-SECONDARY-BUTTON: secondary = ground fill + pen_line ring */
         memset(&f, 0, sizeof f);
         CHECK_INT(flat_frame_draw(&fs, 0, 10, 20, 8, 6, 1, FLAT_ROLE_SECONDARY, frame_rec, &f), 1);
-        CHECK_INT(f.n == 1 && f.r[0][4] == 4 && f.r[0][0] == 10 && f.r[0][1] == 20 && f.r[0][2] == 17 && f.r[0][3] == 25, 1);   /* covers the whole box */
+        CHECK_INT(f.r[0][0] == 10 && f.r[0][1] == 20 && f.r[0][2] == 17 && f.r[0][3] == 25, 1);   /* the ground fill covers the whole box */
         memset(&f, 0, sizeof f);
         CHECK_INT(flat_frame_draw(&fs, 1, 10, 20, 8, 6, 1, FLAT_ROLE_SECONDARY, frame_rec, &f), 1);
         CHECK_INT(f.n == 1 && f.r[0][4] == 2, 1);                            /* pressed secondary gets the text pen fill */
@@ -2709,7 +2710,7 @@ static void test_no_outlines(void)
         CHECK_INT(st.side, 2);
         memset(&fr, 0, sizeof fr);
         CHECK_INT(flat_frame_draw(&st, 0, 0, 0, 40, 12, 1, FLAT_ROLE_SECONDARY, rect_log_fill, &fr), 1);
-        CHECK_INT(fr.r[0][4], 12);                                                  /* Cancel: not the stock pen 4 */
+        CHECK_INT(fr.r[0][4] != 4 && fr.r[0][4] != 12, 1);                         /* Cancel: the ring's ground, neither stock pen 4 nor the select face (EASYREQ-SECONDARY-BUTTON) */
         memset(&fr, 0, sizeof fr);
         CHECK_INT(flat_frame_draw(&st, 0, 0, 0, 40, 12, 1, FLAT_ROLE_PLAIN, rect_log_fill, &fr), 1);
         CHECK_INT(fr.r[0][4], 12);                                                  /* cycle gadget */

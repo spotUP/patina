@@ -704,10 +704,9 @@ int flat_cycle_border_pen(int in_cycle, int role, int front, int edge_pen);
  * accent pen_line. flat_frame_state sets pen_button to the held select pen, or pen_back when the screen holds none (Workbench rig
  * status: back=0 ptext=0), where the bare tone would vanish into the window. -1 without a state. */
 int flat_secondary_face(const flat_state *st);
-/* EASYREQ-SECONDARY-BUTTON (owner 2026-12-03, rig 41: "none of the buttons reads as secondary"): when the secondary face
- * collapses onto the primary accent (flat_secondary_face == pen_line: no held select pen, so OK and Cancel were both accent fills)
- * the unpressed secondary push button is an outline instead: window ground inside, a pen_line ring, its label in the stock text
- * pen (no pen_ptext arm, which is the ground pen there). Pressed stays the pen_text fill. 1 = draw the ring; 0 without a state. */
+/* EASYREQ-SECONDARY-BUTTON (owner 2026-12-03, rig 41: "none of the buttons reads as secondary", then "Cancel not outline"): the
+ * unpressed secondary push button is an outline at every depth, held select pen or not: window ground inside, a pen_line ring,
+ * its label in the stock text pen (no pen_ptext arm). Pressed stays the pen_text fill. 1 = draw the ring; 0 without a state. */
 int flat_secondary_ring(const flat_state *st, int ids, int fill, int role);
 /* LV-ROW-PENS (owner 2026-11-27: "the content in the dropdown should have the same text colors like the buttons"): a listview
  * draws its selected row in FILLPEN (the accent, pen_line) with FILLTEXTPEN text. Inside a recorded ground box that fill and the

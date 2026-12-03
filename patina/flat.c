@@ -929,7 +929,7 @@ static int plain_button(struct Gadget *g)
 
 /* BUTTON-ROLES: collect the window's button gadgets (render == select == frame, as flat_button_gadget) in gadget coordinates and let
  * flat_button_role decide for the one drawn through obj. Gadgets with relative flags keep their raw offsets (unresolved). */
-static int role_of(struct RastPort *rp, Object *obj)
+static int role_of(struct RastPort *rp, Object *obj, int ox, int oy)
 {
     flat_box sib[32], self;
     struct Layer *lay = rp->Layer;
@@ -948,7 +948,8 @@ static int role_of(struct RastPort *rp, Object *obj)
             }
         }
         sib[n].x = g->LeftEdge; sib[n].y = g->TopEdge; sib[n].w = g->Width; sib[n].h = g->Height;
-        if (g->GadgetRender == (APTR)obj) { self = sib[n]; found = 1; }
+        /* EASYREQ-SECONDARY-BUTTON: the EasyRequest buttons share one frame image, so the gadget at the drawn box is self */
+        if (g->GadgetRender == (APTR)obj && found < 2) { self = sib[n]; found = g->LeftEdge == ox && g->TopEdge == oy ? 2 : 1; }
         n++;
     }
     return found ? flat_button_role(&self, sib, n) : FLAT_ROLE_PRIMARY;
@@ -1377,7 +1378,7 @@ static int c8_draw(Object *obj, Msg msg)
         if (d->imp_State == 0 && noline_frame(r, d->imp_RPort, ox, oy, w, h, fill))
             return 1;
         if (role < 0)
-            role = role_of(d->imp_RPort, obj);
+            role = role_of(d->imp_RPort, obj, ox, oy);
         {
             /* EYECHECK-SELECT-FAIL (owner 2026-11-27, FLAT-BUTTON-NO-RING): the 3.1 cycle is one rounded solid box in the secondary
              * push button face (flat_cycle_pen: flat_secondary_face, never the window ground), no outline, at every depth; recorded as a ground so the cycle's later label erases stay on it.
