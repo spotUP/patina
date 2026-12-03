@@ -532,7 +532,7 @@ static void test_gthemes_role_table(void)
         CHECK_INT(r.fail, want[i].fail);
         /* the desktop pens are a view: every role sits on its pen, the pen holds the role's colour */
         for (k = 0; k < GR_INACTIVE; k++)
-            CHECK_INT(desk_role(&t, desk_pen_role(desk_pen_light(), desk_pen_of_role(k))), r.c[k]); /* THEME-PENS-PATINA: dark pens 4-7 are not the enum */
+            CHECK_INT(desk_role(&t, desk_pen_role(desk_pen_light(), desk_pen_of_role(desk_pen_light(), k))), r.c[k]); /* THEME-PENS-PATINA: dark pens 4-7 are not the enum */
         CHECK_INT(desk_role(&t, DK_GREEN), r.ok);
         CHECK_INT(desk_role(&t, DK_BACKDROP), r.fail); /* palette.prefs byte-compatible: pen 7 still writes the fail tone */
         /* the drawn menu is a view */
@@ -546,19 +546,19 @@ static void test_gthemes_role_table(void)
         CHECK_INT(rgb[MT_FAIL], r.fail);
     }
     /* the role-to-pen map (dark mode): pens 0-3 are the enum, 4-7 the MagicWB order (THEME-PENS-PATINA) */
-    CHECK_INT(desk_pen_of_role(GR_BACKGROUND), DK_DARKER);
-    CHECK_INT(desk_pen_of_role(GR_SURFACE), DK_BG);
-    CHECK_INT(desk_pen_of_role(GR_TEXT), DK_FG);
-    CHECK_INT(desk_pen_of_role(GR_MUTED), 6);
-    CHECK_INT(desk_pen_of_role(GR_ACCENT), DK_ACCENT);
-    CHECK_INT(desk_pen_of_role(GR_SELECTION), 5);
+    CHECK_INT(desk_pen_of_role(desk_pen_light(), GR_BACKGROUND), DK_DARKER);
+    CHECK_INT(desk_pen_of_role(desk_pen_light(), GR_SURFACE), DK_BG);
+    CHECK_INT(desk_pen_of_role(desk_pen_light(), GR_TEXT), DK_FG);
+    CHECK_INT(desk_pen_of_role(desk_pen_light(), GR_MUTED), 6);
+    CHECK_INT(desk_pen_of_role(desk_pen_light(), GR_ACCENT), DK_ACCENT);
+    CHECK_INT(desk_pen_of_role(desk_pen_light(), GR_SELECTION), 5);
     CHECK_INT(DK_BACKDROP, 7);
     {
         unsigned char tx, ln, bk;
-        desk_flat_glyph_pens(&tx, &ln, &bk);
-        CHECK_INT(tx, desk_pen_of_role(GR_TEXT));
-        CHECK_INT(ln, desk_pen_of_role(GR_ACCENT));
-        CHECK_INT(bk, desk_pen_of_role(GR_SURFACE));
+        desk_flat_glyph_pens(desk_pen_light(), &tx, &ln, &bk);
+        CHECK_INT(tx, desk_pen_of_role(desk_pen_light(), GR_TEXT));
+        CHECK_INT(ln, desk_pen_of_role(desk_pen_light(), GR_ACCENT));
+        CHECK_INT(bk, desk_pen_of_role(desk_pen_light(), GR_SURFACE));
     }
 }
 static char te_buf[UC_MAX_FILE];
@@ -708,7 +708,7 @@ static void test_gthemes_te2_overrides(void)
     te2_override(&t, GTE_DESKTOP_BACKDROP, &b, &o);
     w = b;
     for (f = 0; f < 2; f++)
-        w.pen[f][desk_backdrop_pen()] = TE2_OVER;
+        w.pen[f][desk_backdrop_pen(desk_pen_light())] = TE2_OVER;
     te2_expect(&w, &o, 1);
     gt_free(&t);
     te2_override(&t, GTE_REQUESTER_BACKGROUND, &b, &o);

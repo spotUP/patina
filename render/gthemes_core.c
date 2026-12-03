@@ -149,8 +149,8 @@ void gt_roles_of(const gtheme *t, gt_roles *r)
     }
 }
 
-/* RL8: the desktop pens are a view of the role table (gt_roles_of); the pen of a role is desk_role_pen, never the DK_* value. DK_BACKDROP's palette.prefs colour
- * stays the fail tone so the written file is byte-identical to before; live, desk_pen_colour gives the backdrop its own colour. */
+/* RL8: the desktop pens are a view of the role table (gt_roles_of); the pen of a role is desk_role_pen, never the DK_* value. DK_BACKDROP's role colour
+ * is the fail tone (no caller shows it); desk_pen_colour gives the backdrop pen its own colour, in palette.prefs and live. */
 uc_u32 desk_role(const gtheme *t, int role)
 {
     gt_roles r;
@@ -453,6 +453,14 @@ void gt_list_add(gt_list *l, const char *file, int from_user)
 
 static char g_text[UC_MAX_FILE];
 
+/* FOLD-LIME-NEXT: every theme load reads the tile IPrefs holds, through the caller's reader, so each process (Patina, patina-flat's pen
+ * holder, the GUI) colours the same pen. g_text is free again: gt_parse copied what it keeps. */
+static void gt_tile_pen(gt_read_fn rd, void *ctx, gtheme *out)
+{
+    long n = rd(ctx, GT_LIVE_WBPATTERN, g_text, (long)sizeof g_text);
+    out->tile_pen = n > 0 ? desk_wbpattern_tile_pen(out->light, (const unsigned char *)g_text, n) : 0;
+}
+
 void gt_load(gt_read_fn rd, void *ctx, const char *name, gtheme *out)
 {
     static const char *const dirs[2] = { GT_USER_DIR, GT_SHIPPED_DIR };
@@ -462,15 +470,16 @@ void gt_load(gt_read_fn rd, void *ctx, const char *name, gtheme *out)
     for (d = 0; d < 2; d++) {
         long n;
         if (!gt_path(dirs[d], name, path, sizeof path))
-            return; /* an unusable name: the default */
+            break; /* an unusable name: the default */
         n = rd(ctx, path, g_text, (long)sizeof g_text);
         if (n >= 0) {
             gt_parse(g_text, n, out);
             strncpy(out->name, name, GT_NAME - 1);
             out->name[GT_NAME - 1] = 0;
-            return;
+            break;
         }
     }
+    gt_tile_pen(rd, ctx, out);
 }
 
 int gt_load_term(gt_read_fn rd, void *ctx, const char *name, char *out, int cap)
@@ -1625,9 +1634,10 @@ void gt_load_model(gt_read_fn rd, void *ctx, const char *name, gtheme *out)
             gt_model_attach(out, g_text, n);
             if (out->model)
                 strcpy(out->model->name, out->name);
-            return;
+            break;
         }
     }
+    gt_tile_pen(rd, ctx, out);
 }
 
 void gt_free(gtheme *t)

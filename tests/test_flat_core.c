@@ -769,13 +769,13 @@ static void test_desk_flat_state(void)
     unsigned char t, l, b;
     unsigned long before;
     int f, g;
-    desk_flat_glyph_pens(&t, &l, &b);
+    desk_flat_glyph_pens(desk_pen_light(), &t, &l, &b);
     for (f = 0; f < 2; f++)
         for (g = 0; g < 2; g++) {
             flat_init(&s);
             s.held = 2; s.still_chained = 1; s.calls = 77;
             before = desk_flat_state_calls;
-            desk_flat_state(f, g, 1, &s);
+            desk_flat_state(desk_pen_light(), f, g, 1, &s);
             CHECK_INT(desk_flat_state_calls, before + 1);                      /* sentinel: the mapping ran */
             CHECK_INT(s.enabled, f || g);                                     /* either switch enables; both off = 0 */
             CHECK_INT(s.pen_text, t);
@@ -785,7 +785,7 @@ static void test_desk_flat_state(void)
             CHECK_INT(s.pen_ptext, DK_BG);
             CHECK_INT(s.pen_outline, DK_ACCENT);                              /* the theme accent pen, never 0 */
             CHECK_INT(s.aa, 1);                                               /* ui-antialias on */
-            desk_flat_state(f, g, 0, &s);
+            desk_flat_state(desk_pen_light(), f, g, 0, &s);
             CHECK_INT(s.aa, 0);                                               /* ui-antialias off */
             CHECK(s.pen_outline != 0);
             CHECK_INT(s.version, FLAT_VERSION);
@@ -822,7 +822,7 @@ static void test_desk_flat_full(void)
     flat_init(&full);
     flat_init(&parts);
     desk_flat_full(1, 1, 1, &th, &full);
-    desk_flat_state(1, 1, 1, &parts);
+    desk_flat_state(desk_pen_light(), 1, 1, 1, &parts);
     desk_flat_inbar(&th, &parts);
     desk_flat_look(&th, &parts);
     CHECK_INT(memcmp(&full, &parts, sizeof full), 0);                    /* the three calls and nothing else */
@@ -835,7 +835,7 @@ static void test_knob_pen(void)
 {
     flat_state s;
     flat_init(&s);
-    desk_flat_state(1, 1, 1, &s);
+    desk_flat_state(desk_pen_light(), 1, 1, 1, &s);
     s.pen_outline = 0; s.pen_inbar = 0;                                  /* the knob pen is the fallback below the S86-ACTIVE-SCROLL-GREY inactive grey */
     s.pen_knob = 9;
     CHECK_INT(flat_knob_pen(&s, 4), 9);
@@ -1126,7 +1126,7 @@ static void test_button_pen_held(void)
     flat_pen_ops o;
     flat_state s;
     int scr, i, n, live[4], d, bp, kp, sel;
-    desk_flat_state(1, 1, 1, &s);
+    desk_flat_state(desk_pen_light(), 1, 1, 1, &s);
     CHECK_INT(s.pen_button, desk_role_pen(desk_pen_light(), DK_SELECTION));                          /* the role number Patina writes */
     s.sel_rgb[0] = 0x28; s.sel_rgb[1] = 0x2c; s.sel_rgb[2] = 0x34;
     s.pen_knob = 0; s.pen_dimtext = 0;                              /* the knob falls back to the button pen */
@@ -1342,7 +1342,7 @@ static void test_ghost_menu_pen(void)
 {
     flat_state s;
     flat_init(&s);
-    desk_flat_state(1, 1, 1, &s);
+    desk_flat_state(desk_pen_light(), 1, 1, 1, &s);
     CHECK(s.pen_dimtext != 0);
     CHECK_INT(flat_gm_pen(&s, 8, 1, 0, 1, 0x4444, 0x1111, 2), s.pen_dimtext);      /* item: Layer NULL */
     CHECK_INT(flat_gm_pen(&s, 3, 1, 0, 1, 0x4444, 0x1111, 2), s.pen_dimtext);      /* 8 colours */
@@ -1436,7 +1436,7 @@ static void test_pens_tab_never_cross_screens(void)
     flat_state s;
     int scr_a, scr_b;
     const flat_pens *pa, *pb;
-    desk_flat_state(1, 1, 1, &s);
+    desk_flat_state(desk_pen_light(), 1, 1, 1, &s);
     flat_pens_tab_init(&t);
     o.obtain = wb_obtain; o.release = wb_release; o.rgb = wb_rgb;
     wb_screen(&w, 100);
@@ -1457,7 +1457,7 @@ static void test_pens_tab_switch_releases_nothing(void)
     flat_pen_ops o;
     flat_state s;
     int scr_a, scr_b, obtains, dim_a;
-    desk_flat_state(1, 1, 1, &s);
+    desk_flat_state(desk_pen_light(), 1, 1, 1, &s);
     flat_pens_tab_init(&t);
     o.obtain = wb_obtain; o.release = wb_release; o.rgb = wb_rgb;
     wb_screen(&w, 100);
@@ -1480,7 +1480,7 @@ static void test_pens_tab_new_epoch_not_old_pens(void)
     flat_pen_ops o;
     flat_state s;
     int scr_a;
-    desk_flat_state(1, 1, 1, &s);
+    desk_flat_state(desk_pen_light(), 1, 1, 1, &s);
     flat_pens_tab_init(&t);
     o.obtain = wb_obtain; o.release = wb_release; o.rgb = wb_rgb;
     wb_screen(&w, 100);
@@ -1500,7 +1500,7 @@ static void test_pens_tab_full_obtains_nothing(void)
     flat_state s;
     static int scr[FLAT_PENS_SLOTS + 1];
     int i, obtains;
-    desk_flat_state(1, 1, 1, &s);
+    desk_flat_state(desk_pen_light(), 1, 1, 1, &s);
     flat_pens_tab_init(&t);
     o.obtain = wb_obtain; o.release = wb_release; o.rgb = wb_rgb;
     wb_screen(&w, 100);
@@ -1526,7 +1526,7 @@ static void test_pens_tab_reap_forgets_closed_only(void)
     flat_pen_ops o;
     flat_state s;
     int scr_a, scr_b, scr_c;
-    desk_flat_state(1, 1, 1, &s);
+    desk_flat_state(desk_pen_light(), 1, 1, 1, &s);
     flat_pens_tab_init(&t);
     o.obtain = wb_obtain; o.release = wb_release; o.rgb = wb_rgb;
     wb_screen(&w, 100);
@@ -1550,7 +1550,7 @@ static void test_pens_non_workbench_slot_keeps_flat_state(void)
     flat_pen_ops o;
     flat_state s;
     int scr;
-    desk_flat_state(1, 1, 1, &s);
+    desk_flat_state(desk_pen_light(), 1, 1, 1, &s);
     s.sel_rgb[0] = 0x28; s.sel_rgb[1] = 0x2c; s.sel_rgb[2] = 0x34;
     s.pen_dim = 11; s.pen_knob = 12; s.pen_inbar = 13; s.pen_sel = 14;     /* the Workbench's numbers */
     flat_pens_init(&p);
@@ -1583,7 +1583,7 @@ static void test_state_for_screen_pens(void)
     flat_pen_ops o;
     flat_state look, a, b, c;
     int scr_a, scr_b, scr_c;
-    desk_flat_state(1, 1, 1, &look);
+    desk_flat_state(desk_pen_light(), 1, 1, 1, &look);
     look.sel_rgb[0] = 0x28; look.sel_rgb[1] = 0x2c; look.sel_rgb[2] = 0x34;
     look.pen_dim = 77; look.pen_knob = 78; look.pen_inbar = 79; look.pen_sel = 80;   /* stale numbers in the look block */
     flat_pens_tab_init(&t);
@@ -1613,7 +1613,7 @@ static void draw_setup(flat_state *look, flat_pens_tab *t, int *sa, int *sb)
 {
     wbscr w;
     flat_pen_ops o;
-    desk_flat_state(1, 1, 1, look);
+    desk_flat_state(desk_pen_light(), 1, 1, 1, look);
     look->pen_dim = 77; look->pen_knob = 78; look->pen_inbar = 79; look->pen_sel = 80;
     flat_pens_tab_init(t);
     o.obtain = wb_obtain; o.release = wb_release; o.rgb = wb_rgb;

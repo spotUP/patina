@@ -54,7 +54,7 @@ int ip_fold(const gtheme *t, int slot, int depth)
         return IP_FIRST + slot;
     if (depth >= 4) {
         desk_pen_plan p;
-        desk_pen_plan_for(depth, &p);
+        desk_pen_plan_for(0, /* icon_* fields only: same in both modes */ depth, &p);
         if (slot >= p.icon_slot && slot < p.icon_slot + p.icon_count)
             return p.icon_first + slot - p.icon_slot;
     }
@@ -163,7 +163,7 @@ int ip_holder_obtain(ip_holder *h, const ip_ops *o, const void *screen, int dept
     desk_pen_plan p;
     int i;
     ip_holder_release(h, o);
-    desk_pen_plan_for(depth, &p);
+    desk_pen_plan_for(0, /* icon_* fields only: same in both modes */ depth, &p);
     h->screen = screen;
     h->depth = depth;
     h->slot0 = p.icon_slot;

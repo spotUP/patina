@@ -49,17 +49,17 @@ static void test_plan_no_overlap(void)
     CHECK_INT(DK_MUTED, 5);
     for (depth = 2; depth <= 8; depth++) {
         desk_pen_plan p;
-        desk_pen_plan_for(depth, &p);
+        desk_pen_plan_for(desk_pen_light(), depth, &p);
         CHECK_INT(p.button, 5);  /* THEME-PENS-PATINA: dark mode, selection on pen 5, backdrop on pen 4 */
         CHECK_INT(p.backdrop, depth >= 3 ? 4 : DK_BG); /* FLAT-COLOUR-OVERHAUL: own pen at 3+ planes; FILENAME-PEN: below that pen 5 folds to DK_BG */
-        CHECK_INT(desk_backdrop_pen_at(depth), p.backdrop); /* L6: the backdrop pen (WBPattern tile, palette write) is the plan's */
+        CHECK_INT(desk_backdrop_pen_at(desk_pen_light(), depth), p.backdrop); /* L6: the backdrop pen (WBPattern tile, palette write) is the plan's */
         CHECK(p.button != p.backdrop);
         CHECK(p.icon_first + p.icon_count <= (1 << depth));
         for (i = 0; i < p.icon_count; i++) {
             int pen = p.icon_first + i;
             CHECK(pen != p.button && pen != p.backdrop && pen >= 8);
             for (f = 0; f <= 1; f++) {
-                desk_pens_for(f, pens);
+                desk_pens_for(desk_pen_light(), f, pens);
                 for (k = 0; k < DK_SLOTS; k++) CHECK(pens[k] != pen);
             }
         }
@@ -522,7 +522,7 @@ static void test_shared_not_retried(void)
     ip_ops o = { 0 };   /* every op absent unless set (optional ops such as is_shared) */
     desk_pen_plan p;
     int scr, i;
-    desk_pen_plan_for(4, &p);
+    desk_pen_plan_for(desk_pen_light(), 4, &p);
     CHECK_INT(p.icon_first, 8);
     CHECK_INT(p.icon_count, 4);
     memset(&c, 0, sizeof c);
@@ -887,7 +887,7 @@ static void test_icon_colours_inverted_pens_are_vantablack(void)
     int i;
     memset(&t, 0, sizeof t);
     gt_parse(vb, (long)strlen(vb), &t);
-    desk_pen_plan_for(8, &p);
+    desk_pen_plan_for(desk_pen_light(), 8, &p);
     CHECK_INT(p.icon_first, 32);
     CHECK_INT(p.icon_count, 16);
     ip_colours(&t, ip_ground(&t, 1, 0), rgb);

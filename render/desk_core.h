@@ -22,24 +22,24 @@ enum {
 /* the role pens (DK_BG..DK_ROLES) and desk_role live in gthemes_core.h, which this header includes */
 /* RL8: the desktop pen (DK_*) that carries a role of the table (GR_*): the flat glyph roles (FLAT_ROLE_*) and the icon slots pick
  * their pens through it */
-int desk_pen_of_role(int role);
+int desk_pen_of_role(int light, int role);
 
 /* R1.19: the pen index of every DrawInfo slot (OD13) into pens[DK_SLOTS] */
-void desk_pens(unsigned char pens[DK_SLOTS]);
+void desk_pens(int light, unsigned char pens[DK_SLOTS]);
 
 /* FLAT-P1-1 (OD-F4 a), FLAT-SOLID-FILL: the flat map. The stock map with SHINEPEN, SHADOWPEN and FILLPEN = the surface pen
  * (DK_BG) and FILLTEXTPEN = DK_FG, so bevels vanish and every window is one solid rectangle. A theme switch while flat stays
  * on or off keeps the pen indices (no Workbench reset); switching flat itself changes them, which desk_pens_reset detects.
  * Every index stays below 4, so the same map serves a 4-colour screen without aliasing. */
-void desk_pens_flat(unsigned char pens[DK_SLOTS]);
+void desk_pens_flat(int light, unsigned char pens[DK_SLOTS]);
 /* FLAT-SOLID-FILL: pen_text (active glyph), pen_line (inactive glyph), pen_back of the flat_state block under the flat map */
-void desk_flat_glyph_pens(unsigned char *text, unsigned char *line, unsigned char *back);
+void desk_flat_glyph_pens(int light, unsigned char *text, unsigned char *line, unsigned char *back);
 
 /* FLAT-C9: the one mapping from the prefs (flat = patina flat-system-look, gadgets = flat-window-gadgets, both 0/1) and the theme's
  * pen map to the flat_state block of "Patina.Flat": enabled = either switch, pen_text/pen_line/pen_back = desk_flat_glyph_pens,
  * pen_outline = the theme accent pen (DK_ACCENT), pen_button = DK_SELECTION, pen_ptext = DK_BG. Only these fields are written; version, size, held, still_chained and calls
  * belong to the resident program and are left alone. desk_flat_state_calls counts calls (the reachability sentinel). */
-void desk_flat_state(int flat, int gadgets, int aa, flat_state *s);
+void desk_flat_state(int light, int flat, int gadgets, int aa, flat_state *s);
 extern unsigned long desk_flat_state_calls;
 /* S32-INACTIVE-BAR: the theme's GR_INACTIVE colour into s->inbar_rgb (patina-flat obtains the pen itself, like the knob pen; an all-zero
  * triple means "not written": flat derives the default from the screen's surface and text colours). Not part of desk_flat_state: that one
@@ -65,21 +65,21 @@ typedef struct desk_pen_plan {
     int button, backdrop;
     int icon_first, icon_count, icon_slot;
 } desk_pen_plan;
-void desk_pen_plan_for(int depth, desk_pen_plan *p);
+void desk_pen_plan_for(int light, int depth, desk_pen_plan *p);
 
 /* FLAT-P1-3: the pen map the palette write carries: desk_pens_flat when flat-system-look is on (flat), else desk_pens */
-void desk_pens_for(int flat, unsigned char pens[DK_SLOTS]);
+void desk_pens_for(int light, int flat, unsigned char pens[DK_SLOTS]);
 /* PREFS-RESET-THEME (owner 2026-11-22): the pen map the Patina-start palette.prefs carries. palette_ok (SYS:Prefs/Palette 47+, 3.2):
- * desk_pens_for(flat). Below 47 (3.1) always desk_pens: the flat map stays out of the file there (the dk_flat_pens guards); the file
+ * desk_pens_for(light, flat). Below 47 (3.1) always desk_pens: the flat map stays out of the file there (the dk_flat_pens guards); the file
  * holds the theme colours only, so an IPrefs reset from another prefs editor reopens the Workbench in the theme colours. */
-void desk_start_file_pens(int flat, int palette_ok, unsigned char pens[DK_SLOTS]);
+void desk_start_file_pens(int light, int flat, int palette_ok, unsigned char pens[DK_SLOTS]);
 
-/* R1.17: 1 when a Palette USE of the pens desk_pens_for(flat) gives makes IPrefs reset the Workbench screen. DrawInfo dri_Pens are fixed
+/* R1.17: 1 when a Palette USE of the pens desk_pens_for(light, flat) gives makes IPrefs reset the Workbench screen. DrawInfo dri_Pens are fixed
  * at screen open, so only a pen array that differs from the live screen's (cur, ncur = dri_NumPens, the first ncur slots are
  * compared) reopens it; colour values alone load live. ncur <= 0 (no DrawInfo): unknown, 1.
  * depth = bitplanes of the live screen: the live pens are the map folded to 1 << depth colours (desk_pen_fold, FILENAME-PEN), so the
  * map is folded the same way before comparing; depth <= 0: unknown, no folding. */
-int desk_pens_reset(const unsigned short *cur, int ncur, int flat, int depth);
+int desk_pens_reset(int light, const unsigned short *cur, int ncur, int flat, int depth);
 
 /* IPREFS-FOREIGN-WINDOWS: what a pen-map reset does when other programs' windows (foreign, backdrop excluded) stand on the Workbench
  * screen: IPrefs asks them to close ("Intuition is attempting to reset the Workbench screen"). Returns DESK_DEFER_NONE when the apply
@@ -87,7 +87,7 @@ int desk_pens_reset(const unsigned short *cur, int ncur, int flat, int depth);
  * with the map change and the font left for later; DESK_DEFER_SKIP when the live pens match neither map (colours would land on wrong pens). */
 #define DESK_DEFER_NONE (-1)
 #define DESK_DEFER_SKIP (-2)
-int desk_defer_map(const unsigned short *live, int nlive, int flat, int depth, int foreign);
+int desk_defer_map(int light, const unsigned short *live, int nlive, int flat, int depth, int foreign);
 
 /* DESK-31: 1 once the Workbench reset after a Palette USE finished. before = screen address before the write, now = the address
  * the lock gives now (0 while the screen is closed in the middle of the reset), live/nlive = its DrawInfo pens. Done = the screen
@@ -103,11 +103,11 @@ int desk_defer_map(const unsigned short *live, int nlive, int flat, int depth, i
 int desk_editor_waits_iprefs(const char *editor);
 int desk_iprefs_idle(int have, int waiting, unsigned long sigwait, unsigned long recvd, unsigned long idle_mask);
 #define DESK_IPREFS_POLL_TICKS 1
-int desk_reset_done(const void *before, const void *now, const unsigned short *live, int nlive, int flat, int depth);
+int desk_reset_done(int light, const void *before, const void *now, const unsigned short *live, int nlive, int flat, int depth);
 
 /* R1.2: the palette.prefs of the theme with ncolors (4 or 8) colours and the pen map pens (desk_pens or desk_pens_flat);
  * returns DK_PALETTE_SIZE, 0 on a bad argument */
-long desk_palette(const gtheme *t, int ncolors, const unsigned char pens[DK_SLOTS], unsigned char *out, long cap);
+long desk_palette(const gtheme *t, int flat_backdrop, int ncolors, const unsigned char pens[DK_SLOTS], unsigned char *out, long cap);
 
 /* FLAT-PENS-LIVE: the palette.prefs of the colours now on the screen (rgb4 = ncolors 4-bit 0x0RGB entries) with the pen map pens */
 long desk_palette_live(const unsigned short *rgb4, int nlive, int depth, const unsigned char pens[DK_SLOTS], unsigned char *out, long cap);
@@ -142,11 +142,11 @@ int desk_live_file_pens(const gtheme *t, int flat, unsigned mask, int depth, int
 long desk_palette_theme(const unsigned char *cur, long curlen, const gtheme *t, int depth, int flat_backdrop, unsigned char *out, long cap);
 /* FLAT-PENS-LIVE: cur (a palette.prefs of curlen bytes) with only the pen arrays replaced by pens; the colours stay. Returns curlen,
  * 0 when cur is no palette.prefs or does not fit cap */
-int desk_backdrop_pen(void);
+int desk_backdrop_pen(int light);
 /* the backdrop pen of a screen of depth planes (the plan's) */
-int desk_backdrop_pen_at(int depth);
+int desk_backdrop_pen_at(int light, int depth);
 /* FLAT-VIS-1: the screen pen the backdrop tile pen is drawn in (tile pens 4-7 land on 2^depth-8+pen: 255 on 8 planes, = the tile pen at depth <= 3) */
-int desk_backdrop_screen_pen(int depth);
+int desk_backdrop_screen_pen(int light, int depth);
 long desk_palette_rgb(const unsigned char *cur, long curlen, int pen, int depth);
 /* PATINA-EASYREQ-PENS: src[i] = the file pen whose colour goes on live pen i (0-3) so TEXT/BACKGROUND/FILL follow the DrawInfo pens in
  * force (live[DK_SLOTS order]); 1 when not identity. */
@@ -168,10 +168,10 @@ int desk_palette_pens_stale(const unsigned char *cur, long curlen, const unsigne
 /* FLAT-PENS-STALE-FILE part 2 (owner 2026-11-02, check at start too): 1 when Patina's start must rewrite palette.prefs: flat-system-look on
  * and the file bytes cur (curlen > 0, else no file was read) do not hold pens. Flat off, no file, or a current file: 0, nothing is written. */
 int desk_flat_start_refresh(int flat, const unsigned char *cur, long curlen, const unsigned char pens[DK_SLOTS]);
-/* FLAT-PENS-LIVE: the pen write flat-system-look (flat 0/1) asks for. pens gets desk_pens_for(flat). Returns 1 to write it: flat on and
+/* FLAT-PENS-LIVE: the pen write flat-system-look (flat 0/1) asks for. pens gets desk_pens_for(light, flat). Returns 1 to write it: flat on and
  * the live pens (live/nlive, the Workbench DrawInfo) differ from the flat map; flat off and the live pens ARE the flat map (restore
  * the stock roles); else 0. depth = bitplanes of the live screen, see desk_pens_reset. */
-int desk_pens_sync(int flat, const unsigned short *live, int nlive, unsigned char pens[DK_SLOTS], int depth);
+int desk_pens_sync(int light, int flat, const unsigned short *live, int nlive, unsigned char pens[DK_SLOTS], int depth);
 
 /* R1.3, R1.20: the wbpattern.prefs (ROOT, DRAWER, SCREEN chunks). depth = the screen depth (capped at 3); the root is
  * one solid darker tone, no dots. prev/prevlen = the file now on disk (or 0): its SCREEN chunk is kept.
@@ -405,7 +405,7 @@ int desk_wbpattern_same(const unsigned char *a, long alen, const unsigned char *
  * solid tile on another pen than the backdrop pen of the mode in force (an older build's pen 7 after the dark backdrop moved to pen 4).
  * The palette goes live at the start, so that tile shows the old pen's new role colour (pen 7 = green) until the tile is live too: the
  * start then writes ENV: as well as ENVARC:. 0 for no file, a picture or the editor's "none" chunk (a fresh install stays ENVARC:-only). */
-int desk_wbpattern_backdrop_moved(const unsigned char *cur, long curlen, int depth);
+int desk_wbpattern_backdrop_moved(int light, const unsigned char *cur, long curlen, int depth);
 /* S32-START-LOOK: Patina starts from S:User-Startup, before LoadWB opens the Workbench screen, and every start step
  * (flat pens refresh, marker recover, start apply) needs that screen: without it they wrote nothing, once, for ever.
  * 1: run the start steps now (not done yet, and the screen is up, or no 1 s tick exists to wait on); 0: wait or done.

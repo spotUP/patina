@@ -546,14 +546,14 @@ static void dk_windows_open(int was)
 /* Windows of ours back once IPrefs applied the palette: the live pens equal the desk pens (3.2 resets in place, the screen
  * address stays) or the screen is a new one (at most DK_RESET_SECS: a part that changes nothing resets nothing). */
 #define DK_RESET_SECS 6
-static void dk_wait_reset(struct Screen *before, int flat, int depth)
+static void dk_wait_reset(int light, struct Screen *before, int flat, int depth)
 {
     int i;
     for (i = 0; i < DK_RESET_SECS * 4; i++) {
         unsigned short live[DK_SLOTS];
         int n;
         struct Screen *now = dk_wb_screen(live, &n);
-        if (desk_reset_done(before, now, live, n, flat, depth))
+        if (desk_reset_done(light, before, now, live, n, flat, depth))
             break;
         Delay(12);
     }
@@ -791,14 +791,14 @@ static int dk_apply(const gtheme *th, char *why, int cap)
     depth = dk_screen_depth();
     if (mask & (1u << DT_PALETTE)) {
         wb_before = dk_wb_screen(live, &nlive);
-        reset = desk_pens_reset(live, nlive, flat_pens, depth);
+        reset = desk_pens_reset(th->light, live, nlive, flat_pens, depth);
     }
     if (dk_arc_only)
         reset = old_ws = 0;   /* S92-DKAPPLY: no ENV: write follows, so no Workbench reset to close the windows around or wait for */
     if (reset || old_ws) {
         desk_dos_wb_closes++;
         was = dk_windows_close();
-        if (reset && (defer = desk_defer_map(live, nlive, flat_pens, depth, dk_foreign_windows())) != DESK_DEFER_NONE) {
+        if (reset && (defer = desk_defer_map(th->light, live, nlive, flat_pens, depth, dk_foreign_windows())) != DESK_DEFER_NONE) {
             /* foreign windows would stall the reset behind an IPrefs requester: colours now for the pen map in force, the map and
              * the font when they are gone (the next apply with the windows closed) */
             reset = 0;
@@ -819,18 +819,18 @@ static int dk_apply(const gtheme *th, char *why, int cap)
     desk_dos_last_mask = mask;
     if (mask & (1u << DT_PALETTE)) {
         unsigned char pens[DK_SLOTS];
-        desk_pens_for(flat_pens, pens);
+        desk_pens_for(th->light, flat_pens, pens);
         /* FLAT-PEN5-MAGENTA: the theme colours on the entries that reach the role pens at this depth; on a deep screen entries 4-7
          * land on the last four pens, so those keep the user's colours and pens 4-7 are set live below */
         len = dk_palette_base(0, pens, depth, prev, sizeof prev);
         len = len > 0 ? desk_palette_theme(prev, len, th, depth, flat_pens, buf, sizeof buf) : 0;
         if (len <= 0)
-            len = desk_palette(th, depth >= 3 ? 8 : 4, pens, buf, sizeof buf);
+            len = desk_palette(th, flat_pens, depth >= 3 ? 8 : 4, pens, buf, sizeof buf);
         ok &= dk_put_palette(buf, len);
         /* IPrefs resets Workbench for the palette: the other editors run only after it finished (SYS:Prefs/Pointer
          * raised a Program Error requester when started under the running reset) */
         if (reset)
-            dk_wait_reset(wb_before, flat_pens, depth);
+            dk_wait_reset(th->light, wb_before, flat_pens, depth);
         dk_live_want = 1;
         dk_live_flat = flat_pens;
         desk_dos_dopus_sends++;
@@ -1203,11 +1203,11 @@ static int dk_flat_pens(const gtheme *th)
     if (!before || !dk_palette_editor_ok())
         return 0;
     depth = dk_screen_depth();
-    sync = desk_pens_sync(flat, live, nlive, pens, depth);
+    sync = desk_pens_sync(th->light, flat, live, nlive, pens, depth);
     if (!sync && !own && !theme && !restore)
         return 0;
     if (!sync)
-        desk_pens_for(flat, pens);
+        desk_pens_for(th->light, flat, pens);
     if (flat && !sync && dk_palette_file_stale(flat, pens))
         sync = 1; /* FLAT-PENS-STALE-FILE: the live pens match but the file on disk (an older build's map) does not */
     len = dk_palette_base(restore, pens, depth, buf, sizeof buf);
@@ -1215,7 +1215,7 @@ static int dk_flat_pens(const gtheme *th)
     if ((own || theme) && len > 0) {
         dk_flat_backdrop_take(buf, len);
         wlen = theme ? desk_palette_theme(buf, len, th, depth, flat, out, sizeof out)
-                     : desk_palette_set_rgb(buf, len, desk_backdrop_screen_pen(depth), depth, gt_darker(th), out, sizeof out);
+                     : desk_palette_set_rgb(buf, len, desk_backdrop_screen_pen(th->light, depth), depth, gt_darker(th), out, sizeof out);
         if (wlen > 0) {
             if (wlen != len || memcmp(buf, out, wlen))
                 sync = 1;
@@ -1228,13 +1228,13 @@ static int dk_flat_pens(const gtheme *th)
     if (sync && len > 0) {
         /* RL15-IPREFS-SYSREQ: a pen map change resets the Workbench screen; with our windows open IPrefs' CloseWorkBench fails, its
          * "System Request" (Retry/Cancel) stays up and every wait below runs to its timeout. Same rule as dk_apply: close first. */
-        int reset = !dk_arc_only && desk_pens_reset(live, nlive, flat, depth), was = 0;
+        int reset = !dk_arc_only && desk_pens_reset(th->light, live, nlive, flat, depth), was = 0;
         idle = dk_iprefs_idle_mask();
         desk_dos_flat_pens_writes++;
         if (reset)
             was = dk_windows_close();
         if (dk_put_palette(buf, len) && !dk_arc_only) {
-            dk_wait_reset(before, flat, depth);
+            dk_wait_reset(th->light, before, flat, depth);
             dk_wait_iprefs(idle);
         }
         if (reset)
@@ -1604,7 +1604,7 @@ int desk_dos_flat_pens_refresh(void)
     if (!flat || !dk_palette_editor_ok())
         return 0;
     gt_dos_load_current(&th);           /* MODE-PEN-LAYOUT: first, it sets the pen layout desk_pens_for reads */
-    desk_pens_for(flat, pens);
+    desk_pens_for(th.light, flat, pens);
     if (!dk_palette_file_stale(flat, pens))
         return 0;
     dk_live_want = 0;
@@ -1865,7 +1865,7 @@ static void dk_restore_targets(unsigned mask, const char *dir)
         else
             dk_editor(ed[i].editor, name);
         if (ed[i].t == DT_PALETTE)
-            dk_wait_reset(before, flat_pens, dk_screen_depth());
+            dk_wait_reset(dk_rv_theme ? dk_rv_theme->light : desk_pen_light(), before, flat_pens, dk_screen_depth());
         else if (ed[i].t == DT_FONT || ed[i].t == DT_POINTER)
             dk_wait_iprefs(idle);   /* DESK-PTR-REVERT: IPrefs reads the editor's ENV: write on its notify; a fix copy opened meanwhile fails (object in use) */
         dk_env_fix_file(dir, ed[i].file);
@@ -1957,7 +1957,7 @@ void desk_dos_revert(void)
         flat = amconf_desk_flat_pens(ap);
         palette = (amconf_desk_mask(ap) >> DT_PALETTE) & 1;
         amconf_return(ap);
-        desk_pens_for(flat, pens);
+        desk_pens_for(prev.light, flat, pens);
         len = dk_palette_base(0, pens, depth, base, sizeof base);
         len = desk_revert_palette(dk_rv_theme, flat, palette, depth, base, len, pal, sizeof pal);
         am_sentinel("PATINA_DESK_REVERT_LIVE_PAL", len > 0 ? (long)dk_live_palette(pal, len) : -1L);
@@ -2252,7 +2252,7 @@ int desk_dos_start_apply(void)
     /* S31-START-PALETTE: the theme colours, as dk_apply's palette part writes them (dk_flat_pens leaves them to it) */
     pallen = 0;
     if ((mask >> DT_PALETTE) & 1) { /* S56-PALETTE-31-SAFE: 3.1 too, dk_put_palette writes the safe form */
-        desk_start_file_pens(flat, dk_palette_editor_ok(), pens);   /* PREFS-RESET-THEME: 3.1 file keeps the desk pens */
+        desk_start_file_pens(th.light, flat, dk_palette_editor_ok(), pens);   /* PREFS-RESET-THEME: 3.1 file keeps the desk pens */
         len = dk_palette_base(0, pens, dk_screen_depth(), out, sizeof out);
         curlen = dk_read("ENV:Sys/Palette.prefs", wb, sizeof wb);   /* wb is free: desk_start_plan has read it */
         pallen = desk_start_palette(mask, flat, &th, dk_screen_depth(), out, len, curlen > 0 ? wb : 0, curlen, pal, sizeof pal);
@@ -2301,11 +2301,13 @@ int desk_dos_start_apply(void)
     else
         plan_resets = plan & DK_START_RESETS;
     /* FOLD-LIME-BACKDROP: the live tile names a pen that is no longer the backdrop pen while the palette below goes live: the tile goes
-     * live too (ENV: through the editor, a Workbench reset like the WB and icontrol parts, windows closed). shortcut: with Directory Opus
-     * up it stays ENVARC:-only (S92-DKAPPLY) and the old pen's colour shows until the next boot. */
-    pat_live = !arc && (plan & DESK_START_PATTERN) && desk_wbpattern_backdrop_moved(patlen > 0 ? pat : 0, patlen, depth);
-    if (pat_live)
+     * live too (ENV: through the editor, a Workbench reset like the WB and icontrol parts, windows closed). With Directory Opus
+     * up it stays ENVARC:-only (S92-DKAPPLY); FOLD-LIME-NEXT: th.tile_pen (gt_load) then puts the backdrop colour on the pen the tile names. */
+    pat_live = !arc && (plan & DESK_START_PATTERN) && desk_wbpattern_backdrop_moved(th.light, patlen > 0 ? pat : 0, patlen, depth);
+    if (pat_live) {
         plan_resets |= DESK_START_PATTERN;
+        th.tile_pen = 0;   /* FOLD-LIME-NEXT: the tile moves to the backdrop pen below: the old pen keeps its own colour */
+    }
     if (plan_resets) {   /* palette, pointer, font and pattern write no ENV: file at boot, so they reset nothing */
         idle = dk_iprefs_idle_mask();
         desk_dos_wb_closes++;

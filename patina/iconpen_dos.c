@@ -634,7 +634,7 @@ int ipd_icon_pens_direct(void)
     pl = LockPubScreenList();
     sc = ipd_wb_screen_in(pl);
     depth = sc ? ip_screen_depth(sc->BitMap.Depth, (sc->ViewPort.Modes & EXTRA_HALFBRITE) != 0) : 0;
-    desk_pen_plan_for(depth, &pp);
+    desk_pen_plan_for(0, /* icon_* fields only: same in both modes */ depth, &pp);
     if (ip_holder_owns_roles(depth, 1))
         for (i = pp.icon_first; i < pp.icon_first + pp.icon_count; i++)
             if (!(h && sc == h->screen && i >= h->first && i < h->first + h->count && h->have[i - h->first]) && ipd_pen_not_exclusive(sc->ViewPort.ColorMap, i)) {

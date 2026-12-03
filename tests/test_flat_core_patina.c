@@ -1676,7 +1676,7 @@ static void test_scroller(void)
     flat_state s;
     int kn, tr;
     flat_init(&s);
-    desk_flat_state(1, 1, 1, &s);
+    desk_flat_state(desk_pen_light(), 1, 1, 1, &s);
     kn = flat_knob_state_pen(&s, 3, 1);                                  /* S86-ACTIVE-SCROLL-GREY: the active knob shares the inactive grey (was the accent pen_outline) */
     tr = s.pen_back;
     CHECK(kn != tr);
@@ -1845,7 +1845,7 @@ static void test_arrow_spacing(void)
 {
     flat_state st; unsigned long w; int side, i, x0, x1, rows, top, bot;
     int bs[3][2] = { {16,10}, {18,11}, {18,12} };
-    flat_init(&st); desk_flat_state(1, 1, 1, &st);
+    flat_init(&st); desk_flat_state(desk_pen_light(), 1, 1, 1, &st);
     for (side = 1; side <= 2; side++) for (i = 0; i < 3; i++) for (w = FLAT_W_LEFT; w <= FLAT_W_DOWN; w++) {
         int bw = bs[i][0], bh = bs[i][1];
         arrow_bbox(&st, w, bw, bh, side, &x0, &x1, &rows, &top, &bot);
@@ -1860,7 +1860,7 @@ static void test_arrow_aspect(void)
     unsigned long w;
     int side, x0, x1, rows, top, bot, lw[3] = { 0 }, uh[3] = { 0 }, lb[3] = { 0 }, ub[3] = { 0 };
     flat_init(&st);
-    desk_flat_state(1, 1, 1, &st);
+    desk_flat_state(desk_pen_light(), 1, 1, 1, &st);
     for (side = 1; side <= 2; side++) {
         for (w = FLAT_W_LEFT; w <= FLAT_W_DOWN; w++) {
             if (w == FLAT_W_LEFT || w == FLAT_W_RIGHT) {
@@ -1909,7 +1909,7 @@ static void test_arrow_s69_shape(void)
     unsigned long w;
     int side, y, bw = 18, bh = 11;
     flat_init(&st);
-    desk_flat_state(1, 1, 1, &st);
+    desk_flat_state(desk_pen_light(), 1, 1, 1, &st);
     for (w = FLAT_W_LEFT; w <= FLAT_W_DOWN; w++)
         CHECK_INT(flat_clone_route(&st, w, FLAT_IM_DRAW), 0);
     CHECK_INT(flat_clone_route(&st, FLAT_W_SIZE, FLAT_IM_DRAW), 0);
@@ -1999,7 +1999,7 @@ static void test_arrow_glyph_pens(void)
     unsigned long w;
     int d, si, x, y, glyph, box;
     flat_init(&st);
-    desk_flat_state(1, 1, 1, &st);
+    desk_flat_state(desk_pen_light(), 1, 1, 1, &st);
     for (w = FLAT_W_LEFT; w <= FLAT_W_DOWN; w++)
         for (d = 0; d < 2; d++)
             for (si = 0; si < 2; si++) {
