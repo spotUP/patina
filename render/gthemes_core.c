@@ -453,6 +453,37 @@ void gt_list_add(gt_list *l, const char *file, int from_user)
 
 static char g_text[UC_MAX_FILE];
 
+/* FOLD-LIME-NEXT: the pen a solid ROOT tile of a wbpattern.prefs file names, when that pen is one of 4..7 and not the mode's backdrop
+ * pen; else 0 (no file, a picture, a drawn tile: the user's own, its pens keep their colours). Lives here, with its own small chunk
+ * walk, because gt_load calls it and patina-index links this file without desk_core.c. */
+int desk_wbpattern_tile_pen(int light, const unsigned char *cur, long curlen)
+{
+    long pos, size = 0;
+    if (!cur || curlen < 12 || memcmp(cur, "FORM", 4) || memcmp(cur + 8, "PREF", 4))
+        return 0;
+    for (pos = 12; pos + 8 <= curlen; pos += 8 + size + (size & 1)) {
+        const unsigned char *b = cur + pos + 8;
+        int x, y, p, pen, first = -1;
+        size = ((long)cur[pos + 4] << 24) | ((long)cur[pos + 5] << 16) | ((long)cur[pos + 6] << 8) | cur[pos + 7];
+        if (size < 0 || size > curlen - pos - 8)
+            return 0;
+        if (memcmp(cur + pos, "PTRN", 4) || size != 24 + 96 || b[16] || b[17] || !(b[19] & 1))   /* ROOT, a 16x16 pattern */
+            continue;
+        for (y = 0; y < 16; y++)
+            for (x = 0; x < 16; x++) {
+                for (pen = 0, p = 0; p < b[21] && p < 3; p++)
+                    if (b[24 + p * 32 + y * 2 + (x >> 3)] & (0x80 >> (x & 7)))
+                        pen |= 1 << p;
+                if (first < 0)
+                    first = pen;
+                if (pen != first)
+                    return 0;
+            }
+        return first >= 4 && first <= 7 && first != desk_role_pen(light, DK_BACKDROP) ? first : 0;
+    }
+    return 0;
+}
+
 /* FOLD-LIME-NEXT: every theme load reads the tile IPrefs holds, through the caller's reader, so each process (Patina, patina-flat's pen
  * holder, the GUI) colours the same pen. g_text is free again: gt_parse copied what it keeps. */
 static void gt_tile_pen(gt_read_fn rd, void *ctx, gtheme *out)

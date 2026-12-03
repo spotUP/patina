@@ -843,23 +843,6 @@ int desk_wbpattern_backdrop_moved(int light, const unsigned char *cur, long curl
     return c && pattern_pen_at(c + 8 + 24, c[8 + 21], 0, 0) != desk_backdrop_pen_at(light, depth);
 }
 
-int desk_wbpattern_tile_pen(int light, const unsigned char *cur, long curlen)
-{
-    long l;
-    const unsigned char *c = prev_chunk(cur, curlen, 0, 1, &l);
-    int x, y, pen;
-    if (!c)
-        return 0;
-    pen = pattern_pen_at(c + 8 + 24, c[8 + 21], 0, 0);
-    if (pen < 4 || pen > 7 || pen == desk_role_pen(light, DK_BACKDROP))
-        return 0;
-    for (y = 0; y < 16; y++)        /* a drawn tile is the user's own: its pens keep their colours */
-        for (x = 0; x < 16; x++)
-            if (pattern_pen_at(c + 8 + 24, c[8 + 21], x, y) != pen)
-                return 0;
-    return pen;
-}
-
 /* WALLPAPER-KEPT (user report 2026-11-14, Amiga Forever): a picture the user set (ROOT, DRAWER or SCREEN) is kept byte for
  * byte; the theme's flat tone goes only where the file had a pattern or nothing */
 int desk_wbpattern_has_picture(const unsigned char *prev, long prevlen)
