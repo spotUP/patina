@@ -532,7 +532,7 @@ static void test_gthemes_role_table(void)
         CHECK_INT(r.fail, want[i].fail);
         /* the desktop pens are a view: every role sits on its pen, the pen holds the role's colour */
         for (k = 0; k < GR_INACTIVE; k++)
-            CHECK_INT(desk_role(&t, desk_pen_of_role(k)), r.c[k]);
+            CHECK_INT(desk_role(&t, desk_pen_role(desk_pen_light(), desk_pen_of_role(k))), r.c[k]); /* THEME-PENS-PATINA: dark pens 4-7 are not the enum */
         CHECK_INT(desk_role(&t, DK_GREEN), r.ok);
         CHECK_INT(desk_role(&t, DK_BACKDROP), r.fail); /* palette.prefs byte-compatible: pen 7 still writes the fail tone */
         /* the drawn menu is a view */
@@ -606,30 +606,31 @@ static unsigned long te2_digest(const te2_view *v)
 
 /* captured from main (3e4027bd) before TE-2, in shipped[] order; re-captured for
    MODE-PEN-LAYOUT (pen 1 = shadow, pen 2 = shine): old digests reproduced from the
-   new capture with pens 1/5 swapped back, so only pen colours moved */
+   new capture with pens 1/5 swapped back, so only pen colours moved. Re-captured for THEME-PENS-PATINA with each
+   theme's own pen mode set: the 18 dark digests moved only by the dark pens 4-7 reorder, the 5 light ones are unchanged */
 static const unsigned long te2_base[] = {
     0x28274581UL /* catppuccin-latte */,
-    0x9f0f72b7UL /* catppuccin */,
-    0xbe7726f4UL /* ethereal */,
-    0x14864ac5UL /* everforest */,
+    0x1c11b837UL /* catppuccin */,
+    0xb9ce2a68UL /* ethereal */,
+    0x17884091UL /* everforest */,
     0xb4c03815UL /* flexoki-light */,
-    0xc83d59feUL /* gruvbox */,
-    0x6086067bUL /* hackerman */,
-    0x21614206UL /* jade-horse */,
-    0x5a8784a3UL /* kanagawa */,
-    0x3fc685ddUL /* last-horizon */,
-    0x8702c366UL /* lumon */,
+    0x0752c7c6UL /* gruvbox */,
+    0x1af2bda3UL /* hackerman */,
+    0x00f340deUL /* jade-horse */,
+    0xbcb5657fUL /* kanagawa */,
+    0xd374cec9UL /* last-horizon */,
+    0x3a9c6f76UL /* lumon */,
     0xdfc82ca7UL /* lupine */,
-    0x5a280d6aUL /* matte-black */,
-    0x10f48ad5UL /* miasma */,
-    0x6896bed2UL /* nord */,
-    0x982c6fd4UL /* retro-82 */,
-    0xbe413f88UL /* ristretto */,
+    0x466f81baUL /* matte-black */,
+    0xed191ca5UL /* miasma */,
+    0xf9248d72UL /* nord */,
+    0x40e318a0UL /* retro-82 */,
+    0xf01ccd3cUL /* ristretto */,
     0x44549ff2UL /* rose-pine */,
-    0xa781a09eUL /* solitude */,
-    0xbe9202e7UL /* starship */,
-    0x2b38c865UL /* tokyo-night */,
-    0xb8bd1e79UL /* vantablack */,
+    0x0b3d7eb2UL /* solitude */,
+    0xc432365bUL /* starship */,
+    0x5cee64c9UL /* tokyo-night */,
+    0xfa1bbad9UL /* vantablack */,
     0xc8890a3eUL /* white */
 };
 
@@ -641,6 +642,7 @@ static void test_gthemes_te2_baseline(void)
         gtheme t;
         te2_view v;
         load_shipped(shipped[i].name, &t);
+        desk_pen_set_light(t.light); /* the pen maps follow the theme's mode, as gt_dos_load_current sets it */
         te2_capture(&t, &v);
         CHECK(i < (int)(sizeof te2_base / sizeof te2_base[0]) && te2_digest(&v) == te2_base[i]);
         /* the same theme with its v1 model attached (no element overrides) gives the same view */
@@ -655,6 +657,7 @@ static void test_gthemes_te2_baseline(void)
             gt_free(&t);
         }
     }
+    desk_pen_set_light(0);
 }
 
 #define TE2_OVER 0x123456UL
@@ -717,7 +720,7 @@ static void test_gthemes_te2_overrides(void)
     te2_override(&t, GTE_BUTTON_FACE, &b, &o);
     w = b;
     for (f = 0; f < 2; f++)
-        w.pen[f][DK_SELECTION] = TE2_OVER;
+        w.pen[f][desk_role_pen(t.light, DK_SELECTION)] = TE2_OVER;
     w.sel[0] = 0x12; w.sel[1] = 0x34; w.sel[2] = 0x56;
     te2_expect(&w, &o, 0);
     gt_free(&t);
