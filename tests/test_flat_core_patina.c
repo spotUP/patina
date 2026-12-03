@@ -1163,6 +1163,15 @@ static void test_which_from_gtype(void)
         /* EASYREQ-SECONDARY-BUTTON: secondary = pen_line ring on the ground (pen_button is never painted), corner cut stays */
         CHECK_INT(cv->pix[10][12] == 3 && cv->pix[12][10] == 3 && cv->pix[23][20] == 3 && cv->pix[15][39] == 3, 1);   /* the ring's sides */
         CHECK_INT(cv->pix[15][20] == 0 && cv->pix[12][12] != 4, 1);                                   /* ground inside, no pen_button face */
+        /* EASYREQ-RING-CORNERS (owner "outline cut off in the corners"): each corner bridged by its inner diagonal in pen_line */
+        CHECK_INT(cv->pix[11][11] == 3 && cv->pix[11][38] == 3 && cv->pix[22][11] == 3 && cv->pix[22][38] == 3, 1);
+        CHECK_INT(cv->pix[23][39] == 0 && cv->pix[10][39] == 0 && cv->pix[12][12] == 0, 1);          /* corners stay cut, inside stays ground */
+        fs.side = 2;                                                                                  /* non-square pixels: 2 px side columns */
+        for (y = 0; y < 40; y++) for (x = 0; x < 60; x++) cv->pix[y][x] = 0;
+        CHECK_INT(flat_frame_draw_round(&fs, 0, 10, 10, 30, 14, 1, FLAT_ROLE_SECONDARY, round_fill, round_read, cv), 1);
+        CHECK_INT(cv->pix[11][11] == 3 && cv->pix[11][38] == 3 && cv->pix[22][11] == 3 && cv->pix[22][38] == 3, 1);
+        CHECK_INT(cv->pix[10][10] == 0 && cv->pix[15][12] == 0, 1);
+        fs.side = 0;
         for (y = 0; y < 40; y++) for (x = 0; x < 60; x++) cv->pix[y][x] = 0;
         CHECK_INT(flat_frame_draw_round(&fs, 0, 10, 10, 30, 14, 1, FLAT_ROLE_PRIMARY, round_fill, round_read, cv), 1);
         CHECK_INT(cv->pix[11][11] == 3, 1);                                                           /* primary: accent body pen_line, no bridge */
