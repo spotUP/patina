@@ -180,7 +180,7 @@ int desk_pen_role(int light, int pen)
 int desk_role_pen(int light, int role)
 {
     int pen;
-    for (pen = 0; pen < 8; pen++)
+    for (pen = 0; pen < DK_PENS; pen++)
         if (pen_role_tab[light ? 1 : 0][pen] == role)
             return pen;
     return DK_BG;
@@ -2056,12 +2056,12 @@ static int needing_colours(const gt_model *m, int depth, const gtheme *t, uc_u32
         seen[nseen++] = c;
         if (depth >= 4 && is_icon_elem(e))
             continue;               /* held icon pens carry these */
-        for (pen = 0; pen < DK_ROLES; pen++) {
+        for (pen = 0; pen < DK_PENS; pen++) {
             int role = desk_pen_role(t->light, pen);
             if (role != DK_GREEN && role != DK_BACKDROP && (desk_pen_rgb(t, pen) & 0xFFFFFFUL) == c)
                 break;
         }
-        if (pen == DK_ROLES)
+        if (pen == DK_PENS)
             need[nneed++] = c;
     }
     *nseen_out = nseen;

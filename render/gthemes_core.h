@@ -69,6 +69,7 @@ void gt_roles_of(const gtheme *t, gt_roles *r);
  * GR_SELECTION, DARKER = GR_BACKGROUND, GREEN = status ok. DK_BACKDROP (pen 7 light, pen 4 dark; was DK_RED) is the Workbench backdrop pen at 3+
  * planes; palette.prefs still writes the fail tone there (byte-compatible), the screen gets desk_pen_colour's backdrop colour. */
 enum { DK_BG, DK_DARKER, DK_FG, DK_ACCENT, DK_SELECTION, DK_MUTED, DK_GREEN, DK_BACKDROP, DK_ROLES };
+#define DK_PENS 8   /* the Workbench role pens 0-7: a pen count, not a role count (pen i does not hold role i, desk_pen_role) */
 #define DK_SHINE_ROLE (-1)   /* desk_pen_role of light-mode pen 2: no role colour, desk_pen_rgb derives it */
 /* the colour of a role (DK_* value), whatever pen it sits on */
 uc_u32 desk_role(const gtheme *t, int role);
@@ -79,7 +80,7 @@ int desk_role_pen(int light, int role);
 /* the colour palette.prefs and the live screen put on a pen: the role colour of desk_pen_role(t->light, pen), the shine tone,
  * and in dark mode a darker-than-face guard on pen 1 */
 uc_u32 desk_pen_rgb(const gtheme *t, int pen);
-/* the mode the theme-less pen maps (desk_pens, desk_pen_of_role, desk_font_pens) use: set where the current theme is loaded */
+/* the mode the theme-less pen maps (desk_pens, desk_pen_of_role, desk_pen_plan_for) use: set where the current theme is loaded */
 void desk_pen_set_light(int light);
 int desk_pen_light(void);
 /* the role pen (DK_BG..DK_DARKER; DK_ACCENT at most on depth <= 2) nearest to rgb 0xRRGGBB at a screen depth: gt_rgb_dist2,

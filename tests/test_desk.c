@@ -884,7 +884,7 @@ static void test_flat_colour_pens(void)
             CHECK_INT(sel, all[i].selection); /* a good selection is left alone */
         CHECK(gt_contrast(sel, all[i].bg) >= 150);
         CHECK_INT(desk_pen_colour(&all[i], desk_role_pen(all[i].light, DK_MUTED), 1), (long)all[i].muted);
-        CHECK(desk_pen_colour(&all[i], desk_backdrop_pen(), 1) == gt_darker(&all[i]));
+        CHECK(desk_pen_colour(&all[i], desk_role_pen(all[i].light, DK_BACKDROP), 1) == gt_darker(&all[i]));   /* FOLD-LIME-BACKDROP: the theme's own backdrop pen, whatever mode the screen is in */
     }
 }
 
@@ -1401,7 +1401,7 @@ static void test_desk_font_default(void)
     static unsigned char d[BUF_MAX];
     CHECK_INT(desk_font_default(d, sizeof d), 518);
     CHECK_INT(desk_font_default(d, 100), 0);
-    CHECK_INT(desk_font_pens(d, 518, DK_ICONTEXT_OUTLINE), 1); /* a valid font.prefs with one WBFONT chunk */
+    CHECK_INT(desk_font_pens(desk_pen_light(), d, 518, DK_ICONTEXT_OUTLINE), 1); /* a valid font.prefs with one WBFONT chunk */
     CHECK_STR((const char *)d + 26 + 8 + 28, "topaz.font");
     CHECK_INT(d[26 + 8 + 15], 0);
     CHECK_INT(d[26 + 164 + 8 + 15], 1);
@@ -1421,24 +1421,24 @@ static void test_desk_font(void)
             wb = 26 + 8 + k * 164;
     CHECK(wb > 0);
     memcpy(out, gold, (size_t)n);
-    CHECK_INT(desk_font_pens(out, n, DK_ICONTEXT_OUTLINE), 1);
+    CHECK_INT(desk_font_pens(desk_pen_light(), out, n, DK_ICONTEXT_OUTLINE), 1);
     CHECK_INT(out[wb + 16], DK_FG);
     CHECK_INT(out[wb + 17], DK_DARKER);
     CHECK_INT(out[wb + 18], 0);
     CHECK_INT(out[wb + 19], 1);
     /* FILENAME-PEN: icon-text plain/outline/shadow is FP_SPECIAL 0/1/2; anything else is plain */
-    CHECK_INT(desk_font_pens(out, n, DK_ICONTEXT_PLAIN), 1);
+    CHECK_INT(desk_font_pens(desk_pen_light(), out, n, DK_ICONTEXT_PLAIN), 1);
     CHECK_INT(out[wb + 19], 0);
-    CHECK_INT(desk_font_pens(out, n, DK_ICONTEXT_SHADOW), 1);
+    CHECK_INT(desk_font_pens(desk_pen_light(), out, n, DK_ICONTEXT_SHADOW), 1);
     CHECK_INT(out[wb + 19], 2);
-    CHECK_INT(desk_font_pens(out, n, 9), 1);
+    CHECK_INT(desk_font_pens(desk_pen_light(), out, n, 9), 1);
     CHECK_INT(out[wb + 19], 0);
-    CHECK_INT(desk_font_pens(out, n, DK_ICONTEXT_OUTLINE), 1);
+    CHECK_INT(desk_font_pens(desk_pen_light(), out, n, DK_ICONTEXT_OUTLINE), 1);
     CHECK(out[wb + 16] != out[wb + 17]); /* label pen != backdrop pen */
     for (i = 0; i < n; i++)
         if (out[i] != gold[i])
             CHECK(i >= wb + 16 && i <= wb + 19);
-    CHECK_INT(desk_font_pens(out, 10, DK_ICONTEXT_OUTLINE), -1);
+    CHECK_INT(desk_font_pens(desk_pen_light(), out, 10, DK_ICONTEXT_OUTLINE), -1);
     /* font=: an existing font is written, an unknown one leaves the file untouched */
     memcpy(out, gold, (size_t)n);
     strcpy(t.font, "topaz.font");
@@ -2135,7 +2135,10 @@ static void test_desk_preview(void)
             snprintf(row, sizeof row, "gtheme:%s", dp_theme[k].name);
             gt_preview_step(row, dp_cur, drawn, sizeof drawn, dp_send);
             for (i = 0; i < 8; i++)
-                ok &= dp_pen[i] == desk_pen_rgb(&dp_theme[k], i);   /* MODE-PEN-LAYOUT: pen i in the theme's own mode */
+                if (dp_theme[k].light == desk_pen_light())
+                    ok &= dp_pen[i] == desk_pen_colour(&dp_theme[k], i, 1);   /* same mode: pen i, the backdrop pen its dark tone (never fail red) */
+                else if (i == desk_backdrop_pen())
+                    ok &= dp_pen[i] == desk_pen_colour(&dp_theme[k], desk_role_pen(dp_theme[k].light, DK_BACKDROP), 1);   /* other mode: the screen's own backdrop pen still shows the theme's backdrop */
             if (!pass) {
                 CHECK(ok);                    /* pens 0..7 are the highlighted theme's roles */
                 shown++;
@@ -2204,6 +2207,24 @@ static void test_desk_start_prefs_on_writes_border_gauge_backdrop(void)
     CHECK_INT(desk_start_plan(mask, flat, 1, wb, g, keep, gkeep, &t, 3, pat, plen), 0);
     pat[26 + 8 + 24] ^= 0x80;                            /* one ROOT pixel on another pen: a real difference */
     CHECK_INT(desk_start_plan(mask, flat, 1, wb, g, keep, gkeep, &t, 3, pat, plen), DESK_START_PATTERN);
+    /* FOLD-LIME-BACKDROP: lime backdrop after an upgrade. A tile of an older build on the pen the backdrop left (dark: 7, now green)
+     * must go live with the palette; the current tile, no file and the editor's "none" chunk stay ENVARC:-only */
+    pat[26 + 8 + 24] ^= 0x80;
+    CHECK(!desk_wbpattern_backdrop_moved(pat, plen, 3));
+    CHECK(!desk_wbpattern_backdrop_moved(0, -1, 3));
+    {
+        unsigned char old[sizeof pat];
+        int pl;
+        memcpy(old, pat, (size_t)plen);
+        for (pl = 0; pl < 3; pl++)
+            memset(old + 26 + 8 + 24 + pl * 32, (desk_backdrop_pen() ^ 3) >> pl & 1 ? 0xFF : 0, 32);
+        CHECK(desk_wbpattern_backdrop_moved(old, plen, 3));
+        CHECK_INT(desk_start_plan(mask, flat, 1, wb, g, keep, gkeep, &t, 3, old, plen), DESK_START_PATTERN);
+        old[26 + 8 + 21] = 0;                             /* depth 0: every pixel pen 0, not the backdrop pen either */
+        CHECK(desk_wbpattern_backdrop_moved(old, plen, 3));
+        old[26 + 8 + 19] = 0;                             /* a picture chunk: the user's wallpaper, never ours to move */
+        CHECK(!desk_wbpattern_backdrop_moved(old, plen, 3));
+    }
     /* no 3.2 Workbench editor: the backdrop only */
     CHECK_INT(desk_start_plan(mask, flat, 0, 0, -1, -1, -1, &t, 3, 0, -1), DESK_START_PATTERN);
     /* look off: nothing */

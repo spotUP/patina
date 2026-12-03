@@ -856,7 +856,7 @@ static int dk_apply(const gtheme *th, char *why, int cap)
             len = dk_read("ENVARC:Sys/font.prefs", buf, sizeof buf);
         if (len <= 0)
             len = desk_font_default(buf, sizeof buf);
-        if (len > 0 && desk_font_pens(buf, len, icon_text) >= 0 && desk_font_name(th, buf, len, desk_dos_font_exists, 0) >= 0) {
+        if (len > 0 && desk_font_pens(th->light, buf, len, icon_text) >= 0 && desk_font_name(th, buf, len, desk_dos_font_exists, 0) >= 0) {
             ok &= dk_put("Font", DK_WORK "/font.prefs", buf, len);
             if (reset || old_ws)
                 dk_wait_iprefs(idle); /* the Font editor resets the Workbench screen too (3.1: twice): the windows return after it */
@@ -2222,7 +2222,7 @@ int desk_dos_start_apply(void)
     am_prefs *ap;
     gtheme th;
     unsigned mask, plan, plan_resets;
-    int arc;
+    int arc, pat_live;
     unsigned char sv[2], pens[DK_SLOTS];
     int flat, depth, saved = -1, gsaved = -1, was, icon_text;
     unsigned long idle = 0;
@@ -2300,6 +2300,12 @@ int desk_dos_start_apply(void)
         plan_resets = 0;
     else
         plan_resets = plan & DK_START_RESETS;
+    /* FOLD-LIME-BACKDROP: the live tile names a pen that is no longer the backdrop pen while the palette below goes live: the tile goes
+     * live too (ENV: through the editor, a Workbench reset like the WB and icontrol parts, windows closed). shortcut: with Directory Opus
+     * up it stays ENVARC:-only (S92-DKAPPLY) and the old pen's colour shows until the next boot. */
+    pat_live = !arc && (plan & DESK_START_PATTERN) && desk_wbpattern_backdrop_moved(patlen > 0 ? pat : 0, patlen, depth);
+    if (pat_live)
+        plan_resets |= DESK_START_PATTERN;
     if (plan_resets) {   /* palette, pointer, font and pattern write no ENV: file at boot, so they reset nothing */
         idle = dk_iprefs_idle_mask();
         desk_dos_wb_closes++;
@@ -2342,6 +2348,10 @@ int desk_dos_start_apply(void)
         dk_orig_save(1u << DT_WBPATTERN, 0);
         if (dk_put_boot("ENVARC:Sys/wbpattern.prefs", out, len))
             desk_dos_start_writes++;
+        if (pat_live) {
+            UnLock(CreateDir((STRPTR)DK_WORK));
+            am_sentinel("PATINA_DESK_START_PAT_LIVE", (long)dk_put("WBPattern", DK_WORK "/wbpattern.prefs", out, len));
+        }
     }
     if (plan & DESK_START_WB) {
         dk_wbborder();

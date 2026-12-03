@@ -193,7 +193,7 @@ long desk_pointer(const gtheme *t, unsigned char *buf, long len);
  * the number of chunks changed (0 or 1), -1 when buf is no font.prefs. */
 /* icon label text mode = fp_SpecialDrawMode of the WBFONT chunk (prefs/font.h; values from the 2026-10-29 prefs probe, OD10) */
 enum { DK_ICONTEXT_PLAIN = 0, DK_ICONTEXT_OUTLINE = 1, DK_ICONTEXT_SHADOW = 2 };
-long desk_font_pens(unsigned char *buf, long len, int text_mode);
+long desk_font_pens(int light, unsigned char *buf, long len, int text_mode);   /* light: the mode of the theme being written */
 
 /* FLAT-P1-2: the icontrol.prefs for the window border and title size. cur/curlen = the file now on disk (or 0): every chunk and
  * every ICTL field is kept (IEXC exception chunks byte for byte); ICB_VERSIONED, ic_Version 2, ic_VersionMagic 0 and
@@ -349,7 +349,7 @@ typedef struct desk_pv {
     int npens;
     void (*get)(void *ctx, int pen, uc_u32 *rgb);
     void (*set)(void *ctx, int pen, uc_u32 rgb);
-    uc_u32 saved[DK_ROLES];
+    uc_u32 saved[DK_PENS];
     int have;
 } desk_pv;
 int desk_preview(desk_pv *p, const gtheme *t);
@@ -401,6 +401,11 @@ int desk_start_icontrol(unsigned mask, const gtheme *th, const unsigned char *cu
 unsigned desk_start_persist_mask(unsigned plan, int flat, int pending);
 /* 1 when two wbpattern.prefs show the same pens (the editor stores an all-pen-0 chunk with depth 1) */
 int desk_wbpattern_same(const unsigned char *a, long alen, const unsigned char *b, long blen);
+/* FOLD-LIME-BACKDROP (owner 2026-12-03, "it has a lime backdrop"): 1 when the wbpattern.prefs IPrefs has loaded (ENV:) fills ROOT with a
+ * solid tile on another pen than the backdrop pen of the mode in force (an older build's pen 7 after the dark backdrop moved to pen 4).
+ * The palette goes live at the start, so that tile shows the old pen's new role colour (pen 7 = green) until the tile is live too: the
+ * start then writes ENV: as well as ENVARC:. 0 for no file, a picture or the editor's "none" chunk (a fresh install stays ENVARC:-only). */
+int desk_wbpattern_backdrop_moved(const unsigned char *cur, long curlen, int depth);
 /* S32-START-LOOK: Patina starts from S:User-Startup, before LoadWB opens the Workbench screen, and every start step
  * (flat pens refresh, marker recover, start apply) needs that screen: without it they wrote nothing, once, for ever.
  * 1: run the start steps now (not done yet, and the screen is up, or no 1 s tick exists to wait on); 0: wait or done.
