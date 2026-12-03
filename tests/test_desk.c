@@ -71,12 +71,18 @@ static void probe_theme(gtheme *t)
 
 #define PAL_BODY 34
 #define PAL_ENTRY(i) (PAL_BODY + 144 + 8 * (i))
+#define RPEN(r) desk_role_pen(desk_pen_light(), (r))   /* the pen of a role: never the DK_* value (THEME-PENS-PATINA) */
 
-/* byte-equal to a golden except the selection colour, which gt_selection() lifts for contrast against the probe's background */
+/* byte-equal to a golden except the selection colour, which gt_selection() lifts for contrast against the probe's background.
+ * The goldens hold the v1.1.1 dark layout (pen == role); THEME-PENS-PATINA moved dark roles 4-7, so entry p of out is compared
+ * with the golden entry of its role. */
 static int golden_same(const unsigned char *out, const unsigned char *gold)
 {
     unsigned char a[DK_PALETTE_SIZE];
+    int p;
     memcpy(a, out, DK_PALETTE_SIZE);
+    for (p = 4; p < 8 && !desk_pen_light(); p++)
+        memcpy(a + PAL_ENTRY(desk_pen_role(0, p)) + 2, out + PAL_ENTRY(p) + 2, 6);
     memcpy(a + PAL_ENTRY(DK_SELECTION) + 2, gold + PAL_ENTRY(DK_SELECTION) + 2, 6);
     return !memcmp(a, gold, DK_PALETTE_SIZE);
 }
@@ -160,7 +166,8 @@ static void test_desk_palette(void)
     unsigned char pens[DK_SLOTS];
     gtheme t, k;
     long gn = slurp(DESK_DATA "palette-gui-save.prefs", gold, sizeof gold), n, i;
-    int s, r, diff;
+    int s, r, diff, p;
+    static const int cap[DK_ROLES] = { 0, 5, 2, 3, 4, 1, 6, 7 };   /* the golden entry of each role: the GUI capture is v1.1 (entries 1 and 5 swapped) */
     probe_theme(&t);
     desk_pens(pens);
     CHECK_INT(gn, DK_PALETTE_SIZE);
@@ -173,14 +180,10 @@ static void test_desk_palette(void)
             continue;
         if (i >= PAL_ENTRY(0) + 2 && i < PAL_ENTRY(0) + 8)
             continue;
-        if (i >= PAL_ENTRY(DK_SELECTION) + 2 && i < PAL_ENTRY(DK_SELECTION) + 8)
-            continue; /* the selection entry is guarded for contrast, checked below */
-        if (i >= PAL_ENTRY(1) + 2 && i < PAL_ENTRY(1) + 8) {   /* MODE-PEN-LAYOUT: the GUI capture is v1.1, entries 1 and 5 swapped */
-            diff += out[i] != gold[i + PAL_ENTRY(5) - PAL_ENTRY(1)];
-            continue;
-        }
-        if (i >= PAL_ENTRY(5) + 2 && i < PAL_ENTRY(5) + 8) {
-            diff += out[i] != gold[i - PAL_ENTRY(5) + PAL_ENTRY(1)];
+        p = i >= PAL_ENTRY(1) && i < PAL_ENTRY(8) ? (int)((i - PAL_ENTRY(0)) / 8) : 0;
+        if (p && i >= PAL_ENTRY(p) + 2) {   /* the colour of pen p: the golden entry of its role (MODE-PEN-LAYOUT, THEME-PENS-PATINA) */
+            if (desk_pen_role(0, p) != DK_SELECTION)   /* the selection entry is guarded for contrast, checked below */
+                diff += out[i] != gold[i - PAL_ENTRY(p) + PAL_ENTRY(cap[desk_pen_role(0, p)])];
             continue;
         }
         if (out[i] != gold[i])
@@ -869,9 +872,9 @@ static void test_flat_colour_pens(void)
     int n = load_all(all, SHIPPED_MAX), i, depth;
     CHECK_INT(n, 23);
     for (depth = 3; depth <= 8; depth++) {
-        CHECK(desk_backdrop_pen_at(depth) != DK_MUTED);
+        CHECK(desk_backdrop_pen_at(depth) != desk_role_pen(0, DK_MUTED));
         CHECK(desk_backdrop_pen_at(depth) != DK_DARKER);
-        CHECK(desk_backdrop_pen_at(depth) != DK_SELECTION);
+        CHECK(desk_backdrop_pen_at(depth) != desk_role_pen(0, DK_SELECTION));
         CHECK(desk_backdrop_pen_at(depth) < 8);
     }
     CHECK_INT(desk_backdrop_pen_at(2), DK_BG); /* below 3 planes pen 5 is off the screen: it folds to DK_BG like the 4-colour pen map */
@@ -880,7 +883,7 @@ static void test_flat_colour_pens(void)
         if (gt_contrast(all[i].selection, all[i].bg) >= 150)
             CHECK_INT(sel, all[i].selection); /* a good selection is left alone */
         CHECK(gt_contrast(sel, all[i].bg) >= 150);
-        CHECK_INT(desk_pen_colour(&all[i], DK_MUTED, 1), (long)all[i].muted);
+        CHECK_INT(desk_pen_colour(&all[i], desk_role_pen(all[i].light, DK_MUTED), 1), (long)all[i].muted);
         CHECK(desk_pen_colour(&all[i], desk_backdrop_pen(), 1) == gt_darker(&all[i]));
     }
 }
@@ -959,8 +962,8 @@ static void test_desk_wbpattern(void)
     }
     CHECK_INT(ptrn(out, 0)[8 + 21], 3);
     /* ROOT solid: pen 1 = plane 0 all set; DRAWER: pen 0 = all clear, so it differs from the root (OD7) */
-    CHECK_INT(ptrn(out, 0)[8 + 24], 0xff);          /* the backdrop pen (7 at 3 planes): every plane set */
-    CHECK_INT(ptrn(out, 0)[8 + 24 + 32], 0xff);
+    for (w = 0; w < 3; w++)                         /* the backdrop pen (desk_backdrop_pen, 3 planes): its bit set in each plane */
+        CHECK_INT(ptrn(out, 0)[8 + 24 + 32 * w], desk_backdrop_pen() >> w & 1 ? 0xff : 0);
     CHECK_INT(ptrn(out, 1)[8 + 24], 0);
     CHECK(memcmp(ptrn(out, 0) + 8 + 24, ptrn(out, 1) + 8 + 24, 96));
     /* SCREEN: the empty chunk Wbpattern writes for none */
@@ -1161,7 +1164,7 @@ static void test_flat_on_keeps_backdrop_pen_distinct_from_window_background(void
     CHECK(desk_backdrop_pen() != pens[DK_BACKGROUND]);
     /* the backdrop pen is its own: not a stock icon pen (0-3), not in the DrawInfo array flat writes, inside the 3-plane tile range */
     CHECK(desk_backdrop_pen() > 3 && desk_backdrop_pen() < (1 << depth));
-    CHECK(desk_backdrop_pen() != DK_MUTED); /* FLAT-COLOUR-OVERHAUL */
+    CHECK(desk_backdrop_pen() != desk_role_pen(desk_pen_light(), DK_MUTED)); /* FLAT-COLOUR-OVERHAUL */
     for (p = 0; p < DK_SLOTS; p++)
         CHECK(pens[p] != desk_backdrop_pen());
     n = desk_palette(&a, 8, pens, pal, sizeof pal);
@@ -1194,7 +1197,7 @@ static void test_flat_on_keeps_backdrop_pen_distinct_from_window_background(void
 static void test_flat_reopen_keeps_theme_on_pens47(void)
 {
     gtheme t;
-    int lp[4], i;
+    int lp[4], i, bk, mu;
     uc_u32 c[4];
     probe_theme(&t);
     t.darker_bg = 0x222222UL;
@@ -1204,19 +1207,21 @@ static void test_flat_reopen_keeps_theme_on_pens47(void)
         CHECK_INT(lp[i], 4 + i);
         CHECK_INT((long)c[i], (long)desk_pen_colour(&t, 4 + i, 1));
     }
-    CHECK_INT((long)c[3], 0x222222L);            /* pen 7: the backdrop's own pen */
-    CHECK_INT((long)c[1], (long)t.muted);        /* MODE-PEN-LAYOUT: pen 5 is muted, the dark tone moved to pen 1 */
-    CHECK((long)c[1] != 0xff00ffL);
-    /* the wallpaper is the desktop theme's: pen 5 keeps its role colour */
+    bk = desk_backdrop_pen() - 4;
+    mu = desk_role_pen(desk_pen_light(), DK_MUTED) - 4;
+    CHECK_INT((long)c[bk], 0x222222L);           /* the backdrop's own pen */
+    CHECK_INT((long)c[mu], (long)t.muted);       /* MODE-PEN-LAYOUT: muted has its own pen, the dark tone moved to pen 1 */
+    CHECK((long)c[mu] != 0xff00ffL);
+    /* the wallpaper is the desktop theme's: the muted pen keeps its role colour */
     CHECK_INT(desk_live_follow(&t, 1, 1u << DT_WBPATTERN, 8, lp, c), 4);
-    CHECK_INT((long)c[1], (long)t.muted);
+    CHECK_INT((long)c[mu], (long)t.muted);
     /* PEN255: flat on with the desktop-theme WBPattern part (and palette part) also on: the backdrop pen is still the dark tone */
     CHECK_INT(desk_live_follow(&t, 1, 1u << DT_WBPATTERN, 8, lp, c), 4);
-    CHECK_INT((long)c[3], 0x222222L);
-    CHECK_INT((long)c[1], (long)t.muted);
+    CHECK_INT((long)c[bk], 0x222222L);
+    CHECK_INT((long)c[mu], (long)t.muted);
     CHECK_INT(desk_live_follow(&t, 1, (1u << DT_WBPATTERN) | (1u << DT_PALETTE), 8, lp, c), 4);
-    CHECK_INT((long)c[3], 0x222222L);
-    CHECK_INT((long)c[1], (long)t.muted);
+    CHECK_INT((long)c[bk], 0x222222L);
+    CHECK_INT((long)c[mu], (long)t.muted);
     /* the desktop-theme palette alone also puts the theme on the live pens */
     CHECK_INT(desk_live_follow(&t, 0, 1u << DT_PALETTE, 8, lp, c), 4);
     /* flat off and no theme palette: the new screen keeps the user's colours; depth 3 has no live pens; no theme, nothing */
@@ -1270,20 +1275,20 @@ static void test_flat_pick_leaves_pen5_magenta_on_deep_workbench(void)
     /* WB-TITLE-GREEN: pens 252-254 are the screen pens the role pens 4-6 resolve to (IPrefs): pen 253 (muted) drew the stock green under the title bar */
     for (p = 4; p < 7; p++)
         CHECK_INT(desk_palette_rgb(out, m, desk_palette_pen(p, 8), 8), (long)desk_pen_colour(&t, p, 1));
-    CHECK_INT(desk_palette_rgb(out, m, 253, 8), (long)t.muted);
-    CHECK(desk_palette_rgb(out, m, 253, 8) != desk_palette_rgb(cur, n, 253, 8));
-    CHECK_INT(desk_palette_rgb(out, m, 255, 8), 0x222222L); /* FLAT-VIS-1: the backdrop screen pen takes the theme dark */
+    CHECK_INT(desk_palette_rgb(out, m, desk_palette_pen(RPEN(DK_MUTED), 8), 8), (long)t.muted);
+    CHECK(desk_palette_rgb(out, m, desk_palette_pen(RPEN(DK_MUTED), 8), 8) != desk_palette_rgb(cur, n, desk_palette_pen(RPEN(DK_MUTED), 8), 8));
+    CHECK_INT(desk_palette_rgb(out, m, desk_backdrop_screen_pen(8), 8), 0x222222L); /* FLAT-VIS-1: the backdrop screen pen takes the theme dark */
     CHECK_INT(desk_pen_colour(&t, desk_backdrop_pen(), 1), 0x222222L);
-    CHECK_INT(desk_pen_colour(&t, 4, 1), (long)gt_selection(&t));
-    CHECK_INT(desk_pen_colour(&t, 5, 1), (long)t.muted); /* MODE-PEN-LAYOUT: pen 5 is muted, the dark tone is pen 1 */
-    CHECK(desk_backdrop_pen() != 5);
+    CHECK_INT(desk_pen_colour(&t, RPEN(DK_SELECTION), 1), (long)gt_selection(&t));
+    CHECK_INT(desk_pen_colour(&t, RPEN(DK_MUTED), 1), (long)t.muted); /* MODE-PEN-LAYOUT: muted has its own pen, the dark tone is pen 1 */
+    CHECK(desk_backdrop_pen() != RPEN(DK_MUTED));
     CHECK_INT(desk_pen_colour(&t, desk_backdrop_pen(), 0), (long)t.muted);
     /* depth 3: the same pick reaches pens 4-7 through the file, the backdrop pen gets the theme dark */
     n = desk_palette_live(rgb4, 8, 3, flat, cur, sizeof cur);
     m = desk_palette_theme(cur, n, &t, 3, 1, out, sizeof out);
     CHECK_INT(desk_palette_rgb(out, m, desk_backdrop_pen(), 3), 0x222222L);
-    CHECK_INT(desk_palette_rgb(out, m, 4, 3), (long)gt_selection(&t));
-    CHECK_INT(desk_palette_rgb(out, m, 5, 3), (long)t.muted);
+    CHECK_INT(desk_palette_rgb(out, m, RPEN(DK_SELECTION), 3), (long)gt_selection(&t));
+    CHECK_INT(desk_palette_rgb(out, m, RPEN(DK_MUTED), 3), (long)t.muted);
     CHECK_INT(desk_palette_theme(cur, 10, &t, 3, 1, out, sizeof out), 0);
 }
 
@@ -1296,31 +1301,32 @@ static void test_flat_backdrop_screen_pen_deep(void)
     unsigned char flat[DK_SLOTS];
     gtheme t;
     long n, m;
-    int p;
+    int p, bs;
     probe_theme(&t);
     t.darker_bg = 0x222222UL;
     desk_pens_flat(flat);
-    CHECK_INT(desk_backdrop_screen_pen(8), 255);
-    CHECK_INT(desk_backdrop_screen_pen(6), 63);
-    CHECK_INT(desk_backdrop_screen_pen(4), 15);
+    CHECK_INT(desk_backdrop_screen_pen(8), 248 + desk_backdrop_pen());   /* 2^depth - 8 + tile pen */
+    CHECK_INT(desk_backdrop_screen_pen(6), 56 + desk_backdrop_pen());
+    CHECK_INT(desk_backdrop_screen_pen(4), 8 + desk_backdrop_pen());
     CHECK_INT(desk_backdrop_screen_pen(3), desk_backdrop_pen()); /* tile pen == screen pen only at depth <= 3 */
     CHECK_INT(desk_backdrop_screen_pen(2), desk_backdrop_pen_at(2));
     for (p = 0; p < 256; p++)
         rgb4[p] = 0x0f0f;
-    rgb4[255] = 0xe90;
+    bs = desk_backdrop_screen_pen(8);
+    rgb4[bs] = 0xe90;
     n = desk_palette_live(rgb4, 256, 8, flat, cur, sizeof cur);
-    CHECK_INT(desk_palette_rgb(cur, n, 255, 8), 0xEE9900L);
-    /* own backdrop (flat only): the single-pen write reaches pen 255 */
-    m = desk_palette_set_rgb(cur, n, desk_backdrop_screen_pen(8), 8, gt_darker(&t), out, sizeof out);
+    CHECK_INT(desk_palette_rgb(cur, n, bs, 8), 0xEE9900L);
+    /* own backdrop (flat only): the single-pen write reaches the backdrop screen pen and no other */
+    m = desk_palette_set_rgb(cur, n, bs, 8, gt_darker(&t), out, sizeof out);
     CHECK_INT(m, n);
-    CHECK_INT(desk_palette_rgb(out, m, 255, 8), 0x222222L);
-    CHECK_INT(desk_palette_rgb(out, m, 254, 8), desk_palette_rgb(cur, n, 254, 8));
+    CHECK_INT(desk_palette_rgb(out, m, bs, 8), 0x222222L);
+    CHECK_INT(desk_palette_rgb(out, m, bs == 255 ? 254 : bs + 1, 8), desk_palette_rgb(cur, n, bs == 255 ? 254 : bs + 1, 8));
     /* desktop theme on (muted tone) */
     m = desk_palette_theme(cur, n, &t, 8, 0, out, sizeof out);
-    CHECK_INT(desk_palette_rgb(out, m, 255, 8), (long)t.muted);
-    CHECK(desk_palette_rgb(out, m, 255, 8) != 0xEE9900L);
-    /* flat off: the kept original palette, written back whole, still has entry 7 */
-    CHECK_INT(desk_palette_rgb(cur, n, 255, 8), 0xEE9900L);
+    CHECK_INT(desk_palette_rgb(out, m, bs, 8), (long)t.muted);
+    CHECK(desk_palette_rgb(out, m, bs, 8) != 0xEE9900L);
+    /* flat off: the kept original palette, written back whole, still has the backdrop entry */
+    CHECK_INT(desk_palette_rgb(cur, n, bs, 8), 0xEE9900L);
 }
 
 /* flat OFF restores the saved palette even when the menu held pens 4-7: the baseline of a live role pen comes from the saved
@@ -2037,7 +2043,7 @@ static void test_revert_puts_previous_theme_line_and_pens47_back(void)
     int n = load_all(all, SHIPPED_MAX), i, lp[4];
     uc_u32 c[4];
     char text[96], name[GT_NAME];
-    static const long want[4] = { 0x3e4254L, 0x414868L, 0x9ece6aL, 0x0e0e14L };   /* MODE-PEN-LAYOUT: pen 5 is muted */
+    static const long want[4] = { 0x3e4254L, 0x414868L, 0x9ece6aL, 0x0e0e14L };   /* by role: selection, muted, green, backdrop */
     for (i = 0; i < n; i++)
         if (!strcmp(all[i].name, "tokyo-night"))
             tokyo = &all[i];
@@ -2048,7 +2054,7 @@ static void test_revert_puts_previous_theme_line_and_pens47_back(void)
     CHECK_INT(desk_revert_role_pens(tokyo, 1, 0, 8, lp, c), 4);
     for (i = 0; i < 4; i++) {
         CHECK_INT(lp[i], 4 + i);
-        CHECK_INT((long)c[i], want[i]);
+        CHECK_INT((long)c[i], want[desk_pen_role(tokyo->light, 4 + i) - DK_SELECTION]);
     }
     CHECK_INT(desk_revert_role_pens(tokyo, 0, 1, 8, lp, c), 4);   /* the palette part alone is enough */
     /* flat off and palette part off: the stock baseline decides (-1); no previous theme: the same */

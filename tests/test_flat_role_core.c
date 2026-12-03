@@ -82,10 +82,11 @@ static void r3_nearest_gthemes_distance(void)
     CHECK_INT(out.pen[FLAT_ROLE_DIMTEXT], best);
     /* tie keeps the lower pen, as gt_nearest_role_pen */
     cmap[1] = RGB(10, 0, 0);
-    cmap[2] = RGB(0, 10, 0);
+    cmap[2] = RGB(10, 0, 0);
     flat_role_resolve(rgb, 0, 0, 0, cmap, 3, dri, &out);
     CHECK_INT(out.pen[FLAT_ROLE_OUTLINE], 1);
-    CHECK_INT(gt_rgb_dist2(RGB(0, 0, 0), RGB(3, 4, 0)), 25);
+    CHECK_INT(gt_rgb_dist2(RGB(0, 0, 0), RGB(3, 4, 0)), 82);       /* redmean: (513 * 9 >> 8) + 4 * 16, no chroma to lose */
+    CHECK(gt_rgb_dist2(RGB(255, 160, 160), RGB(240, 200, 200)) < gt_rgb_dist2(RGB(255, 160, 160), RGB(200, 200, 200))); /* a pastel keeps its hue over a grey */
 }
 
 /* R4: the three DrawInfo rows take TEXTPEN / SHADOWPEN / BACKGROUNDPEN when nothing matches exactly; the nearest rows never do */
@@ -140,7 +141,7 @@ static void r5_apply(void)
 }
 
 /* R6: Workbench parity. A theme without a model gives rgb[] equal to the role colours; on a ColorMap that is the Workbench
- * palette (pen i = desk_role i) the resolved pens are exactly what desk_flat_state writes. */
+ * palette (pen i = the colour of desk_pen_role i) the resolved pens are exactly what desk_flat_state writes. */
 static void r6_workbench_parity(void)
 {
     gtheme t;
@@ -150,12 +151,12 @@ static void r6_workbench_parity(void)
     flat_state want, got;
     int i, distinct = 1, j;
     gt_builtin(&t);
-    for (i = 0; i < DK_ROLES; i++)
-        cmap[i] = desk_role(&t, i) & 0xFFFFFFUL;
     for (i = 0; i < 6; i++)                       /* DK_BG..DK_DARKER are the roles the table reads */
         for (j = 0; j < i; j++)
-            if (cmap[i] == cmap[j])
+            if ((desk_role(&t, i) & 0xFFFFFFUL) == (desk_role(&t, j) & 0xFFFFFFUL))
                 distinct = 0;
+    for (i = 0; i < DK_ROLES; i++)                /* pen i holds the colour of its role (desk_pen_role), not role i */
+        cmap[i] = (desk_pen_role(t.light, i) >= 0 ? desk_role(&t, desk_pen_role(t.light, i)) : desk_pen_rgb(&t, i)) & 0xFFFFFFUL;
     CHECK(distinct);
     dri_fill(dri);
     flat_role_rgb_of(&t, rgb);

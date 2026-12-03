@@ -149,7 +149,7 @@ void gt_roles_of(const gtheme *t, gt_roles *r)
     }
 }
 
-/* RL8: the desktop pens are a view of the role table (gt_roles_of); pen index == DK_* enum, 0..7. DK_BACKDROP's palette.prefs colour
+/* RL8: the desktop pens are a view of the role table (gt_roles_of); the pen of a role is desk_role_pen, never the DK_* value. DK_BACKDROP's palette.prefs colour
  * stays the fail tone so the written file is byte-identical to before; live, desk_pen_colour gives the backdrop its own colour. */
 uc_u32 desk_role(const gtheme *t, int role)
 {
@@ -168,7 +168,7 @@ uc_u32 desk_role(const gtheme *t, int role)
 }
 
 static const signed char pen_role_tab[2][8] = {
-    { DK_BG, DK_DARKER, DK_FG, DK_ACCENT, DK_SELECTION, DK_MUTED, DK_GREEN, DK_BACKDROP },
+    { DK_BG, DK_DARKER, DK_FG, DK_ACCENT, DK_BACKDROP, DK_SELECTION, DK_MUTED, DK_GREEN }, /* THEME-PENS-PATINA: 4-7 dark to light as MagicWB */
     { DK_BG, DK_FG, DK_SHINE_ROLE, DK_ACCENT, DK_SELECTION, DK_MUTED, DK_DARKER, DK_BACKDROP }
 };
 
@@ -210,20 +210,52 @@ int desk_pen_light(void)
     return desk_light_mode;
 }
 
-/* the one colour distance of every "nearest pen" choice (gt_nearest_role_pen, the flat role pens): squared RGB over 0xRRGGBB */
-unsigned long gt_rgb_dist2(uc_u32 a, uc_u32 b)
+/* the integer square root of n (0..2^22) */
+static long gt_isqrt(long n)
 {
-    long dr = (long)((a >> 16) & 255) - (long)((b >> 16) & 255), dg = (long)((a >> 8) & 255) - (long)((b >> 8) & 255),
-         db = (long)(a & 255) - (long)(b & 255);
-    return (unsigned long)(dr * dr + dg * dg + db * db);
+    long x = 0, bit = 1L << 20;
+    while (bit > n)
+        bit >>= 2;
+    while (bit) {
+        if (n >= x + bit) {
+            n -= x + bit;
+            x = (x >> 1) + bit;
+        } else {
+            x >>= 1;
+        }
+        bit >>= 2;
+    }
+    return x;
 }
 
-/* the nearest role pen: gt_rgb_dist2 over the pens DK_BG..last, strict < so a tie keeps the lower pen */
+/* the one colour distance of every "nearest pen" choice (gt_nearest_role_pen, the flat role pens): how far candidate b looks from
+ * the wanted colour a. upcore render/pen_match.h pm_dist, ported (that header carries ~4.6 KB of dither tables this file does not
+ * need): redmean, plus the chroma of a that b lacks in a's own hue, so a pastel does not land on a grey. Integer only, no FPU. */
+unsigned long gt_rgb_dist2(uc_u32 a, uc_u32 b)
+{
+    long ar = (long)((a >> 16) & 255), ag = (long)((a >> 8) & 255), ab = (long)(a & 255);
+    long br = (long)((b >> 16) & 255), bg = (long)((b >> 8) & 255), bb = (long)(b & 255);
+    long dr = ar - br, dg = ag - bg, db = ab - bb, rm = (ar + br) / 2;
+    long d = (((512 + rm) * dr * dr) >> 8) + 4 * dg * dg + (((767 - rm) * db * db) >> 8);
+    long u = ar - ag, v = (ar + ag) / 2 - ab, n = gt_isqrt(u * u + v * v), lost;
+    if (n) {
+        lost = n - (u * (br - bg) + v * ((br + bg) / 2 - bb)) / n;
+        if (lost > 0)
+            d += 4 * lost * lost; /* PM_CHROMA_K */
+    }
+    return (unsigned long)d;
+}
+
+/* the nearest role pen: gt_rgb_dist2 over pens 0..3 at depth 2, from depth 3 over pens 0..7 less GREEN, BACKDROP and (light) DARKER,
+ * which leaves pens 0..5 in light mode and 0-3, 5, 6 in dark mode; strict < so a tie keeps the lower pen */
 int gt_nearest_role_pen(const gtheme *t, uc_u32 c, int depth)
 {
-    int pen, best = 0, last = depth <= 2 ? 3 : 5; /* pens 0..3 at depth 2, 0..5 from depth 3 */
+    int pen, role, best = 0, last = depth <= 2 ? 3 : 7;
     unsigned long bd = 0, d;
     for (pen = 0; pen <= last; pen++) {
+        role = desk_pen_role(t->light, pen);
+        if (role == DK_GREEN || role == DK_BACKDROP || (t->light && role == DK_DARKER))
+            continue;
         d = gt_rgb_dist2(c, desk_pen_rgb(t, pen));
         if (pen == 0 || d < bd) {
             bd = d;

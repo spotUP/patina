@@ -1671,7 +1671,7 @@ static void test_scroller(void)
     kn = flat_knob_state_pen(&s, 3, 1);                                  /* S86-ACTIVE-SCROLL-GREY: the active knob shares the inactive grey (was the accent pen_outline) */
     tr = s.pen_back;
     CHECK(kn != tr);
-    CHECK(kn != DK_SELECTION);
+    CHECK(kn != desk_role_pen(desk_pen_light(), DK_SELECTION));
     CHECK(kn != 0);
     CHECK(kn < 8);
     /* vertical 16 x 100 container at (10,20), body half: knob height 50 */

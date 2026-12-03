@@ -781,7 +781,7 @@ static void test_desk_flat_state(void)
             CHECK_INT(s.pen_text, t);
             CHECK_INT(s.pen_line, l);
             CHECK_INT(s.pen_back, b);
-            CHECK_INT(s.pen_button, DK_SELECTION);                            /* FLAT-BUTTON-FILL */
+            CHECK_INT(s.pen_button, desk_role_pen(desk_pen_light(), DK_SELECTION));                            /* FLAT-BUTTON-FILL */
             CHECK_INT(s.pen_ptext, DK_BG);
             CHECK_INT(s.pen_outline, DK_ACCENT);                              /* the theme accent pen, never 0 */
             CHECK_INT(s.aa, 1);                                               /* ui-antialias on */
@@ -843,12 +843,12 @@ static void test_knob_pen(void)
     CHECK_INT(flat_scroller_pen(&s, 4, 1, 10, 20, 16, 100, 0, 1, 0, 0, 0, 0x8000, 10, 20, 25, 69), 9);   /* reachable through the scroller entry */
     CHECK_INT(flat_scroller_pen(&s, 8, 1, 10, 20, 16, 100, 0, 1, 0, 0, 0, 0x8000, 10, 20, 25, 69), 9);
       s.pen_dimtext = dt; }
-    CHECK_INT(flat_scroller_pen(&s, 3, 1, 10, 20, 16, 100, 0, 1, 0, 0, 0, 0x8000, 10, 20, 25, 69), DK_MUTED);   /* 3 planes: no free pen */
-    CHECK_INT(flat_knob_pen(&s, 3), DK_MUTED);
+    CHECK_INT(flat_scroller_pen(&s, 3, 1, 10, 20, 16, 100, 0, 1, 0, 0, 0, 0x8000, 10, 20, 25, 69), desk_role_pen(desk_pen_light(), DK_MUTED));   /* 3 planes: no free pen */
+    CHECK_INT(flat_knob_pen(&s, 3), desk_role_pen(desk_pen_light(), DK_MUTED));
     s.pen_knob = 0;
-    CHECK_INT(flat_knob_pen(&s, 5), DK_MUTED);
+    CHECK_INT(flat_knob_pen(&s, 5), desk_role_pen(desk_pen_light(), DK_MUTED));
     s.pen_knob = 20;                                                     /* not a pen of 4 planes */
-    CHECK_INT(flat_knob_pen(&s, 4), DK_MUTED);
+    CHECK_INT(flat_knob_pen(&s, 4), desk_role_pen(desk_pen_light(), DK_MUTED));
     CHECK_INT(flat_knob_colour(0x000000UL, 0x7A7A7AUL), 0x494949UL);      /* vantablack */
     /* a light theme: white surface, 666666 muted text: strictly between both */
     CHECK(flat_knob_colour(0xFFFFFFUL, 0x666666UL) > 0x666666UL && flat_knob_colour(0xFFFFFFUL, 0x666666UL) < 0xFFFFFFUL);
@@ -1127,7 +1127,7 @@ static void test_button_pen_held(void)
     flat_state s;
     int scr, i, n, live[4], d, bp, kp, sel;
     desk_flat_state(1, 1, 1, &s);
-    CHECK_INT(s.pen_button, DK_SELECTION);                          /* the role number Patina writes */
+    CHECK_INT(s.pen_button, desk_role_pen(desk_pen_light(), DK_SELECTION));                          /* the role number Patina writes */
     s.sel_rgb[0] = 0x28; s.sel_rgb[1] = 0x2c; s.sel_rgb[2] = 0x34;
     s.pen_knob = 0; s.pen_dimtext = 0;                              /* the knob falls back to the button pen */
     flat_pens_init(&p);
