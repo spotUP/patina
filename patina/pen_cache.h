@@ -22,6 +22,7 @@ static long pc_of(pen_cache *c, vr_best_fn best, void *u, unsigned long rgb)
 {
     int i;
     long p;
+    (void)vr_reserve_rule; /* pen_rule.h is a verbatim vtcon copy; best() (vr_pen_best) applies the reserve itself */
     for (i = 0; i < c->n; i++)
         if (c->rgb[i] == rgb)
             return c->pen[i];
