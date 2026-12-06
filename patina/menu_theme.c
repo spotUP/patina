@@ -90,6 +90,9 @@ unsigned dopus_theme_commands(const gtheme *th, char *out, unsigned cap, int pal
     static const char *const pens[] = { "icons f b 0 f b 0", "files f b", "dirs a b", "selfiles b a", "seldirs b a",
                                         "devices f b", "assigns f b", "source a b", "dest d b", "gauge a b" };
     static const char phead[] = "dopus set pens ";
+    /* one array for strchr and the index: two "bfda" literals are two objects on the m68k compiler (no string pooling), so
+     * role - "bfda" read pen_of out of bounds and sent junk pens; DOpus kept files 1 0 (DARK-LISTER-TEXT-2, 2026-12-06) */
+    static const char roles[] = "bfda";
     int pen_of[4];   /* b f d a */
     /* `set palette` and `set pens` only write the environment; an own screen loads its palette in display_open, which
      * `refresh all` reruns (dopus5 rexx_dopus.c:948, main_reset.c:40, display.c:267). `refresh lister` only redraws
@@ -155,9 +158,9 @@ unsigned dopus_theme_commands(const gtheme *th, char *out, unsigned cap, int pal
         for (k = 0; phead[k]; k++)
             out[n++] = phead[k];
         for (r = pens[i]; *r; r++) {
-            const char *role = strchr("bfda", *r);
+            const char *role = strchr(roles, *r);
             /* role letters only after the key word ("files", "dirs" hold them too) */
-            out[n++] = role && *r && strchr(pens[i], ' ') < r ? (char)('0' + pen_of[role - "bfda"]) : *r;
+            out[n++] = role && *r && strchr(pens[i], ' ') < r ? (char)('0' + pen_of[role - roles]) : *r;
         }
         out[n++] = '\n';
     }
