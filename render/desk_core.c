@@ -60,16 +60,16 @@ static int is_prefs(const unsigned char *buf, long len)
 
 /* ---- R1.19: pens ---- */
 
-void desk_pens(unsigned char pens[DK_SLOTS])
+void desk_pens(int light, unsigned char pens[DK_SLOTS])
 {
     /* RL8: every slot names the pen of a role of the table */
-    int surface = desk_pen_of_role(GR_SURFACE), text = desk_pen_of_role(GR_TEXT), ground = desk_pen_of_role(GR_BACKGROUND);
+    int surface = desk_pen_of_role(light, GR_SURFACE), text = desk_pen_of_role(light, GR_TEXT), ground = desk_pen_of_role(light, GR_BACKGROUND);
     pens[DK_DETAIL] = (unsigned char)surface;
     pens[DK_BLOCK] = (unsigned char)ground;
     pens[DK_TEXT] = (unsigned char)text;
     pens[DK_SHINE] = 2;     /* MODE-PEN-LAYOUT: the stock order in both modes, pen 2 lighter and pen 1 darker than the face */
     pens[DK_SHADOW] = 1;
-    pens[DK_FILL] = (unsigned char)desk_pen_of_role(GR_ACCENT);
+    pens[DK_FILL] = (unsigned char)desk_pen_of_role(light, GR_ACCENT);
     pens[DK_FILLTEXT] = (unsigned char)surface;
     pens[DK_BACKGROUND] = (unsigned char)surface;
     pens[DK_HIGHLIGHTTEXT] = (unsigned char)text;
@@ -79,10 +79,10 @@ void desk_pens(unsigned char pens[DK_SLOTS])
     pens[DK_EXTRA] = (unsigned char)text;
 }
 
-void desk_pens_flat(unsigned char pens[DK_SLOTS])
+void desk_pens_flat(int light, unsigned char pens[DK_SLOTS])
 {
-    int surface = desk_pen_of_role(GR_SURFACE);
-    desk_pens(pens);
+    int surface = desk_pen_of_role(light, GR_SURFACE);
+    desk_pens(light, pens);
     pens[DK_SHINE] = (unsigned char)surface;    /* FLAT-SOLID-FILL: highlight, shadow and the active frame fill all take the surface pen, */
     pens[DK_SHADOW] = (unsigned char)surface;   /* so every window is one solid rectangle and only title and glyph colour show focus */
     pens[DK_BARTRIM] = pens[DK_BARBLOCK]; /* S84-WB-TITLE-PENS: the 1 px line under the screen bar takes the bar fill, flat like the footer bar (owner) */
@@ -95,17 +95,17 @@ void desk_pens_flat(unsigned char pens[DK_SLOTS])
 /* FLAT-SOLID-FILL: the glyph pens of the flat_state block under the flat map: active glyph bright (foreground), inactive
  * glyph dim (accent, a mid grey: the darker slot is too close to the surface to read), box background = surface pen.
  * None may equal the surface pen the frame now takes (shine == shadow == fill == DK_BG), except back. */
-int desk_pen_of_role(int role)
+int desk_pen_of_role(int light, int role)
 {
     static const unsigned char dk[GR_ROLES] = { DK_DARKER, DK_BG, DK_FG, DK_MUTED, DK_ACCENT, DK_SELECTION, DK_MUTED };
-    return role >= 0 && role < GR_ROLES ? desk_role_pen(desk_pen_light(), dk[role]) : DK_BG;
+    return role >= 0 && role < GR_ROLES ? desk_role_pen(light, dk[role]) : DK_BG;
 }
 
-void desk_flat_glyph_pens(unsigned char *text, unsigned char *line, unsigned char *back)
+void desk_flat_glyph_pens(int light, unsigned char *text, unsigned char *line, unsigned char *back)
 {
-    *text = (unsigned char)desk_pen_of_role(GR_TEXT);
-    *line = (unsigned char)desk_pen_of_role(GR_ACCENT);
-    *back = (unsigned char)desk_pen_of_role(GR_SURFACE);
+    *text = (unsigned char)desk_pen_of_role(light, GR_TEXT);
+    *line = (unsigned char)desk_pen_of_role(light, GR_ACCENT);
+    *back = (unsigned char)desk_pen_of_role(light, GR_SURFACE);
 }
 
 unsigned long desk_flat_state_calls;
@@ -115,20 +115,20 @@ int desk_icons_state(int on, int outline)
     return on ? (outline ? 2 : 1) : 0;
 }
 
-void desk_flat_state(int flat, int gadgets, int aa, flat_state *s)
+void desk_flat_state(int light, int flat, int gadgets, int aa, flat_state *s)
 {
     unsigned char t, l, b;
     desk_flat_state_calls++;
-    desk_flat_glyph_pens(&t, &l, &b);
+    desk_flat_glyph_pens(light, &t, &l, &b);
     s->enabled = (flat || gadgets) ? 1 : 0;
     s->aa = aa ? 1 : 0;
     s->pen_text = t;
     s->pen_line = l;
     s->pen_back = b;
-    s->pen_outline = (unsigned char)desk_pen_of_role(GR_ACCENT);
-    s->pen_button = (unsigned char)desk_pen_of_role(GR_SELECTION);       /* FLAT-BUTTON-FILL: the theme lighter_background; flat.c falls back to pen_back on a screen without pen 4 */
-    s->pen_ptext = (unsigned char)desk_pen_of_role(GR_SURFACE);               /* dark label on the accent fill of a pressed button */
-    s->pen_dimtext = (unsigned char)desk_pen_of_role(GR_MUTED);          /* FLAT-BUTTON-DISABLED-DIM: dim label; pen_dim is patina-flat's own (it obtains it) and is left alone */
+    s->pen_outline = (unsigned char)desk_pen_of_role(light, GR_ACCENT);
+    s->pen_button = (unsigned char)desk_pen_of_role(light, GR_SELECTION);       /* FLAT-BUTTON-FILL: the theme lighter_background; flat.c falls back to pen_back on a screen without pen 4 */
+    s->pen_ptext = (unsigned char)desk_pen_of_role(light, GR_SURFACE);               /* dark label on the accent fill of a pressed button */
+    s->pen_dimtext = (unsigned char)desk_pen_of_role(light, GR_MUTED);          /* FLAT-BUTTON-DISABLED-DIM: dim label; pen_dim is patina-flat's own (it obtains it) and is left alone */
 }
 
 void desk_flat_inbar(const gtheme *t, flat_state *s)
@@ -168,7 +168,7 @@ void desk_flat_look(const gtheme *t, flat_state *s)
 void desk_flat_full(int flat, int gadgets, int aa, const gtheme *t, flat_state *s)
 {
     desk_pen_set_light(t->light);           /* MODE-PEN-LAYOUT: patina-flat's own start loads no current theme */
-    desk_flat_state(flat, gadgets, aa, s);
+    desk_flat_state(t->light, flat, gadgets, aa, s);
     desk_flat_inbar(t, s);                  /* S32-INACTIVE-BAR: the theme `inactive` colour, and sel_rgb */
     desk_flat_look(t, s);                   /* TE-6.1: the version-5 look fields and knob colour */
 }
@@ -188,23 +188,23 @@ uc_u32 desk_knob_rgb(const gtheme *t)
     return gt_elem_rgb(t, GTE_SCROLL_KNOB, desk_role(t, DK_MUTED));
 }
 
-void desk_pens_for(int flat, unsigned char pens[DK_SLOTS])
+void desk_pens_for(int light, int flat, unsigned char pens[DK_SLOTS])
 {
     if (flat)
-        desk_pens_flat(pens);
+        desk_pens_flat(light, pens);
     else
-        desk_pens(pens);
+        desk_pens(light, pens);
 }
 
-void desk_start_file_pens(int flat, int palette_ok, unsigned char pens[DK_SLOTS])
+void desk_start_file_pens(int light, int flat, int palette_ok, unsigned char pens[DK_SLOTS])
 {
-    desk_pens_for(flat && palette_ok, pens);
+    desk_pens_for(light, flat && palette_ok, pens);
 }
 
-void desk_pen_plan_for(int depth, desk_pen_plan *p)
+void desk_pen_plan_for(int light, int depth, desk_pen_plan *p)
 {
-    p->button = DK_SELECTION;
-    p->backdrop = depth >= PT_DEPTH_MAX ? DK_BACKDROP : DK_BG; /* FLAT-COLOUR-OVERHAUL: pen 7 is its own backdrop pen; FILENAME-PEN: below 3 planes the shared darker pen (5) is off the screen and folds to DK_BG, the same rule as the 4-colour pen map */
+    p->button = desk_role_pen(light, DK_SELECTION);
+    p->backdrop = depth >= PT_DEPTH_MAX ? desk_role_pen(light, DK_BACKDROP) : DK_BG; /* FLAT-COLOUR-OVERHAUL: the backdrop role has its own pen; FILENAME-PEN: below 3 planes the shared darker pen (5) is off the screen and folds to DK_BG, the same rule as the 4-colour pen map */
     if (depth >= 6) {
         p->icon_first = 32; p->icon_count = 16; p->icon_slot = 0;
     } else if (depth == 4) {
@@ -216,13 +216,13 @@ void desk_pen_plan_for(int depth, desk_pen_plan *p)
     }
 }
 
-int desk_pens_reset(const unsigned short *cur, int ncur, int flat, int depth)
+int desk_pens_reset(int light, const unsigned short *cur, int ncur, int flat, int depth)
 {
     unsigned char want[DK_SLOTS];
     int i, ncolors = depth > 0 ? 1 << depth : 256; /* depth <= 0: unknown, no folding */
     if (!cur || ncur <= 0)
         return 1;
-    desk_pens_for(flat, want);
+    desk_pens_for(light, flat, want);
     for (i = 0; i < DK_SLOTS && i < ncur; i++) {
         int pen = desk_pen_fold(want[i], ncolors); /* FILENAME-PEN: the live pens of a 4-colour screen are the folded map */
         /* BLOCKPEN-IGNORED: OS 3.2 keeps BLOCKPEN at 1 whatever palette.prefs holds (rig 8, depth 8: 5, 0, 1, 253 all read back 1), so
@@ -241,20 +241,20 @@ int desk_pens_reset(const unsigned short *cur, int ncur, int flat, int depth)
     return 0;
 }
 
-int desk_defer_map(const unsigned short *live, int nlive, int flat, int depth, int foreign)
+int desk_defer_map(int light, const unsigned short *live, int nlive, int flat, int depth, int foreign)
 {
-    if (foreign <= 0 || !desk_pens_reset(live, nlive, flat, depth))
+    if (foreign <= 0 || !desk_pens_reset(light, live, nlive, flat, depth))
         return DESK_DEFER_NONE;
-    if (!desk_pens_reset(live, nlive, 0, depth))
+    if (!desk_pens_reset(light, live, nlive, 0, depth))
         return 0;
-    return desk_pens_reset(live, nlive, 1, depth) ? DESK_DEFER_SKIP : 1;
+    return desk_pens_reset(light, live, nlive, 1, depth) ? DESK_DEFER_SKIP : 1;
 }
 
-int desk_reset_done(const void *before, const void *now, const unsigned short *live, int nlive, int flat, int depth)
+int desk_reset_done(int light, const void *before, const void *now, const unsigned short *live, int nlive, int flat, int depth)
 {
     if (!now || nlive <= 0) /* the screen is closed for about 200 ms in the middle of the reset (rig 7, 3.2): not done, not "a new screen" */
         return 0;
-    return now != before || !desk_pens_reset(live, nlive, flat, depth);
+    return now != before || !desk_pens_reset(light, live, nlive, flat, depth);
 }
 
 int desk_editor_waits_iprefs(const char *editor)
@@ -330,14 +330,14 @@ static long palette_fill(int ncolors, const unsigned char pens[DK_SLOTS], const 
     return DK_PALETTE_SIZE;
 }
 
-long desk_palette(const gtheme *t, int ncolors, const unsigned char pens[DK_SLOTS], unsigned char *out, long cap)
+long desk_palette(const gtheme *t, int flat_backdrop, int ncolors, const unsigned char pens[DK_SLOTS], unsigned char *out, long cap)
 {
     unsigned short rgb16[8][3];
     int i;
     if (ncolors != 4 && ncolors != 8)
         return 0;
     for (i = 0; i < ncolors; i++) {
-        uc_u32 c = desk_pen_rgb(t, i);
+        uc_u32 c = desk_pen_colour(t, i, flat_backdrop);   /* as desk_palette_theme and the live pens: the backdrop pen gets the backdrop colour, never the fail tone */
         rgb16[i][0] = (unsigned short)wide(c, 16);
         rgb16[i][1] = (unsigned short)wide(c, 8);
         rgb16[i][2] = (unsigned short)wide(c, 0);
@@ -371,7 +371,7 @@ int desk_palette_entry_of(int pen, int depth)
 int desk_live_role_pens(int depth, int out[4])
 {
     int p, n = 0, have = 1 << (depth > 8 ? 8 : depth < 1 ? 1 : depth);
-    for (p = 0; p < DK_ROLES && p < have; p++)
+    for (p = 0; p < DK_PENS && p < have; p++)
         if (desk_palette_entry_of(p, depth) < 0 && n < 4)
             out[n++] = p;
     return n;
@@ -393,11 +393,13 @@ uc_u32 desk_live_baseline(const unsigned char *saved, long savedlen, int pen, in
 uc_u32 desk_pen_colour(const gtheme *t, int pen, int flat_backdrop)
 {
     /* TE-2.2: Desktop Backdrop, Requester Background and Button Face override their pen when the model gives them a ref */
-    if (pen == desk_backdrop_pen())
+    /* FOLD-LIME-NEXT: t->tile_pen is the pen the tile IPrefs holds is drawn in when that is another pen (the ENV: tile predates a pen
+     * reorder and stays until the next boot under Directory Opus): it shows the backdrop, so it gets the backdrop colour too */
+    if (pen == desk_role_pen(t->light, DK_BACKDROP) || (t->tile_pen && pen == t->tile_pen))   /* FOLD-LIME-BACKDROP: the theme's own mode, as the selection branch; the shared flag can lag a theme being built */
         return gt_elem_rgb(t, GTE_DESKTOP_BACKDROP, flat_backdrop ? gt_darker(t) : t->muted); /* flat: the dark tone, whether flat or the desktop-theme part writes the tile */
     if (pen == DK_BG)
         return gt_elem_rgb(t, GTE_REQUESTER_BACKGROUND, desk_pen_rgb(t, pen));
-    if (pen == DK_SELECTION)
+    if (pen == desk_role_pen(t->light, DK_SELECTION))
         return gt_elem_rgb(t, GTE_BUTTON_FACE, desk_pen_rgb(t, pen));
     return desk_pen_rgb(t, pen);
 }
@@ -418,7 +420,7 @@ int desk_live_file_pens(const gtheme *t, int flat, unsigned mask, int depth, int
     int p, n = 0, have = 1 << (depth > 8 ? 8 : depth < 1 ? 1 : depth);
     if (!t || !(flat || ((mask >> DT_PALETTE) & 1)))
         return 0;
-    for (p = 0; p < DK_ROLES && p < have && n < 8; p++)
+    for (p = 0; p < DK_PENS && p < have && n < 8; p++)
         if (desk_palette_entry_of(p, depth) >= 0) {
             pens[n] = p;
             rgb[n++] = desk_pen_colour(t, p, flat);
@@ -538,13 +540,14 @@ int desk_flat_start_refresh(int flat, const unsigned char *cur, long curlen, con
 
 /* FLAT-BACKDROP-SAME-AS-WINDOW: the pen the ROOT tile is drawn in, a dedicated pen of its own. Chosen by measurement: a WBPattern tile has
  * PT_DEPTH_MAX (3) bitplanes, so it can only name pens 0-7. Pens 0-3 are the stock icon pens (MODE-PEN-LAYOUT: pen 1 darker and pen 2 lighter than the face in both modes; pen 1 is also the
- * fixed pen of Workbench list-view file names), pen 4 is the flat button fill (DK_SELECTION), and the flat DrawInfo map only ever
- * uses pens 0, 1 and 2. The dark tone (BLOCKPEN/BARTRIMPEN) is pen 1 in dark mode and pen 6 in light mode, so the backdrop has pen 7, which is in the tile range and in no DrawInfo slot: recolouring it to the theme dark
+ * fixed pen of Workbench list-view file names), the flat button fill is DK_SELECTION's pen, and the flat DrawInfo map only ever
+ * uses pens 0, 1 and 2. The dark tone (BLOCKPEN/BARTRIMPEN) is pen 1 in dark mode and pen 6 in light mode, so the backdrop has pen 7 (light) or
+ * pen 4 (dark, THEME-PENS-PATINA: MagicWB's dark grey slot), which is in the tile range and in no DrawInfo slot: recolouring it to the theme dark
  * changes nothing but the backdrop. Never BACKGROUNDPEN: with no pattern the root fills with it, the window interior pen. */
-int desk_backdrop_pen_at(int depth)
+int desk_backdrop_pen_at(int light, int depth)
 {
     desk_pen_plan p;
-    desk_pen_plan_for(depth, &p); /* L6: the plan is the one source */
+    desk_pen_plan_for(light, depth, &p); /* L6: the plan is the one source */
     return p.backdrop;
 }
 
@@ -552,15 +555,15 @@ int desk_backdrop_pen_at(int depth)
  * Workbench maps them the way IPrefs maps palette.prefs entries (desk_palette_pen): 0-3 as they are, 4-7 to the last four pens
  * 2^depth - 8 + pen. On a Workbench deeper than 3 planes the backdrop (tile pen 7) is screen pen 2^depth-8+7 (255 on 8 planes), the
  * pen palette.prefs entry 7 sets, not pen 7. Below 3 planes the backdrop is the darker pen itself. */
-int desk_backdrop_screen_pen(int depth)
+int desk_backdrop_screen_pen(int light, int depth)
 {
-    int p = desk_palette_pen(desk_backdrop_pen_at(depth), depth);
-    return p >= 0 ? p : desk_backdrop_pen_at(depth);
+    int p = desk_palette_pen(desk_backdrop_pen_at(light, depth), depth);
+    return p >= 0 ? p : desk_backdrop_pen_at(light, depth);
 }
 
-int desk_backdrop_pen(void)
+int desk_backdrop_pen(int light)
 {
-    return desk_backdrop_pen_at(PT_DEPTH_MAX);
+    return desk_backdrop_pen_at(light, PT_DEPTH_MAX);
 }
 
 /* the ColorSpec of a pen in a palette.prefs (entry desk_palette_entry_of(pen, depth)): its offset in cur, -1 when none */
@@ -712,7 +715,7 @@ long desk_palette_theme(const unsigned char *cur, long curlen, const gtheme *t, 
     if (palette_entry(cur, curlen, 0, depth) < 0 || curlen > cap)
         return 0;
     memcpy(out, cur, (size_t)curlen);
-    for (p = 0; p < DK_ROLES; p++) {
+    for (p = 0; p < DK_PENS; p++) {
         /* WB-TITLE-GREEN: the role pen goes through the entry that reaches it. On a screen deeper than 3 planes IPrefs resolves the
          * pen map's pens 4-7 to screen pens 252-255, the pens entries 4-7 set, so each of those entries holds its pen's colour (the
          * light-mode dark tone of BARTRIMPEN/BLOCKPEN sits on pen 6); left at the user's stock colour it drew a green line under the
@@ -723,7 +726,7 @@ long desk_palette_theme(const unsigned char *cur, long curlen, const gtheme *t, 
     }
     /* FLAT-VIS-1: the entry that sets the screen pen the backdrop is drawn in (entry 7 = pen 255 on a deep screen) */
     {
-        int bp = desk_backdrop_pen_at(depth), sp = desk_backdrop_screen_pen(depth);
+        int bp = desk_backdrop_pen_at(t->light, depth), sp = desk_backdrop_screen_pen(t->light, depth);
         long e = sp != bp ? palette_entry(out, curlen, sp, depth) : -1;
         if (e >= 0)
             palette_put_rgb(out + e, desk_pen_colour(t, bp, flat_backdrop));
@@ -731,15 +734,15 @@ long desk_palette_theme(const unsigned char *cur, long curlen, const gtheme *t, 
     return curlen;
 }
 
-int desk_pens_sync(int flat, const unsigned short *live, int nlive, unsigned char pens[DK_SLOTS], int depth)
+int desk_pens_sync(int light, int flat, const unsigned short *live, int nlive, unsigned char pens[DK_SLOTS], int depth)
 {
-    desk_pens_for(flat, pens);
+    desk_pens_for(light, flat, pens);
     if (!live || nlive <= 0)
         return 0;
     if (flat)
-        return desk_pens_reset(live, nlive, 1, depth);
+        return desk_pens_reset(light, live, nlive, 1, depth);
     /* off: undo only what the switch wrote (the live map is the flat one); a system never flat keeps its own pens */
-    return !desk_pens_reset(live, nlive, 1, depth);
+    return !desk_pens_reset(light, live, nlive, 1, depth);
 }
 
 /* ---- R1.3, R1.20: wbpattern.prefs ---- */
@@ -833,6 +836,13 @@ int desk_wbpattern_same(const unsigned char *a, long alen, const unsigned char *
     return !next_chunk(b, blen, &pb, ib, &bb, &sb);
 }
 
+int desk_wbpattern_backdrop_moved(int light, const unsigned char *cur, long curlen, int depth)
+{
+    long l;
+    const unsigned char *c = prev_chunk(cur, curlen, 0, 1, &l);
+    return c && pattern_pen_at(c + 8 + 24, c[8 + 21], 0, 0) != desk_backdrop_pen_at(light, depth);
+}
+
 /* WALLPAPER-KEPT (user report 2026-11-14, Amiga Forever): a picture the user set (ROOT, DRAWER or SCREEN) is kept byte for
  * byte; the theme's flat tone goes only where the file had a pattern or nothing */
 int desk_wbpattern_has_picture(const unsigned char *prev, long prevlen)
@@ -894,7 +904,7 @@ long desk_wbpattern_pick(const gtheme *t, int depth, const unsigned char *prev, 
         }
         if (w == 0) {
             /* ROOT: one solid darker tone, no dots (dark_background is no pen under OD13) */
-            pattern_fill(data, depth, desk_backdrop_pen_at(depth));
+            pattern_fill(data, depth, desk_backdrop_pen_at(t->light, depth));
             pattern_chunk(at, 0, depth, data);
         } else if (w == 1) {
             /* DRAWER: the panel tone MT_BG, which is pen 0 (OD7) */
@@ -999,15 +1009,15 @@ static long wbfont_body(const unsigned char *buf, long len)
 
 /* text_mode: fp_SpecialDrawMode, 0 plain, 1 outline, 2 shadow in BackPen (prefs/font.h names the byte, no values; the values were measured
  * live, thoughts/shared/research/2026-10-29-patina-p1a-prefs-probe.md line 104, OD10). Anything else is plain. */
-long desk_font_pens(unsigned char *buf, long len, int text_mode)
+long desk_font_pens(int light, unsigned char *buf, long len, int text_mode)
 {
     long b = wbfont_body(buf, len);
     if (b == -2)
         return -1;
     if (b < 0)
         return 0;
-    buf[b + FP_FRONT] = (unsigned char)desk_role_pen(desk_pen_light(), DK_FG);     /* the label */
-    buf[b + FP_BACK] = (unsigned char)desk_role_pen(desk_pen_light(), DK_DARKER);  /* the backdrop */
+    buf[b + FP_FRONT] = (unsigned char)desk_role_pen(light, DK_FG);     /* the label */
+    buf[b + FP_BACK] = (unsigned char)desk_role_pen(light, DK_DARKER);  /* the backdrop */
     buf[b + FP_DRAW] = 0;          /* JAM1 */
     buf[b + FP_SPECIAL] = (unsigned char)(text_mode == DK_ICONTEXT_OUTLINE || text_mode == DK_ICONTEXT_SHADOW ? text_mode : DK_ICONTEXT_PLAIN);
     return 1;
@@ -1672,7 +1682,7 @@ unsigned desk_gate_mask(unsigned mask, int palette_ok, int *ws_reset)
 int desk_preview(desk_pv *p, const gtheme *t)
 {
     int i;
-    if (!p || !p->get || !p->set || p->npens < 1 || p->npens > DK_ROLES)
+    if (!p || !p->get || !p->set || p->npens < 1 || p->npens > DK_PENS)
         return 0;
     if (!t) {                       /* restore */
         if (!p->have)
@@ -1689,8 +1699,13 @@ int desk_preview(desk_pv *p, const gtheme *t)
             p->get(p->ctx, i, &p->saved[i]);
         p->have = 1;
     }
-    for (i = 0; i < p->npens; i++)
-        p->set(p->ctx, i, desk_pen_rgb(t, i));
+    for (i = 0; i < p->npens; i++) {
+        /* the screen keeps its own mode's pen map and tile while the picker is open: each colour goes to the pen that holds its
+         * role there (a role the screen's mode has no pen for is not shown). The backdrop is drawn in its dark tone. */
+        int role = desk_pen_role(t->light, i), live = desk_role_pen(desk_pen_light(), role);
+        if (live < p->npens && desk_pen_role(desk_pen_light(), live) == role)
+            p->set(p->ctx, live, desk_pen_colour(t, i, 1));
+    }
     return 1;
 }
 
@@ -1814,7 +1829,7 @@ long desk_start_prefs(int target, unsigned mask, const gtheme *th, int text_mode
     if (target == DT_POINTER) {
         if (desk_pointer(th, out, n) <= 0)
             return 0;
-    } else if (desk_font_pens(out, n, text_mode) < 0 || desk_font_name(th, out, n, exists, ctx) < 0)
+    } else if (desk_font_pens(th->light, out, n, text_mode) < 0 || desk_font_name(th, out, n, exists, ctx) < 0)
         return 0;
     return (cur && n == curlen && !memcmp(out, cur, (size_t)n)) ? 0 : n;
 }

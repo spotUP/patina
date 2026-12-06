@@ -15,6 +15,7 @@
 #define GT_TITLE 64
 #define GT_SHIPPED_DIR "UP-Term:Patina/Themes"
 #define GT_USER_DIR "ENVARC:Patina/themes"
+#define GT_LIVE_WBPATTERN "ENV:Sys/wbpattern.prefs" /* the backdrop tile IPrefs holds */
 #define GT_EXT ".theme"
 #define GT_DEFAULT "tokyo-night"
 
@@ -31,6 +32,8 @@ typedef struct gtheme {
     char backdrop[GT_NAME]; /* backdrop= : the drawer name of the theme's backdrops, "" = the theme name */
     char font[GT_NAME];     /* font= : a font file name such as helvetica.font, "" = keep the user's font */
     char wbtitle[GT_TITLE]; /* wbtitle= : a Workbench title format; carried, the title stays stock (OD11) */
+    int tile_pen;           /* FOLD-LIME-NEXT: the pen (4..7) the live ENV: backdrop tile names when it is not this mode's backdrop pen (IPrefs loaded
+                             * the tile before a pen reorder or a mode switch); 0 = none. desk_pen_colour puts the backdrop colour on it. gt_load sets it. */
     struct gt_model *model; /* TE-1.6: the theme editor's model; 0 until gt_model_attach / gt_load_model; freed by gt_free */
 } gtheme;
 
@@ -60,31 +63,38 @@ void gt_roles_of(const gtheme *t, gt_roles *r);
  * links this file without desk_core.c; desk_core.h includes this header so every desktop user still sees them */
 /* the eight palette roles of the flat mapping (OD13).
  * MODE-PEN-LAYOUT (v1.1.1): the pen of a role follows the theme mode, so pens 0/1/2 keep the stock Workbench order (pen 0 face,
- * pen 1 darker, pen 2 lighter) that 4-colour icons, window bevels and DOpus assume. Dark mode: the enum value is the pen
- * (0 BG, 1 DARKER, 2 FG, 3 ACCENT, 4 SELECTION, 5 MUTED, 6 GREEN, 7 BACKDROP). Light mode: 0 BG, 1 FG, 2 a light shine tone,
+ * pen 1 darker, pen 2 lighter) that 4-colour icons, window bevels and DOpus assume. Dark mode:
+ * 0 BG, 1 DARKER, 2 FG, 3 ACCENT, 4 BACKDROP, 5 SELECTION, 6 MUTED, 7 GREEN (THEME-PENS-PATINA: 4-7 dark to light, the MagicWB
+ * order of dark grey, light grey, tan, pink). Light mode: 0 BG, 1 FG, 2 a light shine tone,
  * 3 ACCENT, 4 SELECTION, 5 MUTED, 6 DARKER, 7 BACKDROP (no GREEN pen). desk_pen_role / desk_role_pen are the one table.
  * Workbench draws list-view file names with the fixed pen 1: the text in light mode, the dark tone in dark mode.
  * RL8: a view of the role table (gt_roles_of): BG = GR_SURFACE, MUTED = GR_MUTED, FG = GR_TEXT, ACCENT = GR_ACCENT, SELECTION =
- * GR_SELECTION, DARKER = GR_BACKGROUND, GREEN = status ok. DK_BACKDROP (pen 7, was DK_RED) is the Workbench backdrop pen at 3+
- * planes; palette.prefs still writes the fail tone there (byte-compatible), the screen gets desk_pen_colour's backdrop colour. */
+ * GR_SELECTION, DARKER = GR_BACKGROUND, GREEN = status ok. DK_BACKDROP (pen 7 light, pen 4 dark; was DK_RED) is the Workbench backdrop pen at 3+
+ * planes; palette.prefs and the screen both get desk_pen_colour's backdrop colour. */
 enum { DK_BG, DK_DARKER, DK_FG, DK_ACCENT, DK_SELECTION, DK_MUTED, DK_GREEN, DK_BACKDROP, DK_ROLES };
+#define DK_PENS 8   /* the Workbench role pens 0-7: a pen count, not a role count (pen i does not hold role i, desk_pen_role) */
 #define DK_SHINE_ROLE (-1)   /* desk_pen_role of light-mode pen 2: no role colour, desk_pen_rgb derives it */
 /* the colour of a role (DK_* value), whatever pen it sits on */
 uc_u32 desk_role(const gtheme *t, int role);
 /* the role (DK_* or DK_SHINE_ROLE) on a pen 0..7 in a mode; pens out of range give DK_BACKDROP */
 int desk_pen_role(int light, int pen);
+/* FOLD-LIME-NEXT: the pen (4..7) a solid ROOT tile of wbpattern.prefs bytes names when it is not the backdrop pen of the mode; 0 when it is
+ * the backdrop pen, the tile is not one solid pen, or the bytes hold no ROOT pattern (desk_core.c) */
+int desk_wbpattern_tile_pen(int light, const unsigned char *cur, long curlen);
 /* the pen of a role in a mode; a role with no pen (GREEN in light mode) gives DK_BG */
 int desk_role_pen(int light, int role);
 /* the colour palette.prefs and the live screen put on a pen: the role colour of desk_pen_role(t->light, pen), the shine tone,
  * and in dark mode a darker-than-face guard on pen 1 */
 uc_u32 desk_pen_rgb(const gtheme *t, int pen);
-/* the mode the theme-less pen maps (desk_pens, desk_pen_of_role, desk_font_pens) use: set where the current theme is loaded */
+/* the mode of the theme the screen holds: set where the current theme is loaded or applied. The pen maps (desk_pens, desk_pen_of_role,
+ * desk_pen_plan_for, ...) do NOT read it: they take the mode as their first argument (the theme's own t->light), so a theme of the other
+ * mode that is being built or previewed gets its own layout. Readers: desk_preview (the live screen's layout) and code with no theme at hand. */
 void desk_pen_set_light(int light);
 int desk_pen_light(void);
-/* the role pen (DK_BG..DK_DARKER; DK_ACCENT at most on depth <= 2) nearest to rgb 0xRRGGBB at a screen depth: squared RGB distance,
+/* the role pen (DK_BG..DK_DARKER; DK_ACCENT at most on depth <= 2) nearest to rgb 0xRRGGBB at a screen depth: gt_rgb_dist2,
  * ties to the lower pen. The one rule behind ip_fold and the pen budget. */
 int gt_nearest_role_pen(const gtheme *t, uc_u32 rgb, int depth);
-/* squared RGB distance of two 0xRRGGBB colours: the one distance behind gt_nearest_role_pen and the flat role pens (flat_role_core) */
+/* how far candidate b looks from wanted colour a (redmean + lost chroma, pen_match.h pm_dist): the one distance behind gt_nearest_role_pen and the flat role pens (flat_role_core) */
 unsigned long gt_rgb_dist2(uc_u32 a, uc_u32 b);
 
 /* the colour maths of the derivation (moved from desk_core, R1.18a): brightness 0..255, a contrast ratio times 100 (100 = equal) */

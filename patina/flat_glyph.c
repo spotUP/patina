@@ -685,8 +685,11 @@ int flat_frame_draw(const flat_state *s, int ids, int ox, int oy, int w, int h, 
         /* CANCEL-INVISIBLE-FLAT / CYCLE-FILL: a secondary face in the label pen or the window ground (no held select pen: face =
          * pen_back) hides the label and the box; that button takes the accent like the primary (flat_secondary_face) */
         int sec = flat_secondary_face(s);
-        fn(ctx, ox, oy, x1, y1, role == FLAT_ROLE_PLAIN ? face : ids == 1 ? s->pen_text : role == FLAT_ROLE_SECONDARY ? sec : s->pen_line);
-        return 1;
+        if (!flat_secondary_ring(s, ids, fill, role)) {
+            fn(ctx, ox, oy, x1, y1, role == FLAT_ROLE_PLAIN ? face : ids == 1 ? s->pen_text : role == FLAT_ROLE_SECONDARY ? sec : s->pen_line);
+            return 1;
+        }
+        fn(ctx, ox, oy, x1, y1, s->pen_back);        /* EASYREQ-SECONDARY-BUTTON: ground inside (erases a pressed fill), the ring below */
     }
     fn(ctx, ox, oy, x1, oy, s->pen_line);            /* top */
     fn(ctx, ox, y1, x1, y1, s->pen_line);            /* bottom */
@@ -811,6 +814,13 @@ int flat_frame_draw_round(const flat_state *s, int ids, int ox, int oy, int w, i
     for (i = 0; i < n; i++)
         if ((got & (1u << i)) && flat_button_corner(w, h, i, cut))
             fn(ctx, ox + cut[0], oy + cut[1], ox + cut[0], oy + cut[1], pen[i]);
+    /* EASYREQ-RING-CORNERS (was S56-LOCALE-CANCEL-CORNER, lost in 72f6ba2): a tall cut takes three pixels per corner, which opens
+     * the secondary ring's 1 px line (top row starts two in, side column two down); the inner diagonal pixel closes it rounded */
+    if (n > 4 && flat_secondary_ring(s, ids, fill, role))
+        for (i = 0; i < 4; i++) {
+            int x = (i & 1) ? ox + w - 2 : ox + 1, y = (i & 2) ? oy + h - 2 : oy + 1;
+            fn(ctx, x, y, x, y, s->pen_line);
+        }
     return 1;
 }
 

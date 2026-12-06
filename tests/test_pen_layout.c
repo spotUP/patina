@@ -35,10 +35,10 @@ static void check_theme(const char *name, const gtheme *t)
     gt_roles r;
     gt_roles_of(t, &r);
     desk_pen_set_light(t->light);   /* gt_dos_load_current does this for the current theme */
-    desk_pens_for(0, pens);          /* flat off: the bevel pens are real */
+    desk_pens_for(desk_pen_light(), 0, pens);          /* flat off: the bevel pens are real */
     for (depth = 2; depth <= 4; depth++) {
         int bg, shine, shadow, text;
-        CHECK_INT(desk_palette(t, depth == 2 ? 4 : 8, pens, pal, sizeof pal), DK_PALETTE_SIZE);
+        CHECK_INT(desk_palette(t, 0, depth == 2 ? 4 : 8, pens, pal, sizeof pal), DK_PALETTE_SIZE);
         l0 = entry_luma(pal, 0);
         l1 = entry_luma(pal, 1);
         l2 = entry_luma(pal, 2);

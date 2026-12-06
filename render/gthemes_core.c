@@ -149,8 +149,8 @@ void gt_roles_of(const gtheme *t, gt_roles *r)
     }
 }
 
-/* RL8: the desktop pens are a view of the role table (gt_roles_of); pen index == DK_* enum, 0..7. DK_BACKDROP's palette.prefs colour
- * stays the fail tone so the written file is byte-identical to before; live, desk_pen_colour gives the backdrop its own colour. */
+/* RL8: the desktop pens are a view of the role table (gt_roles_of); the pen of a role is desk_role_pen, never the DK_* value. DK_BACKDROP's role colour
+ * is the fail tone (no caller shows it); desk_pen_colour gives the backdrop pen its own colour, in palette.prefs and live. */
 uc_u32 desk_role(const gtheme *t, int role)
 {
     gt_roles r;
@@ -168,7 +168,7 @@ uc_u32 desk_role(const gtheme *t, int role)
 }
 
 static const signed char pen_role_tab[2][8] = {
-    { DK_BG, DK_DARKER, DK_FG, DK_ACCENT, DK_SELECTION, DK_MUTED, DK_GREEN, DK_BACKDROP },
+    { DK_BG, DK_DARKER, DK_FG, DK_ACCENT, DK_BACKDROP, DK_SELECTION, DK_MUTED, DK_GREEN }, /* THEME-PENS-PATINA: 4-7 dark to light as MagicWB */
     { DK_BG, DK_FG, DK_SHINE_ROLE, DK_ACCENT, DK_SELECTION, DK_MUTED, DK_DARKER, DK_BACKDROP }
 };
 
@@ -180,7 +180,7 @@ int desk_pen_role(int light, int pen)
 int desk_role_pen(int light, int role)
 {
     int pen;
-    for (pen = 0; pen < 8; pen++)
+    for (pen = 0; pen < DK_PENS; pen++)
         if (pen_role_tab[light ? 1 : 0][pen] == role)
             return pen;
     return DK_BG;
@@ -210,20 +210,52 @@ int desk_pen_light(void)
     return desk_light_mode;
 }
 
-/* the one colour distance of every "nearest pen" choice (gt_nearest_role_pen, the flat role pens): squared RGB over 0xRRGGBB */
-unsigned long gt_rgb_dist2(uc_u32 a, uc_u32 b)
+/* the integer square root of n (0..2^22) */
+static long gt_isqrt(long n)
 {
-    long dr = (long)((a >> 16) & 255) - (long)((b >> 16) & 255), dg = (long)((a >> 8) & 255) - (long)((b >> 8) & 255),
-         db = (long)(a & 255) - (long)(b & 255);
-    return (unsigned long)(dr * dr + dg * dg + db * db);
+    long x = 0, bit = 1L << 20;
+    while (bit > n)
+        bit >>= 2;
+    while (bit) {
+        if (n >= x + bit) {
+            n -= x + bit;
+            x = (x >> 1) + bit;
+        } else {
+            x >>= 1;
+        }
+        bit >>= 2;
+    }
+    return x;
 }
 
-/* the nearest role pen: gt_rgb_dist2 over the pens DK_BG..last, strict < so a tie keeps the lower pen */
+/* the one colour distance of every "nearest pen" choice (gt_nearest_role_pen, the flat role pens): how far candidate b looks from
+ * the wanted colour a. upcore render/pen_match.h pm_dist, ported (that header carries ~4.6 KB of dither tables this file does not
+ * need): redmean, plus the chroma of a that b lacks in a's own hue, so a pastel does not land on a grey. Integer only, no FPU. */
+unsigned long gt_rgb_dist2(uc_u32 a, uc_u32 b)
+{
+    long ar = (long)((a >> 16) & 255), ag = (long)((a >> 8) & 255), ab = (long)(a & 255);
+    long br = (long)((b >> 16) & 255), bg = (long)((b >> 8) & 255), bb = (long)(b & 255);
+    long dr = ar - br, dg = ag - bg, db = ab - bb, rm = (ar + br) / 2;
+    long d = (((512 + rm) * dr * dr) >> 8) + 4 * dg * dg + (((767 - rm) * db * db) >> 8);
+    long u = ar - ag, v = (ar + ag) / 2 - ab, n = gt_isqrt(u * u + v * v), lost;
+    if (n) {
+        lost = n - (u * (br - bg) + v * ((br + bg) / 2 - bb)) / n;
+        if (lost > 0)
+            d += 4 * lost * lost; /* PM_CHROMA_K */
+    }
+    return (unsigned long)d;
+}
+
+/* the nearest role pen: gt_rgb_dist2 over pens 0..3 at depth 2, from depth 3 over pens 0..7 less GREEN, BACKDROP and (light) DARKER,
+ * which leaves pens 0..5 in light mode and 0-3, 5, 6 in dark mode; strict < so a tie keeps the lower pen */
 int gt_nearest_role_pen(const gtheme *t, uc_u32 c, int depth)
 {
-    int pen, best = 0, last = depth <= 2 ? 3 : 5; /* pens 0..3 at depth 2, 0..5 from depth 3 */
+    int pen, role, best = 0, last = depth <= 2 ? 3 : 7;
     unsigned long bd = 0, d;
     for (pen = 0; pen <= last; pen++) {
+        role = desk_pen_role(t->light, pen);
+        if (role == DK_GREEN || role == DK_BACKDROP || (t->light && role == DK_DARKER))
+            continue;
         d = gt_rgb_dist2(c, desk_pen_rgb(t, pen));
         if (pen == 0 || d < bd) {
             bd = d;
@@ -421,6 +453,45 @@ void gt_list_add(gt_list *l, const char *file, int from_user)
 
 static char g_text[UC_MAX_FILE];
 
+/* FOLD-LIME-NEXT: the pen a solid ROOT tile of a wbpattern.prefs file names, when that pen is one of 4..7 and not the mode's backdrop
+ * pen; else 0 (no file, a picture, a drawn tile: the user's own, its pens keep their colours). Lives here, with its own small chunk
+ * walk, because gt_load calls it and patina-index links this file without desk_core.c. */
+int desk_wbpattern_tile_pen(int light, const unsigned char *cur, long curlen)
+{
+    long pos, size = 0;
+    if (!cur || curlen < 12 || memcmp(cur, "FORM", 4) || memcmp(cur + 8, "PREF", 4))
+        return 0;
+    for (pos = 12; pos + 8 <= curlen; pos += 8 + size + (size & 1)) {
+        const unsigned char *b = cur + pos + 8;
+        int x, y, p, pen, first = -1;
+        size = ((long)cur[pos + 4] << 24) | ((long)cur[pos + 5] << 16) | ((long)cur[pos + 6] << 8) | cur[pos + 7];
+        if (size < 0 || size > curlen - pos - 8)
+            return 0;
+        if (memcmp(cur + pos, "PTRN", 4) || size != 24 + 96 || b[16] || b[17] || !(b[19] & 1))   /* ROOT, a 16x16 pattern */
+            continue;
+        for (y = 0; y < 16; y++)
+            for (x = 0; x < 16; x++) {
+                for (pen = 0, p = 0; p < b[21] && p < 3; p++)
+                    if (b[24 + p * 32 + y * 2 + (x >> 3)] & (0x80 >> (x & 7)))
+                        pen |= 1 << p;
+                if (first < 0)
+                    first = pen;
+                if (pen != first)
+                    return 0;
+            }
+        return first >= 4 && first <= 7 && first != desk_role_pen(light, DK_BACKDROP) ? first : 0;
+    }
+    return 0;
+}
+
+/* FOLD-LIME-NEXT: every theme load reads the tile IPrefs holds, through the caller's reader, so each process (Patina, patina-flat's pen
+ * holder, the GUI) colours the same pen. g_text is free again: gt_parse copied what it keeps. */
+static void gt_tile_pen(gt_read_fn rd, void *ctx, gtheme *out)
+{
+    long n = rd(ctx, GT_LIVE_WBPATTERN, g_text, (long)sizeof g_text);
+    out->tile_pen = n > 0 ? desk_wbpattern_tile_pen(out->light, (const unsigned char *)g_text, n) : 0;
+}
+
 void gt_load(gt_read_fn rd, void *ctx, const char *name, gtheme *out)
 {
     static const char *const dirs[2] = { GT_USER_DIR, GT_SHIPPED_DIR };
@@ -430,15 +501,16 @@ void gt_load(gt_read_fn rd, void *ctx, const char *name, gtheme *out)
     for (d = 0; d < 2; d++) {
         long n;
         if (!gt_path(dirs[d], name, path, sizeof path))
-            return; /* an unusable name: the default */
+            break; /* an unusable name: the default */
         n = rd(ctx, path, g_text, (long)sizeof g_text);
         if (n >= 0) {
             gt_parse(g_text, n, out);
             strncpy(out->name, name, GT_NAME - 1);
             out->name[GT_NAME - 1] = 0;
-            return;
+            break;
         }
     }
+    gt_tile_pen(rd, ctx, out);
 }
 
 int gt_load_term(gt_read_fn rd, void *ctx, const char *name, char *out, int cap)
@@ -1593,9 +1665,10 @@ void gt_load_model(gt_read_fn rd, void *ctx, const char *name, gtheme *out)
             gt_model_attach(out, g_text, n);
             if (out->model)
                 strcpy(out->model->name, out->name);
-            return;
+            break;
         }
     }
+    gt_tile_pen(rd, ctx, out);
 }
 
 void gt_free(gtheme *t)
@@ -2024,12 +2097,12 @@ static int needing_colours(const gt_model *m, int depth, const gtheme *t, uc_u32
         seen[nseen++] = c;
         if (depth >= 4 && is_icon_elem(e))
             continue;               /* held icon pens carry these */
-        for (pen = 0; pen < DK_ROLES; pen++) {
+        for (pen = 0; pen < DK_PENS; pen++) {
             int role = desk_pen_role(t->light, pen);
             if (role != DK_GREEN && role != DK_BACKDROP && (desk_pen_rgb(t, pen) & 0xFFFFFFUL) == c)
                 break;
         }
-        if (pen == DK_ROLES)
+        if (pen == DK_PENS)
             need[nneed++] = c;
     }
     *nseen_out = nseen;

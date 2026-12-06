@@ -18,7 +18,7 @@ static void blend(uint8_t out[3], uc_u32 from, uc_u32 to, int pct)
 uc_u32 ip_ground(const gtheme *t, int flat, unsigned mask)
 {
     (void)mask; /* the tone does not depend on who writes the tile */
-    return desk_pen_colour(t, desk_backdrop_pen(), flat);
+    return desk_pen_colour(t, desk_role_pen(t->light, DK_BACKDROP), flat);
 }
 
 void ip_colours(const gtheme *t, uc_u32 ground, uint8_t rgb[IP_PENS][3])
@@ -54,7 +54,7 @@ int ip_fold(const gtheme *t, int slot, int depth)
         return IP_FIRST + slot;
     if (depth >= 4) {
         desk_pen_plan p;
-        desk_pen_plan_for(depth, &p);
+        desk_pen_plan_for(0, /* icon_* fields only: same in both modes */ depth, &p);
         if (slot >= p.icon_slot && slot < p.icon_slot + p.icon_count)
             return p.icon_first + slot - p.icon_slot;
     }
@@ -163,7 +163,7 @@ int ip_holder_obtain(ip_holder *h, const ip_ops *o, const void *screen, int dept
     desk_pen_plan p;
     int i;
     ip_holder_release(h, o);
-    desk_pen_plan_for(depth, &p);
+    desk_pen_plan_for(0, /* icon_* fields only: same in both modes */ depth, &p);
     h->screen = screen;
     h->depth = depth;
     h->slot0 = p.icon_slot;
