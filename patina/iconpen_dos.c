@@ -549,6 +549,11 @@ int ipd_exclude_pats(char (*out)[GT_SCR_PAT], int max)
     return n;
 }
 
+int ipd_present(void)
+{
+    return find_rec(0) != 0;
+}
+
 void ipd_resync(void)
 {
     ipd_rec *r = find_rec(0);

@@ -112,6 +112,7 @@ void ipd_rules_changed(void);
 int ipd_exclude_pats(char (*out)[GT_SCR_PAT], int max); /* screen-themes exclude patterns; 0 when rules off */
 /* Re-sync without changing owners (screen reopened, theme changed). */
 void ipd_resync(void);
+int ipd_present(void);             /* 1 when a pen holder record exists (some owner holds pens) */
 /* A theme switch: rewrite the held pens 32..47 with SetRGB32 from the new theme (ip_recolour). Does nothing when no record exists. */
 void ipd_recolour(void);
 /* S57-PENS47-UNOWNED: write a live role pen (4-7) through the holder: 1 written (the holder owns it), 0 not ours or not on the

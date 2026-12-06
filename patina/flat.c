@@ -4937,8 +4937,11 @@ int main(void)
          * holder from this process: the pens belong to the screen's ColorMap, not to us, so they stay held after we return. */
         IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 39);
         GfxBase = (struct GfxBase *)OpenLibrary((STRPTR)"graphics.library", 39);
-        if (IntuitionBase && GfxBase && OpenWorkBench())
-            ipd_resync();               /* no record (patina-flat not running): nothing to do */
+        /* RIG41-PATINAFLAT-BOOT-FREEZE: with no holder record there is nothing to sync, and OpenWorkBench here races IPrefs
+         * closing the Workbench for the boot RTG switch (the BOOT-31-WB-DEADLOCK class): the boot CLI froze inside PENS and
+         * LoadWB never ran (rig 41). Open the Workbench only when a holder exists. */
+        if (IntuitionBase && GfxBase && ipd_present() && OpenWorkBench())
+            ipd_resync();
         if (GfxBase)
             CloseLibrary((struct Library *)GfxBase);
         if (IntuitionBase)
