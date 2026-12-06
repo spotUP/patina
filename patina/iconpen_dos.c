@@ -21,6 +21,8 @@
 #include "render/gthemes_core.h"
 #include "render/desk_core.h"
 #include "flat_role_core.h"
+#include "render/pen_rule.h"
+#include "render/pens_amiga.h"
 
 /* the record holds IPD_ROLE_COUNT colours per slot: a different FLAT_ROLE_COUNT makes this array size negative */
 typedef char ipd_role_count_matches[(IPD_ROLE_COUNT == FLAT_ROLE_COUNT) ? 1 : -1];
@@ -41,12 +43,30 @@ typedef struct pen_ctx {
     int take[IP_SCREENS];           /* the rule's Take Over Palette per slot, set by pens_sync's hold loop */
 } pen_ctx;
 
+/* PATINA-PENS-FREE3: one exclusive role pen as a vr_reserve_rule step (rgb is 0xRRGGBB, the pen number rides in the context) */
+typedef struct { struct ColorMap *cm; int pen; } own_cx;
+
+static long own_pen(void *u, unsigned long rgb, int exact)
+{
+    own_cx *x = (own_cx *)u;
+    (void)exact;
+    return (long)(LONG)ObtainPen(x->cm, (ULONG)x->pen, ip_scale32((unsigned)(rgb >> 16)), ip_scale32((unsigned)(rgb >> 8)),
+                                 ip_scale32((unsigned)rgb), PENF_EXCLUSIVE);
+}
+
+static int own_free(void *u) { return vr_pen_free(((own_cx *)u)->cm); }
+static void own_drop(void *u, long pen) { ReleasePen(((own_cx *)u)->cm, (ULONG)pen); }
+
 static int pen_obtain(void *ctx, int pen, unsigned r, unsigned g, unsigned b)
 {
     pen_ctx *c = (pen_ctx *)ctx;
+    own_cx x;
     if (!c->cur)
         return -1;
-    return (int)ObtainPen(c->cur, (ULONG)pen, ip_scale32(r), ip_scale32(g), ip_scale32(b), PENF_EXCLUSIVE);
+    x.cm = c->cur;
+    x.pen = pen;
+    /* depth <= 4: VR_PEN_RESERVE entries stay free for the vtcon / SuperType copper pens (owner 2026-12-06) */
+    return (int)vr_reserve_rule(own_pen, own_free, own_drop, &x, ((unsigned long)(r & 0xFF) << 16) | ((unsigned long)(g & 0xFF) << 8) | (b & 0xFF), 1);
 }
 
 static void pen_release(void *ctx, int pen)

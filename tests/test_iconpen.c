@@ -3,6 +3,7 @@
 #include <string.h>
 #include "../render/iconpen_core.h"
 #include "harness.h"
+#include "../upcore/render/pen_rule.h"
 
 static void theme(gtheme *t)
 {
@@ -1775,8 +1776,53 @@ static void test_dos_wiring_source(void)
     }
 }
 
+/* PATINA-PENS-FREE3 (owner 2026-12-06): on a 16-colour screen Patina leaves VR_PEN_RESERVE pens free for the vtcon / SuperType
+ * copper colours. Model: a 16-entry map, 8 entries free (stock WB 3.x with patina-flat off: penprobe exclusive 7 6 exact 5
+ * shared-free 5). Exclusive role-pen obtains through vr_reserve_rule stop at 3 free; the source routes every obtain through it. */
+static int f3_used[16];
+static int f3_free(void *u) { int i, n = 0; (void)u; for (i = 0; i < 16; i++) n += !f3_used[i]; return n; }
+static void f3_drop(void *u, long pen) { (void)u; f3_used[pen] = 0; }
+static long f3_own(void *u, unsigned long pen, int exact) { (void)u; (void)exact; if (f3_used[pen]) return -1; f3_used[pen] = 1; return (long)pen; }
+
+static const char *f3_body(const char *src, const char *head, char *body, size_t cap)
+{
+    const char *a = strstr(src, head), *e = a ? strstr(a, "\n}\n") : 0;
+    size_t len = e ? (size_t)(e - a) : 0;
+    if (!len || len >= cap) return 0;
+    memcpy(body, a, len); body[len] = 0;
+    return body;
+}
+
+static void test_pens_leave_three_free(void)
+{
+    static char big[400000];
+    char body[4096];
+    size_t n = 0;
+    int i, got = 0;
+    FILE *f;
+    (void)vr_obtain_rule;
+    for (i = 0; i < 16; i++) f3_used[i] = i < 8;
+    for (i = 8; i < 16; i++) got += vr_reserve_rule(f3_own, f3_free, f3_drop, 0, (unsigned long)i, 1) >= 0;
+    CHECK(VR_PEN_RESERVE == 3);
+    CHECK(got == 5 && f3_free(0) == VR_PEN_RESERVE);
+    f = fopen("patina/iconpen_dos.c", "rb");
+    CHECK(f != 0);
+    if (f) { n = fread(big, 1, sizeof big - 1, f); fclose(f); }
+    big[n] = 0;
+    CHECK(f3_body(big, "static int pen_obtain(void *ctx", body, sizeof body) && strstr(body, "vr_reserve_rule(own_pen, own_free") && !strstr(body, "ObtainPen("));
+    f = fopen("patina/flat.c", "rb");
+    n = 0;
+    CHECK(f != 0);
+    if (f) { n = fread(big, 1, sizeof big - 1, f); fclose(f); }
+    big[n] = 0;
+    CHECK(f3_body(big, "static int fp_obtain(void *ctx", body, sizeof body) && strstr(body, "pen_capped(") && !strstr(body, "ObtainBestPen"));
+    CHECK(f3_body(big, "static int icl_pen_for(void *u", body, sizeof body) && strstr(body, "pen_capped(") && !strstr(body, "ObtainBestPen("));
+    { const char *p = big; int raw = 0; while ((p = strstr(p, "(LONG)ObtainBestPen(")) != 0) { raw++; p++; } CHECK(raw == 1); } /* cap_best only */
+}
+
 void suite_iconpen(void)
 {
+    test_pens_leave_three_free();
     test_workbench_still_opening_is_not_locked();
     test_pub_lockable_generic_rule();
     test_icon_colours_inverted_pens_are_vantablack();

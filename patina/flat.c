@@ -72,6 +72,8 @@
 #include "iclabel_core.h"
 #include "render/aa_ink.h"
 #include "render/pen_match.h"
+#include "render/pen_rule.h"
+#include "render/pens_amiga.h"
 #include "stkprobe.h"
 #include <graphics/view.h>
 #include <intuition/intuitionbase.h>
@@ -2053,6 +2055,35 @@ static long icl_dist(uint32_t want, uint32_t c)
     return pm_dist(&t, c);
 }
 
+/* PATINA-PENS-FREE3: every shared pen patina-flat obtains goes through vr_reserve_rule, so a screen of depth <= 4 keeps
+ * VR_PEN_RESERVE entries free for the vtcon / SuperType copper pens (owner 2026-12-06); deeper screens are unchanged. */
+typedef struct { struct ColorMap *cm; ULONG prec; } cap_cx;
+
+static long cap_best(void *u, unsigned long c, int exact)
+{
+    cap_cx *x = (cap_cx *)u;
+    return (long)(LONG)ObtainBestPen(x->cm, ((c >> 16) & 0xff) * 0x01010101UL, ((c >> 8) & 0xff) * 0x01010101UL, (c & 0xff) * 0x01010101UL,
+                                     OBP_Precision, exact ? (ULONG)PRECISION_EXACT : x->prec, OBP_FailIfBad, (ULONG)(exact ? TRUE : FALSE), TAG_DONE);
+}
+
+static int cap_free(void *u) { return vr_pen_free(((cap_cx *)u)->cm); }
+static void cap_drop(void *u, long pen) { ReleasePen(((cap_cx *)u)->cm, (ULONG)pen); }
+
+/* ObtainBestPen(c, prec) under the reserve; refused, share the nearest pen the screen already shows (its exact colour takes no
+ * new entry), else -1. Each answer >= 0 is one ReleasePen owed, as before. */
+static int pen_capped(struct ColorMap *cm, unsigned long c, ULONG prec)
+{
+    cap_cx x;
+    ULONG a[3];
+    long p, n;
+    x.cm = cm;
+    x.prec = prec;
+    if ((p = vr_reserve_rule(cap_best, cap_free, cap_drop, &x, c, 0)) >= 0 || (n = vr_pen_find(cm, c, 0)) < 0)
+        return (int)p;
+    GetRGB32(cm, (ULONG)n, 1, a);
+    return (int)vr_reserve_rule(cap_best, cap_free, cap_drop, &x, ((a[0] >> 24) << 16) | ((a[1] >> 24) << 8) | (a[2] >> 24), 1);
+}
+
 /* icl_pen_fn: the cached shade, else ObtainBestPen kept only when it shows the shade (icl_pen_choice) */
 typedef struct { struct ColorMap *cm; icl_pencache *pc; } icl_cx;
 
@@ -2067,8 +2098,7 @@ static int icl_pen_for(void *u, int fgpen, int bgpen, int k)
         return pen;
     t = icl_pen_target(fr, br, k, n);
     /* no free slot: never obtain (a pen that cannot be kept would be released while drawn); nearest of fg/bg instead */
-    got = !icl_cache_has_room(pc, fgpen, bgpen, k) ? -1 : (int)ObtainBestPen(cm, (t >> 16 & 0xFF) * 0x01010101UL, (t >> 8 & 0xFF) * 0x01010101UL, (t & 0xFF) * 0x01010101UL,
-                             OBP_Precision, PRECISION_IMAGE, TAG_DONE);
+    got = !icl_cache_has_room(pc, fgpen, bgpen, k) ? -1 : pen_capped(cm, (unsigned long)t & 0xFFFFFFUL, PRECISION_IMAGE);
     pen = got >= 0 ? icl_pen_choice(k, n, got, icl_dist(t, icl_rgb(cm, (ULONG)got)), icl_dist(t, fr), icl_dist(t, br), fgpen, bgpen)
                    : icl_pen_choice(k, n, -1, 0, 0, 0, fgpen, bgpen);
     if (got >= 0 && pen != got)
@@ -4747,8 +4777,7 @@ typedef struct { struct ColorMap *cm; } pen_cx;
 static int fp_obtain(void *ctx, unsigned long c)
 {
     pen_cx *x = ctx;
-    return (int)ObtainBestPen(x->cm, ((c >> 16) & 0xff) * 0x01010101UL, ((c >> 8) & 0xff) * 0x01010101UL, (c & 0xff) * 0x01010101UL,
-                              OBP_Precision, PRECISION_GUI, OBP_FailIfBad, FALSE, TAG_DONE);
+    return pen_capped(x->cm, c, PRECISION_GUI);
 }
 
 static void fp_release(void *ctx, int pen)
