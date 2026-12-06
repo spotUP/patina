@@ -2850,7 +2850,7 @@ static void dopus_lister_info_bars_are_never_filled_bars(void)
     gt_builtin(&th);
     CHECK(dopus_theme_commands(&th, buf, sizeof buf, 0, 0) > 0);
     CHECK(strstr(buf, "dopus set pens source 3 0\n") != NULL);
-    CHECK(strstr(buf, "dopus set pens dest 2 0\n") != NULL);
+    CHECK(strstr(buf, "dopus set pens dest 6 0\n") != NULL);   /* DARK-BACKDROP-TEXT: dark mode's muted pen on the Workbench screen */
     CHECK(strstr(buf, "dopus set pens source 0 3\n") == NULL);
     CHECK(strstr(buf, "dopus set pens dest 1 2\n") == NULL);
 }
@@ -2872,6 +2872,16 @@ static void dopus_theme_commands_use_the_theme_directly(void)
                        "dopus set pens source 3 0\n"
                        "dopus set pens dest 2 0\n"
                        "dopus set pens gauge 3 0\n";
+    const char *wb_dark = "dopus set pens icons 2 0 0 2 0 0\n"
+                          "dopus set pens files 2 0\n"
+                          "dopus set pens dirs 3 0\n"
+                          "dopus set pens selfiles 0 3\n"
+                          "dopus set pens seldirs 0 3\n"
+                          "dopus set pens devices 2 0\n"
+                          "dopus set pens assigns 2 0\n"
+                          "dopus set pens source 3 0\n"
+                          "dopus set pens dest 6 0\n"
+                          "dopus set pens gauge 3 0\n";
     /* B8b: an own screen reopens the display (rexx_dopus.c:948 CONFIG_CHANGE_DISPLAY -> display_open loads the palette,
      * display.c:267); the Workbench screen only redraws the listers (:960) */
     const char *own_end = "dopus refresh all\n", *wb_end = "dopus refresh lister\n";
@@ -2883,18 +2893,29 @@ static void dopus_theme_commands_use_the_theme_directly(void)
     n = dopus_theme_commands(&th, buf, sizeof buf, 1, 0);
     CHECK_INT((long)n, (long)strlen(want));
     CHECK_STR(buf, want);
-    /* without the palette (Opus on the Workbench screen): the pens only, one key per line */
+    /* without the palette (Opus on the Workbench screen): the pens only, one key per line, in the Workbench role pens of the theme's
+     * mode. DARK-BACKDROP-TEXT (owner 2026-12-06, rig 41: "they draw black text that is not readable"): dark mode's text is pen 2,
+     * pen 1 is the darkest tone, so the desktop icon labels and the file names were black on the dark ground. */
     n = dopus_theme_commands(&th, buf, sizeof buf, 0, 0);
-    snprintf(want, sizeof want, "%s%s", pens, wb_end);
+    snprintf(want, sizeof want, "%s%s", wb_dark, wb_end);
     CHECK_INT((long)n, (long)strlen(want));
     CHECK_STR(buf, want);
 
     /* B8c: a lister font is set before the pens (rexx_dopus.c:688 `set font listers <name> <size>`) and needs `refresh all` even on the Workbench screen */
     n = dopus_theme_commands(&th, buf, sizeof buf, 0, "helvetica.font 11");
-    snprintf(want, sizeof want, "dopus set font listers helvetica.font 11\n%s%s", pens, own_end);
+    snprintf(want, sizeof want, "dopus set font listers helvetica.font 11\n%s%s", wb_dark, own_end);
     CHECK_INT((long)n, (long)strlen(want));
     CHECK_STR(buf, want);
     CHECK_INT((long)dopus_theme_commands(&th, tight, sizeof tight, 0, "helvetica.font 11"), 0L);
+    /* light mode on the Workbench screen: text pen 1, muted pen 5 (desk_role_pen); the own screen keeps palette indices whatever the mode */
+    th.light = 1;
+    n = dopus_theme_commands(&th, buf, sizeof buf, 0, 0);
+    CHECK(strstr(buf, "dopus set pens files 1 0\n") != NULL);
+    CHECK(strstr(buf, "dopus set pens icons 1 0 0 1 0 0\n") != NULL);
+    CHECK(strstr(buf, "dopus set pens dest 5 0\n") != NULL);
+    n = dopus_theme_commands(&th, buf, sizeof buf, 1, 0);
+    CHECK(strstr(buf, pens) != NULL);
+    th.light = 0;
 
     /* a colour above 24 bits (0x01RRGGBB leaked in), a missing theme, too small a buffer: 0 and an empty string */
     th.muted = 0x01000000UL;
@@ -2979,7 +3000,7 @@ static void dopus_theme_send_goes_to_the_dopus_port(void)
     CHECK_INT((long)dopus_theme_send(&th, dopus_fake_send, &r, 0), 13L);
     CHECK_STR(r.line[0], "dopus screen");
     CHECK_STR(r.line[1], "lister query all");
-    CHECK_STR(r.line[2], "dopus set pens icons 1 0 0 1 0 0");
+    CHECK_STR(r.line[2], "dopus set pens icons 2 0 0 2 0 0");   /* DARK-BACKDROP-TEXT: dark mode text pen 2 */
     CHECK_STR(r.line[12], "dopus refresh lister");
     for (i = 0; i < 13; i++)
         CHECK(strstr(r.line[i], "palette") == 0);

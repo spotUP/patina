@@ -83,11 +83,14 @@ void menu_theme_ink(uc_u32 out[MT_ROLES], const uc_u32 rgb[MT_ROLES], const uc_u
  * `set pens` line per key: a line with several keys read the later keys back wrong on the rig (2026-10-29). */
 unsigned dopus_theme_commands(const gtheme *th, char *out, unsigned cap, int palette, const char *font)
 {
-    static const char *const pens[] = { "dopus set pens icons 1 0 0 1 0 0\n", "dopus set pens files 1 0\n",
-                                       "dopus set pens dirs 3 0\n", "dopus set pens selfiles 0 3\n",
-                                       "dopus set pens seldirs 0 3\n", "dopus set pens devices 1 0\n",
-                                       "dopus set pens assigns 1 0\n", "dopus set pens source 3 0\n",
-                                       "dopus set pens dest 2 0\n", "dopus set pens gauge 3 0\n" };
+    /* DARK-BACKDROP-TEXT: a template per key, letters for the roles (b bg, f fg, d dim, a accent). DOpus pens 0-3 are screen pens 0-3
+     * and 4-7 the screen's last four (rexx_dopus.c rexx_dopus_get_pen: 252 + pen - 4, where IPrefs puts Workbench pens 4-7). On its
+     * own screen `set palette` puts the four colours on pens 0-3; on the Workbench screen the role pens of the theme's mode hold them
+     * (desk_role_pen): dark mode keeps the text on pen 2 and DK_DARKER on pen 1, so a fixed fg pen 1 drew black text on dark ground. */
+    static const char *const pens[] = { "icons f b 0 f b 0", "files f b", "dirs a b", "selfiles b a", "seldirs b a",
+                                        "devices f b", "assigns f b", "source a b", "dest d b", "gauge a b" };
+    static const char phead[] = "dopus set pens ";
+    int pen_of[4];   /* b f d a */
     /* `set palette` and `set pens` only write the environment; an own screen loads its palette in display_open, which
      * `refresh all` reruns (dopus5 rexx_dopus.c:948, main_reset.c:40, display.c:267). `refresh lister` only redraws
      * (rexx_dopus.c:960): right for the Workbench screen, where a reopen would flicker every window. */
@@ -110,8 +113,16 @@ unsigned dopus_theme_commands(const gtheme *th, char *out, unsigned cap, int pal
     for (i = 0; i < DOPUS_THEME_COLOURS; i++)
         if (col[i] > 0xFFFFFFUL)
             return 0;
+    if (palette) {
+        pen_of[0] = 0; pen_of[1] = 1; pen_of[2] = 2; pen_of[3] = 3;
+    } else {
+        pen_of[0] = desk_role_pen(th->light, DK_BG);
+        pen_of[1] = desk_role_pen(th->light, DK_FG);
+        pen_of[2] = desk_role_pen(th->light, DK_MUTED);
+        pen_of[3] = desk_role_pen(th->light, DK_ACCENT);
+    }
     for (i = 0; i < sizeof pens / sizeof pens[0]; i++)
-        need += (unsigned)strlen(pens[i]);
+        need += sizeof phead - 1 + (unsigned)strlen(pens[i]) + 1;   /* every pen is one digit (0-7) */
     need += (unsigned)strlen(refresh);
     if (font)
         need += sizeof fhead - 1 + (unsigned)strlen(font) + 1;
@@ -139,9 +150,17 @@ unsigned dopus_theme_commands(const gtheme *th, char *out, unsigned cap, int pal
             out[n++] = font[k];
         out[n++] = '\n';
     }
-    for (i = 0; i < sizeof pens / sizeof pens[0]; i++)
-        for (k = 0; pens[i][k]; k++)
-            out[n++] = pens[i][k];
+    for (i = 0; i < sizeof pens / sizeof pens[0]; i++) {
+        const char *r;
+        for (k = 0; phead[k]; k++)
+            out[n++] = phead[k];
+        for (r = pens[i]; *r; r++) {
+            const char *role = strchr("bfda", *r);
+            /* role letters only after the key word ("files", "dirs" hold them too) */
+            out[n++] = role && *r && strchr(pens[i], ' ') < r ? (char)('0' + pen_of[role - "bfda"]) : *r;
+        }
+        out[n++] = '\n';
+    }
     for (k = 0; refresh[k]; k++)
         out[n++] = refresh[k];
     out[n] = 0;
