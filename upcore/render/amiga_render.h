@@ -24,6 +24,7 @@
 #define VR_EXACT_SLOTS 256  /* a power of two */
 #define VR_EXACT_MAX 160
 #define VR_IMG_SLOTS 512    /* image colours' pens, a power of two */
+#define VR_PIC_ALL 0x02     /* in vr_render.planar: a Super Type picture was seen here (W180): scrolls move every plane until a clear */
 #define VR_IMG_MAX 256
 
 /* A kitty picture's pens on a palette screen (render/pic_pens.h): per palette entry the screen pens a and b and
@@ -128,6 +129,8 @@ struct vr_dither {
     ULONG tmpl_size;
 };
 
+struct vr_hc;
+
 typedef struct vr_render {
     struct Window *win;
     struct RastPort *rp;
@@ -145,6 +148,7 @@ typedef struct vr_render {
     /* true-colour screen: direct colours through two exclusive scratch
      * pens, A and B, and the ink each holds now (0: none yet) */
     BYTE truecolor;
+    UBYTE copper_mode;    /* in truecolor's pad byte (con sits at its 26000-byte bound); copper ANSI colours (vr_set_copper): 0 off (default), 1 rows, 2 rows+plane; phase 1 stores it only */
     LONG scratch[2];
     ULONG scratch_ink[2];
     /* true-colour screen: pens obtained for exact direct colours, a hash
@@ -159,6 +163,7 @@ typedef struct vr_render {
     /* blinking: a blinking cell was drawn; the off phases; the microseconds
      * each rate's phase has lasted (vr_blink_tick) */
     BYTE has_blink, blink_slow_off, blink_fast_off;
+    UBYTE copper_k;       /* (beside the blink bytes: no padding) low nibble: copper pens per text row, 2, 4 or 8; high nibble: the copper refusal last said (vr_set_copper) */
     ULONG blink_slow_us, blink_fast_us;
     BYTE bell_flash;      /* the visual bell's reversed frame */
     /* Speed on planar screens (ledger S1, after the ROM console and CCON):
@@ -168,7 +173,7 @@ typedef struct vr_render {
      * It widens with each new pen and starts again at a full redraw.
      * blank: the text area is known to be all default background, so a
      * scroll moves nothing and is skipped. */
-    UBYTE mask, mask_on, planar, blank;
+    UBYTE mask, mask_on, planar, blank; /* planar: bit 0 a planar screen, VR_PIC_ALL bit (con sits at its 26000-byte bound) */
     UBYTE full_pass;      /* inside a draw of the whole grid on a planar screen: `seen` becomes the mask */
     UBYTE in_pass, bs_valid, bs_ok; /* a render pass is on; the default blank's style is known for it, and plain */
     UBYTE seen;           /* the pens drawn since that pass began */
@@ -177,11 +182,14 @@ typedef struct vr_render {
     UBYTE dither_on;      /* W-T9: a screen of few pens dithers colours no pen shows closely (1, default); 0 the nearest pen only */
     UBYTE pad_extend;     /* W-T14: the strips beside the grid take their nearest edge cell's colour (0: the window background) */
     UBYTE pad_dirty;      /* cells were drawn since the strips were extended */
-    UBYTE was_blank;      /* inside draw_rows: blank when it began (its blank runs need no fill) */
+    UBYTE view_stale;     /* (beside the bytes above: no padding) live output reached the grid while the view was back: the screen is not the scrollback's */
     WORD cursor_x, cursor_y;
     BYTE cursor_drawn;
     BYTE cursor_colorful;  /* the cursor cell was filled with the profile colour */
     BYTE cursor_hollow;    /* NS3.4: another pane of the window has the keys: a block cursor is its outline */
+    UBYTE was_blank;      /* inside draw_rows: blank when it began (its blank runs need no fill) */
+    struct vr_hc *hc;      /* HappyCursor (its port API, render/happycursor.h) draws this cursor: its message
+                            * and state, made by the drawing task on the first message (0: none yet) */
     ULONG cursor_ink;      /* the profile's cursor colour (a pen, or VR_INK_RGB on
                               * true colour), or VR_KEEP: the inverted cell */
     ULONG sel_ink[2];      /* the profile's selection foreground and background: a
@@ -204,7 +212,6 @@ typedef struct vr_render {
     WORD rect_x, rect_y, rect_w, rect_h;
     /* scrollback view: screen row y shows grid row y - view (0 = live) */
     WORD view;
-    UBYTE view_stale;      /* live output reached the grid while the view was back: the screen is not the scrollback's */
     WORD jump;             /* jump scroll: screen row s shows grid row s + jump (vr_scroll) */
     WORD jump_step;        /* the spare rows the next jump leaves; doubles while scrolls keep coming */
     UBYTE whole_frame;     /* this pass draws a ?2026 frame the program ended: settled at vr_compose_end */
@@ -220,7 +227,6 @@ typedef struct vr_render {
     ULONG n_direct, n_text;
     struct BitMap *chip_bm;       /* planes_ok's bitmap check, made once a bitmap (S1) */
     PLANEPTR chip_plane0;
-    UBYTE chip_ok;
     /* the outline font for the cells the bitmap font cannot show (F1),
      * 0 for none; the owner opens and closes it (vr_set_outline) */
     struct vo_font *outline;
@@ -235,6 +241,7 @@ typedef struct vr_render {
     ULONG aa_buf_size;
     UBYTE blend_dest;             /* outline-blend-dest (1, default; vr_set_blend_dest): AA edges over a dithered bg
                                    * are shaded against the pen under each pixel (R6.A) */
+    UBYTE chip_ok;                /* planes_ok's verdict on chip_bm; beside blend_dest: no padding */
     ULONG aa_tile_ink;            /* the dither ink aa_tile_bits draws */
     ULONG n_aa_tile;              /* glyphs drawn through the tile path: R6.A's sentinel */
     ULONG n_aa;                   /* glyphs drawn antialiased: the reachability sentinel */
@@ -295,6 +302,9 @@ typedef struct vr_render {
  * then vr_redraw. */
 #define VR_KEEP 0xFFFFFFFFUL
 void vr_set_defaults(vr_render *r, ULONG fg_rgb, ULONG bg_rgb);
+/* W243: the defaults a program set (OSC 10/11): each an exact pen of its own while the screen has a free entry, the
+ * 16-colour reserve included, so the window and its strips show the colour asked for, not the nearest shared pen */
+void vr_set_program_defaults(vr_render *r, ULONG fg_rgb, ULONG bg_rgb);
 
 /* Blinking (SGR 5 slow, SGR 6 rapid, and a blinking cursor at the slow
  * rate): each phase, on or off, lasts this long. ECMA-48 (5th ed., 8.3.117):
@@ -331,6 +341,22 @@ void vr_palette_changed(vr_render *r);
  * way). A change gives the pens back to be chosen again; the caller then
  * redraws (vr_redraw). */
 void vr_set_dither(vr_render *r, int on);
+
+/* the profile's `copper-colours` (0 off, the default; 1 rows; 2 rows+plane) and `copper-pens` (k = 2, 4 or 8): the
+ * copper recolours k pens per text row on native screens of few colours. Phase 1 stores the setting only: off or
+ * on, the drawing is unchanged until copper/ca_amiga.c lands. */
+void vr_set_copper(vr_render *r, int mode, int k);
+/* the CA_* reason copper colours are off in this window (0: on, or the setting is off) */
+int vr_copper_why(const vr_render *r);
+/* that reason once, when it is new and not yet said in the window; else 0 */
+int vr_copper_news(vr_render *r);
+/* after the copper colours went off or came back (quiet rule): the rows with copper colours drawn again, nothing
+ * else (owner 2026-12-07: a full redraw wiped other programs' pixels; was owner V6's whole-window redraw) */
+void vr_copper_tick(vr_render *r);
+/* 1 while the copper colours are open but not showing (the worker's quiet rule has not let them on yet): only the
+ * frame clock calls vr_copper_tick, so the caller keeps it running (a window written once and left idle, e.g.
+ * `Type >XCON:`, never took its copper pens otherwise) */
+int vr_copper_waiting(const vr_render *r);
 
 /* R4, the profile's `outline-antialias`: an outline glyph from UP-Term's
  * own TrueType engine drawn with its coverage (on, the default): blended

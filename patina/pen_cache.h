@@ -22,6 +22,8 @@ static long pc_of(pen_cache *c, vr_best_fn best, void *u, unsigned long rgb)
 {
     int i;
     long p;
+    (void)vr_reserve_rule; /* pen_rule.h's 16-colour reserve and program-colour rules: not used here */
+    (void)vr_own_rule;
     for (i = 0; i < c->n; i++)
         if (c->rgb[i] == rgb)
             return c->pen[i];

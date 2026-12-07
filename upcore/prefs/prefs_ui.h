@@ -32,6 +32,7 @@ enum {
     PG_FG = 40, PG_FG_HEX = 41, PG_BG = 42, PG_BG_HEX = 43,
     PG_SELFG = 44, PG_SELFG_HEX = 45, PG_SELBG = 46, PG_SELBG_HEX = 47,
     PG_THEME = 48, PG_DITHER = 49, PG_PADDING = 50, PG_OUTLINE_AA = 51,
+    PG_COPPER = 52, PG_COPPER_PENS = 53,
     /* Palette: PG_PAL + i the swatch of entry i, PG_PAL_HEX + i its hex field */
     PG_PAL = 60, PG_PAL_HEX = 80,
     /* Keyboard */
@@ -50,7 +51,7 @@ enum {
     PC_HEX = 155, PC_SWATCH = 156, PC_OK = 157, PC_CANCEL = 158,
     PG_AM_GTHEME_CHOOSE = 159,
     PG_AM_FLAT = 160, PG_AM_FLATGAD = 161, PG_AM_FLATSIZE = 162, PG_AM_ICONSTYLE = 163, PG_AM_FLATSTATUS = 164,
-    PG_AM_BORDERBLANK = 165, PG_AM_ICONTEXT = 166, PG_AM_UIAA = 167, PG_AM_FLATPRIV = 168,
+    PG_AM_BORDERBLANK = 165, PG_AM_ICONTEXT = 166, PG_AM_UIAA = 167, PG_AM_FLATPRIV = 168, PG_AM_COPPER = 169,
     PN_NAME = 170, PN_OK = 171, PN_CANCEL = 172,
     PG_AM_MUSIC_CHOOSE = 175, PG_AM_DEMO_CHOOSE = 176, PG_AM_HIDE_CHOOSE = 177,
     PG_WINBORDER = 178, PG_WINTITLE = 179
@@ -58,9 +59,9 @@ enum {
 
 enum { PG_PAGE_GENERAL, PG_PAGE_COLORS, PG_PAGE_PALETTE, PG_PAGE_KEYBOARD, PG_PAGE_ADVANCED,
        PG_PAGE_PATINA, PG_PAGE_FLAT, PG_NPAGES };
-/* The one switch: a build with -DUP_FLAT_RELEASE turns the flat look off by default and leaves the Flat page (the last
- * page) out of the page cycle. Patina release kits stopped passing it (owner 2026-12-02: flat theme on again) and ship
- * flat on like dev builds; UP-Term's vtcon.mk still passes it to its own dist goals. */
+/* shortcut: Flat page hidden for Patina v1.1 (owner 2026-12-01), unhide when the flat look is finished.
+ * The one switch: release kits build with -DUP_FLAT_RELEASE (vtcon.mk, Patina Makefile: the dist goals), which turns the
+ * flat look off by default and leaves the Flat page (the last page) out of the page cycle. Dev builds keep both on. */
 #ifdef UP_FLAT_RELEASE
 #define PG_FLAT_SHOWN 0
 #define SD_FLAT_DEFAULT "off"
@@ -140,6 +141,9 @@ const pg_item *pg_for_key(int page, int key);
 /* The page the command line asks for: the keyword PATINA (any case, blanks around) opens the Patina page;
  * anything else, and no arguments, the first page. */
 int pg_page_for_args(const char *args);
+/* The launcher's argument COPPER="<words>": why this window's copper colours are refused.
+ * Copies the words into out (n bytes) and returns 1; 0 and an empty out when absent. */
+int pg_copper_why_arg(const char *args, char *out, int n);
 
 /* ---- layout ------------------------------------------------------------------ */
 typedef struct pl_box { int x, y, w, h; } pl_box;
