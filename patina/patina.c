@@ -42,6 +42,7 @@
 #include "menu_open.h"
 #include "bar.h"
 #include "themewin.h"
+#include "copper.h"
 #include "barconf_dos.h"
 #include "status_core.h"
 #include "shot.h"
@@ -115,6 +116,7 @@ static void style_load(void)
     g_style = amconf_style(p);
     g_term_menu = amconf_term_menu(p);
     g_borderblank = amconf_flat_index(p, AM_BORDERBLANK) != 0;
+    cop_want(amconf_copper(p));
     amconf_return(p);
 }
 
@@ -367,6 +369,7 @@ static void status_text(char *out, long cap, int bar_status)
         val[9] = shot_count();
         val[10] = note_posted();
         val[11] = tick_count();
+        val[12] = cop_status();
     }
     status_line(bar_status, val, out, cap);
 }

@@ -223,8 +223,14 @@ PATINA_PY_TESTS := \
   tests/test_wb_absent_restore.py \
   tests/test_win_refresh.py
 
-test: $(BUILD)/patina_host
-	./$(BUILD)/patina_host $(ONLY)
+# patina/copper_core.c with the copied piccopper.c/cband.c (gnu99 like vtcon's test_cband) for ONLY=copper
+$(BUILD)/copper_host: tests/test_copper_core.c patina/copper_core.c patina/copper_core.h upcore/copper/cband.c upcore/copper/cband.h upcore/copper/piccopper.c upcore/copper/piccopper.h
+	@mkdir -p $(BUILD)
+	$(HOSTCC) -std=gnu99 -Wall -Wextra -Werror -Wno-unused-parameter -O1 -g -Iupcore -o $@ tests/test_copper_core.c
+
+test: $(BUILD)/patina_host $(BUILD)/copper_host
+	@if [ "$(ONLY)" != copper ]; then ./$(BUILD)/patina_host $(ONLY); fi
+	@if [ -z "$(ONLY)" ] || [ "$(ONLY)" = copper ]; then ./$(BUILD)/copper_host; fi
 	@if [ -z "$(ONLY)" ]; then set -e; for t in $(PATINA_PY_TESTS); do $(TEST_PY) -I $$t; done; fi
 
 clean:

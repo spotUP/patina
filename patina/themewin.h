@@ -36,6 +36,9 @@ void tw_describe(char *out, int cap);
 /* The pen of a theme role (MT_BG, MT_TEXT, MT_SELTEXT, MT_BORDER_ROLE, MT_OK, MT_FAIL): a role the screen had no pen
  * for answers a safe fallback. Valid while a helper window is open. */
 long tw_pen(int role);
+/* the theme colour (0xRRGGBB) of a role; tw_override makes win draw with pen[role] (-1: the theme's) until pen 0 */
+unsigned long tw_rgb(int role);
+void tw_override(struct Window *win, const long *pen);
 
 /* Drawing, in window coordinates. tw_text draws s with its baseline one pixel below the font's, fg on bg. */
 void tw_text(struct Window *win, int x, const char *s, int fg, int bg);

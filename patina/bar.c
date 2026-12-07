@@ -32,6 +32,7 @@
 #include "proclaunch.h"
 #include "poll_timer.h"
 #include "themewin.h"
+#include "copper.h"
 #include "menu_theme.h"
 #include "config/keymap.h"
 #include "config/upconf.h"
@@ -408,6 +409,7 @@ static void paint_dirty(void)
 static void paint_all(void)
 {
     int i;
+    cop_bar(g_win);
     tw_fill(g_win, 0, 0, g_win->Width - 1, g_win->Height - 1, MT_BG);
     for (i = 0; i < g_bar.n; i++)
         g_bar.seg[i].dirty = 1;
@@ -519,6 +521,7 @@ void bar_close(void)
     idle_stop();
     pt_close(&g_poll);
     if (g_win) {
+        cop_close();
         tw_close(g_win);
         g_win = 0;
     }
@@ -574,6 +577,8 @@ void bar_timer_serve(unsigned long sigs)
     int n;
     if (!g_win || !g_scr || !pt_fired(&g_poll, sigs))
         return;
+    if (cop_bar(g_win)) /* screen palette, height or LACE moved: the band follows, the bar repaints */
+        paint_all();
     n = front_layers(lyr, BAR_LAYERS_MAX);
     if (bar_covered(g_win->LeftEdge, g_win->TopEdge, g_win->LeftEdge + g_win->Width - 1,
                     g_win->TopEdge + g_win->Height - 1, lyr, n)) {
