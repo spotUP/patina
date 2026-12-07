@@ -3,7 +3,7 @@
 #include <string.h>
 
 static const char *const status_key[STATUS_NVALS] = { "hits=", " rows=", " enabled=", " active=", " wins=", " snaps=",
-    " bar=", " wbpens=", " wbrefused=", " shots=", " notes=", " ticks=" };
+    " bar=", " wbpens=", " wbrefused=", " shots=", " notes=", " ticks=", " copper=" };
 static const char *const bar_key[BARSTATUS_NVALS] = { "bar=", " draws=", " panels=", " launches=", " raises=", " ticks=", " net=",
     " strut_opens=", " strut_clamped=", " strut_zoom=" };
 

@@ -105,6 +105,28 @@ static void pens_release(void)
         }
 }
 
+/* PATINA-COPPER-BANDS: one window (the bar) may draw with copper-picked pens in place of the theme's */
+static struct Window *g_ovwin;
+static long g_ovpen[MT_ROLES];
+
+void tw_override(struct Window *win, const long *pen)
+{
+    int i;
+    g_ovwin = pen ? win : 0;
+    for (i = 0; pen && i < MT_ROLES; i++)
+        g_ovpen[i] = pen[i];
+}
+
+static long win_pen(struct Window *win, int role)
+{
+    return (win && win == g_ovwin && g_ovpen[role] >= 0) ? g_ovpen[role] : tw_pen(role);
+}
+
+unsigned long tw_rgb(int role)
+{
+    return (unsigned long)g_rgb[role];
+}
+
 long tw_pen(int role)
 {
     return role >= 0 && role < MT_ROLES ? g_pen[role] : 1;
@@ -199,15 +221,15 @@ int tw_text_px(struct Window *win, const char *s)
 void tw_text(struct Window *win, int x, const char *s, int fg, int bg)
 {
     struct RastPort *rp = win->RPort;
-    SetAPen(rp, (ULONG)tw_pen(fg));
-    SetBPen(rp, (ULONG)tw_pen(bg));
+    SetAPen(rp, (ULONG)win_pen(win, fg));
+    SetBPen(rp, (ULONG)win_pen(win, bg));
     Move(rp, x, rp->TxBaseline + 1);
     Text(rp, (STRPTR)s, (ULONG)strlen(s));
 }
 
 void tw_fill(struct Window *win, int x0, int y0, int x1, int y1, int role)
 {
-    SetAPen(win->RPort, (ULONG)tw_pen(role));
+    SetAPen(win->RPort, (ULONG)win_pen(win, role));
     RectFill(win->RPort, x0, y0, x1, y1);
 }
 

@@ -18,6 +18,7 @@ static void test_fit(void)
      * and lost ticks=); the last key must survive whole */
     CHECK(status_line(0, five, out, sizeof out) <= REXX_HOST_OUT);
     CHECK(strstr(out, " ticks=99999") != 0);
+    CHECK(strstr(out, " copper=99999") != 0);
     CHECK(status_line(0, mid, out, sizeof out) <= REXX_HOST_OUT);
     /* BAR STATUS likewise holds 5 digit counters with the strut keys last */
     CHECK(status_line(1, five, out, sizeof out) <= REXX_HOST_OUT);
@@ -36,10 +37,10 @@ static void test_fit(void)
 
 static void test_keys(void)
 {
-    long v[STATUS_NVALS] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 };
+    long v[STATUS_NVALS] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 };
     char out[REXX_HOST_OUT];
     status_line(0, v, out, sizeof out);
-    CHECK_STR(out, "hits=1 rows=2 enabled=3 active=4 wins=5 snaps=6 bar=7 wbpens=8 wbrefused=9 shots=10 notes=11 ticks=12");
+    CHECK_STR(out, "hits=1 rows=2 enabled=3 active=4 wins=5 snaps=6 bar=7 wbpens=8 wbrefused=9 shots=10 notes=11 ticks=12 copper=13");
     CHECK(strstr(out, "draws=") == 0 && strstr(out, "panels=") == 0 && strstr(out, "launches=") == 0 && strstr(out, "raises=") == 0);
 }
 
