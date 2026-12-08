@@ -33,12 +33,13 @@ If WARN
   Quit 20
 EndIf
 ; the icon images of the flat Workbench (patina-icons splices them into .info files) and their licences
-MakeDir >NIL: Flat:Icons Flat:Licenses
+MakeDir >NIL: Flat:Icons Flat:Licenses Flat:Licenses/lucide
 Copy lucide/lucide.dat lucide/outline.dat Flat:Icons CLONE QUIET
 If WARN
   Quit 20
 EndIf
-Copy lucide Flat:Licenses/lucide ALL CLONE QUIET PAT ~(#?.dat)
+; by name: Copy on 3.1 and 3.2 has no PAT keyword (PFP-5-F1, "Wildcard destination invalid")
+Copy lucide/LICENSE lucide/SOURCE.txt Flat:Licenses/lucide CLONE QUIET
 If WARN
   Quit 20
 EndIf
