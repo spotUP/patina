@@ -82,7 +82,7 @@ static const char ver[] = "$VER: patina-gui " PATINA_VERSION " (" PATINA_DATE ")
 long __stack = GUI_STACK;
 const char patina_gui_stack_cookie[] = "$STACK: " GUI_STR(GUI_STACK);
 
-#define USAGE "usage: patina-gui menu [node [at AX AY]] | viewer | welcome | help | serve\n"
+#define USAGE "usage: patina-gui menu [node [at AX AY]] | viewer | welcome | help | serve (no argument: menu)\n"
 #define MAX_LINES 200
 #define EDIT_MAX 80
 #define PUT_MAX 384          /* the longest label put() cuts */
@@ -2465,6 +2465,7 @@ int main(int argc, char **argv)
 {
     (void)ver;
     int rc;
+    const char *mode;
 
     lf_init();
     mg_relabel = lf_setting_relabel;       /* the window is sized from the text the rows paint */
@@ -2473,8 +2474,9 @@ int main(int argc, char **argv)
         PutStr((STRPTR) USAGE);
         return 0;
     }
-    if (argc < 2 || (strcmp(argv[1], "menu") && strcmp(argv[1], "viewer") && strcmp(argv[1], "welcome") &&
-                      strcmp(argv[1], "help") && strcmp(argv[1], "serve"))) {
+    mode = argc < 2 ? "menu" : argv[1]; /* no argument (Shell or Workbench): the settings window, the way in for a Flat-only install */
+    if ((strcmp(mode, "menu") && strcmp(mode, "viewer") && strcmp(mode, "welcome") &&
+                      strcmp(mode, "help") && strcmp(mode, "serve"))) {
         PutStr((STRPTR) USAGE);
         return 5;
     }
@@ -2483,13 +2485,13 @@ int main(int argc, char **argv)
     if (!IntuitionBase || !GfxBase) {
         PutStr((STRPTR) "patina-gui: needs AmigaOS 3.0 or newer\n");
         rc = 20;
-    } else if (!strcmp(argv[1], "serve"))
+    } else if (!strcmp(mode, "serve"))
         rc = serve();
     else {
         int ax = 0, ay = 0, anchored;
         /* `menu <node> at AX AY`: the cold path of an anchored open (the bar's panel) */
         anchored = ms_anchor_args(argc, argv, 3, &ax, &ay);
-        rc = gui_open(!strcmp(argv[1], "viewer") ? 1 : !strcmp(argv[1], "welcome") ? 2 : !strcmp(argv[1], "help") ? 3 : 0, argc > 2 && strcmp(argv[2], "root") ? argv[2] : "", anchored, ax, ay);
+        rc = gui_open(!strcmp(mode, "viewer") ? 1 : !strcmp(mode, "welcome") ? 2 : !strcmp(mode, "help") ? 3 : 0, argc > 2 && strcmp(argv[2], "root") ? argv[2] : "", anchored, ax, ay);
     }
     ix_pkg_free(&ixs);
     if (GfxBase)

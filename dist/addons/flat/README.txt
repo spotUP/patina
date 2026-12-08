@@ -3,6 +3,8 @@ Flat: the flat look of Patina for the AmigaOS 3 Workbench, on its own
 Contents: patina-flat (the flat look of windows, gadgets and icons), patina-icons (the icon applier), patina-gui
 (the Flat Look settings and theme chooser), the colour themes and the Phosphor and Lucide icon sets.
 
+To open the settings, run Flat:patina-gui (no argument needed; it opens the same window as patina-gui menu).
+
 Needs no UP-Term: it installs on a plain Workbench. Install asks for one drawer (SYS:Flat unless you pick
 another), copies everything there and assigns it as Flat:. It adds a Flat block to S:Startup-Sequence before IPrefs
 (Assign Flat: to the drawer, then Flat:patina-flat BOOT; guarded: it runs only while the drawer holds patina-flat)
