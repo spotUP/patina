@@ -2245,6 +2245,8 @@ static int gui_open(int viewer, const char *node, int anchored, int ax, int ay)
     lf_load_listers(&ixs);
     gt_dos_load_rows(&ixs);
     menu_cond = mn_cond(upactive_terminal_present(0), upactive_dopus_present(), upactive_workbench_present());   /* a plain Intuition window: never in the MRU */
+    if (!desk_dos_exists_quiet(MN_PATINA_BIN))
+        menu_cond |= MN_COND_FLAT;   /* PFP-3c: the stand-alone Flat package (no up-patina): the Flat Look rows only */
     {   /* a scan that runs already (started from a menu that closed on deactivation) is shown too */
         ix_prog p0;
         int alive0 = 0, have0 = ixw_snapshot(&p0, &alive0);

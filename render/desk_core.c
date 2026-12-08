@@ -115,6 +115,22 @@ int desk_icons_state(int on, int outline)
     return on ? (outline ? 2 : 1) : 0;
 }
 
+const char *desk_prog_path(char *buf, int cap, const char *prog, int (*exists)(const char *path))
+{
+    int i;
+    for (i = 0; i < 2; i++) {
+        const char *dir = i ? DESK_UPTERM_BIN : DESK_FLAT_DIR;
+        buf[0] = 0;
+        if ((int)(strlen(dir) + strlen(prog)) < cap) {
+            strcpy(buf, dir);
+            strcat(buf, prog);
+        }
+        if (i || (exists && buf[0] && exists(buf)))
+            break;
+    }
+    return buf;
+}
+
 void desk_flat_state(int light, int flat, int gadgets, int aa, flat_state *s)
 {
     unsigned char t, l, b;

@@ -1852,6 +1852,22 @@ static void the_workbench_group_needs_its_port(void)
     CHECK(node_has("screens", "UP-Term own screen", mn_cond(1, 0, 0)));
 }
 
+/* PFP-3c: patina-gui from the stand-alone Flat package (no up-patina, MN_COND_FLAT set) shows Flat Look, the Theme Editor,
+ * the Patina theme picker and Help only; the full install shows the whole tree. */
+static void flat_only_menu_keeps_the_flat_rows(void)
+{
+    int flat = mn_cond(0, 0, 1) | MN_COND_FLAT;
+    CHECK(mn_flat_row("settings.flat") && mn_flat_row("settings.theme.swatches") && mn_flat_row("style.theme") && mn_flat_row("help"));
+    CHECK(!mn_flat_row("settings.flatx") && !mn_flat_row("settings.general") && !mn_flat_row("style.terminal.theme") && !mn_flat_row("quit"));
+    CHECK_INT(mn_row_needs(KA_SETTINGS, "settings.flat"), 0);
+    CHECK(node_has("", "Settings", flat) && node_has("", "Help", flat) && node_has("", "Style", flat));
+    CHECK(!node_has("", "Apps", flat) && !node_has("", "Workbench", flat) && !node_has("", "Screens", flat) && !node_has("", "Quit Patina", flat));
+    CHECK(node_has("settings", "Flat Look", flat) && node_has("settings", "Theme Editor", flat));
+    CHECK(!node_has("settings", "General", flat) && !node_has("settings", "Patina", flat));
+    CHECK(node_has("style", "Patina theme", flat) && !node_has("style", "Terminal", flat));
+    CHECK(node_has("", "Apps", mn_cond(0, 0, 1)) && node_has("settings", "General", mn_cond(0, 0, 1)));
+}
+
 /* Apps > Editor (run:nvim) started nothing: nvim is on vsh's $PATH (UP-Term:nvim/bin), not on the AmigaDOS
  * path SystemTags searched. The leaf runs through the UP-Term shell, as a tab would. */
 static void a_run_row_starts_its_command_through_the_upterm_shell(void)
@@ -2696,6 +2712,7 @@ void suite_keymap_patina(void)
     a_leaf_window_spec_names_the_front_public_screen();
     the_dopus_group_needs_a_port();
     the_workbench_group_needs_its_port();
+    flat_only_menu_keeps_the_flat_rows();
     a_dopus_script_without_a_port_has_a_notice();
     a_hotkey_dopus_script_without_a_port_shows_the_notice_window();
     a_run_row_starts_its_command_through_the_upterm_shell();

@@ -498,6 +498,19 @@ int desk_dos_splash_open(void)
     return dk_wb_windows(1) > 0;
 }
 
+int desk_dos_exists_quiet(const char *path)
+{
+    struct Process *me = (struct Process *)FindTask(0);
+    APTR oldwin = me->pr_WindowPtr;
+    BPTR l;
+    me->pr_WindowPtr = (APTR)-1;        /* PFP-3c: an absent Flat: or UP-Term: assign is a miss, not a requester */
+    l = Lock((STRPTR)path, ACCESS_READ);
+    me->pr_WindowPtr = oldwin;
+    if (l)
+        UnLock(l);
+    return l != 0;
+}
+
 /* WBRESET-HOLD: 1 while DOpus is installed (the DOpus5: assign exists) but its port is not up yet; Patina's start holds, as for the splash */
 int desk_dos_dopus_pending(void)
 {
@@ -887,17 +900,19 @@ static void dk_icons_sync(int on, int outline)
 {
     static int last = -1;
     int state = desk_icons_state(on, outline);
+    char prog[64], line[80];
     if (state == last) return;                 /* a change of the icon style while on runs APPLY again: it reads the pref itself */
     last = state;
+    desk_prog_path(prog, (int)sizeof prog, "patina-icons", desk_dos_exists_quiet);
+    sprintf(line, "%s %s", prog, on ? "APPLY" : "RESTORE");
     if (on) {
         desk_dos_icons_apply++;
-        pl_start(PL_BIN_DIR "/patina-icons APPLY", PL_BIN_DIR "/patina-icons", 16384, "patina-icons");     /* its $STACK cookie (rule 6) */
     } else {
         desk_dos_icons_restore++;
         dopustb_env_restore();                   /* new listers back on the stock toolbar */
         dopustb_arrow_restore();                 /* the DOpus toolbar arrow back to the stock file; shows at the next DOpus start */
-        pl_start(PL_BIN_DIR "/patina-icons RESTORE", PL_BIN_DIR "/patina-icons", 16384, "patina-icons");
     }
+    pl_start(line, prog, 16384, "patina-icons");     /* its $STACK cookie (rule 6) */
 }
 
 /* changed_only: the prefs-file notify path (desk_dos_flat_sync): write and redraw only when the block's fields differ, so a keymap edit
@@ -916,11 +931,14 @@ static int dk_flat_pens(const gtheme *th);
 static void dk_flat_start(int flat, int gad, const gtheme *th)
 {
     int t, up = 0;
+    char prog[64], line[80];
     if (!flat && !gad)
         return;
     desk_dos_flat_starts++;
     am_sentinel("PATINA_FLAT_START", (long)desk_dos_flat_starts);
-    pl_start(PL_BIN_DIR "/patina-flat BOOT", PL_BIN_DIR "/patina-flat", 32768, "patina-flat");   /* its $STACK cookie (rule 6) */
+    desk_prog_path(prog, (int)sizeof prog, "patina-flat", desk_dos_exists_quiet);
+    sprintf(line, "%s BOOT", prog);
+    pl_start(line, prog, 32768, "patina-flat");   /* its $STACK cookie (rule 6) */
     for (t = 0; t < DK_FLAT_WAIT_TICKS && !up; t += 5) {
         Forbid();
         up = FindSemaphore((STRPTR)FLAT_SEM_NAME) != 0;

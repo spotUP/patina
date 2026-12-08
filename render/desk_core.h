@@ -55,6 +55,12 @@ uc_u32 desk_knob_rgb(const gtheme *t);
 /* The icon applier's state: 0 originals (flat off), 1 Filled applied, 2 Outline applied. The desk re-runs patina-icons when it changes,
  * so a switch of the icon style while flat is on applies the other set at once. */
 int desk_icons_state(int on, int outline);
+/* PFP-3c: the sibling programs (patina-flat, patina-icons) live in Flat: (the stand-alone Flat package, its drawer root) and, in an
+ * install from before Flat, in UP-Term:bin. buf = "Flat:<prog>" when exists says it is there, else "UP-Term:bin/<prog>"; returns buf.
+ * exists must open no "insert volume" requester (either assign may be absent). */
+#define DESK_FLAT_DIR "Flat:"
+#define DESK_UPTERM_BIN "UP-Term:bin/"
+const char *desk_prog_path(char *buf, int cap, const char *prog, int (*exists)(const char *path));
 
 /* Pen plan (lucide icons L6): which screen pens the desktop uses beyond the DrawInfo pens, per screen depth (EHB counts as 5).
  * button = the flat button fill (DK_SELECTION), backdrop = the Workbench backdrop tone (FLAT-COLOUR-OVERHAUL: its own pen DK_BACKDROP, nothing draws with it; a WBPattern tile is 3 planes, so its pen is below 8 but it is the SCREEN pen 2^depth-8+pen
