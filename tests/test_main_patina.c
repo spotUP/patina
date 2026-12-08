@@ -17,6 +17,7 @@ void suite_barconf(void);
 void suite_note_core(void);
 void suite_flat_core_patina(void);
 void suite_flat_role_core(void);
+void suite_ssblock(void);
 void suite_iclabel(void);
 void suite_richaa(void);
 void suite_iconfile(void);
@@ -58,6 +59,7 @@ static const h_suite suites[] = {
     { "note_core", suite_note_core },
     { "flat_core_patina", suite_flat_core_patina },
     { "flat_role_core", suite_flat_role_core },
+    { "ssblock", suite_ssblock },
     { "iclabel", suite_iclabel },
     { "richaa", suite_richaa },
     { "iconfile", suite_iconfile },

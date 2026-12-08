@@ -1800,7 +1800,7 @@ static void test_pens_leave_three_free(void)
     size_t n = 0;
     int i, got = 0;
     FILE *f;
-    (void)vr_obtain_rule;
+    (void)vr_obtain_rule; (void)vr_own_rule;   /* pen_rule.h's other rules: not used here */
     for (i = 0; i < 16; i++) f3_used[i] = i < 8;
     for (i = 8; i < 16; i++) got += vr_reserve_rule(f3_own, f3_free, f3_drop, 0, (unsigned long)i, 1) >= 0;
     CHECK(VR_PEN_RESERVE == 3);

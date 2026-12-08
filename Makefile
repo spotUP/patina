@@ -118,6 +118,7 @@ PATINA_HOST_SRC := \
   patina/note_core.c \
   patina/pkgs_core.c \
   patina/richaa_core.c \
+  patina/ssblock_core.c \
   patina/roundaa_core.c \
   patina/shot_core.c \
   patina/status_core.c \
@@ -149,6 +150,7 @@ PATINA_HOST_SRC := \
   tests/test_flat_core.c \
   tests/test_flat_core_patina.c \
   tests/test_flat_role_core.c \
+  tests/test_ssblock.c \
   tests/test_gthemes.c \
   tests/test_gthemes_patina.c \
   tests/test_help_core.c \
