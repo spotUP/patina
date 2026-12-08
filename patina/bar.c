@@ -28,6 +28,7 @@
 #include "act.h"
 #include "tick.h"
 #include "config/cxdesc.h"
+#include "desk_dos.h"
 #include "barconf_core.h"
 #include "proclaunch.h"
 #include "poll_timer.h"
@@ -590,12 +591,12 @@ void bar_timer_serve(unsigned long sigs)
 
 static void act_panel(const char *node)
 {
-    char line[KM_ID + 160];
+    char line[KM_ID + 160], gd[128];
     int text = 0, ax, ay;
     bar_panel_anchor(g_scr->Width, g_win->TopEdge, &ax, &ay);
     g_panels++;
     /* the cold path runs this line, so it names the program (an empty line started nothing) */
-    if (!cx_menu_cmd(line, sizeof line, g_dir, KA_MENU, node, UC_MENU_GRAPHICAL, &text))
+    if (!cx_menu_cmd(line, sizeof line, g_dir, desk_dos_gui_dir(gd, sizeof gd, g_dir), KA_MENU, node, UC_MENU_GRAPHICAL, &text))
         line[0] = 0;
     act_menu_open_at(g_dir, 0, KA_MENU, node, line, BAR_PANEL_COLS, BAR_PANEL_ROWS, ax, ay);
 }

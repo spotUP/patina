@@ -30,6 +30,8 @@ void desk_dos_flat_sync(void);
 int desk_dos_flat_ensure(void);
 /* 1 when path exists; no "insert volume" requester when its assign or volume is absent (PFP-3c: Flat:, UP-Term:) */
 int desk_dos_exists_quiet(const char *path);           /* FLAT-ABSENT-AT-BOOT: start patina-flat when a flat switch is on and none runs */
+/* PFP-15: desk_gui_dir with desk_dos_exists_quiet: the directory to run patina-gui from, own = the caller's program directory */
+const char *desk_dos_gui_dir(char *buf, int cap, const char *own);
 int desk_dos_flat_wanted(void);           /* 1 when a flat switch (flat look or flat gadgets) is on in the prefs */
 /* S92-PENS-BOOT-ORDER: 1 when patina-flat's holder owns scr's pens 4-15 (ip_holder_owns_roles): a client there picks pens with
  * vr_pen_find and obtains none, or it takes them before the holder's exclusive ObtainPen and the holder gets nothing */

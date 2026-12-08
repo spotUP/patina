@@ -574,12 +574,12 @@ static void menu_style_commands(void)
     int i, text;
     for (i = 0; i < 6; i++) {
         text = -1;
-        CHECK(cx_menu_cmd(out, sizeof(out), "UP-Term:bin", t[i].kind, t[i].node, t[i].style, &text));
+        CHECK(cx_menu_cmd(out, sizeof(out), "UP-Term:bin", "UP-Term:bin", t[i].kind, t[i].node, t[i].style, &text));
         CHECK_STR(out, t[i].want);
         CHECK_INT(text, t[i].text);
     }
-    CHECK(!cx_menu_cmd(out, sizeof(out), "UP-Term:bin", KA_RUN, "", UC_MENU_TEXT, &text));
-    CHECK(!cx_menu_cmd(out, 20, "UP-Term:bin", KA_VIEWER, "", UC_MENU_TEXT, &text));
+    CHECK(!cx_menu_cmd(out, sizeof(out), "UP-Term:bin", "UP-Term:bin", KA_RUN, "", UC_MENU_TEXT, &text));
+    CHECK(!cx_menu_cmd(out, 20, "UP-Term:bin", "UP-Term:bin", KA_VIEWER, "", UC_MENU_TEXT, &text));
 }
 
 static void menu_style_parse(void)
@@ -618,7 +618,7 @@ static void menu_in_terminal_setting(void)
     CHECK_INT(cx_menu_style(UC_MENU_MINIMAL, UC_TERMMENU_TEXT, 0, 1), UC_MENU_MINIMAL);
     /* through the command builder: the program that would run */
     style = cx_menu_style(UC_MENU_GRAPHICAL, UC_TERMMENU_TEXT, 1, 0);
-    CHECK(cx_menu_cmd(out, sizeof(out), "UP-Term:bin", KA_MENU, "", style, &text));
+    CHECK(cx_menu_cmd(out, sizeof(out), "UP-Term:bin", "UP-Term:bin", KA_MENU, "", style, &text));
     CHECK_STR(out, "\"UP-Term:bin/patina-menu\" menu root");
     CHECK_INT(text, 1);
     /* the setting's value parser: text unless graphical */
@@ -2781,7 +2781,7 @@ static void minimal_mode_reaches_the_program(void)
 
     style = upconf_menu_style(conf, (long)strlen(conf));
     CHECK_INT(style, UC_MENU_MINIMAL);
-    CHECK(cx_menu_cmd(out, sizeof(out), "UP-Term:bin", KA_MENU, "apps", style, &text));
+    CHECK(cx_menu_cmd(out, sizeof(out), "UP-Term:bin", "UP-Term:bin", KA_MENU, "apps", style, &text));
     CHECK_STR(out, "\"UP-Term:bin/patina-gui\" menu apps");
     CHECK_INT(text, 0);
 

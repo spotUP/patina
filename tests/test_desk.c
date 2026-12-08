@@ -2252,6 +2252,23 @@ static void test_desk_prog_path(void)
     CHECK_STR(desk_prog_path(tiny, (int)sizeof tiny, "patina-flat", prog_in_flat), "");   /* no room: empty, never cut */
 }
 
+/* PFP-15: patina-gui moved to the up-flat package; the commodity and patina-menu run it from their own drawer only when it is there */
+static int gui_beside(const char *path) { return !strcmp(path, "UP-Term:bin/patina-gui") || !strcmp(path, "Flat:patina-gui"); }
+static int gui_in_flat(const char *path) { return !strcmp(path, "Flat:patina-gui"); }
+
+static void test_desk_gui_dir(void)
+{
+    char buf[64], tiny[4];
+    CHECK_STR(desk_gui_dir(buf, (int)sizeof buf, "UP-Term:bin", gui_beside), "UP-Term:bin");   /* an install from before up-flat */
+    CHECK_STR(desk_gui_dir(buf, (int)sizeof buf, "SYS:Flat", gui_beside), "Flat:");            /* SYS:Flat/patina-gui absent here */
+    CHECK_STR(desk_gui_dir(buf, (int)sizeof buf, "UP-Term:bin", gui_in_flat), "Flat:");
+    CHECK_STR(desk_gui_dir(buf, (int)sizeof buf, "Work:", gui_in_flat), "Flat:");
+    CHECK_STR(desk_gui_dir(buf, (int)sizeof buf, "UP-Term:bin", prog_nowhere), "SYS:Flat/");   /* Flat: unassigned */
+    CHECK_STR(desk_gui_dir(buf, (int)sizeof buf, "", gui_in_flat), "Flat:");
+    CHECK_STR(desk_gui_dir(buf, (int)sizeof buf, "UP-Term:bin", 0), "SYS:Flat/");
+    CHECK_STR(desk_gui_dir(tiny, (int)sizeof tiny, "UP-Term:bin", gui_beside), "");          /* no room: empty, never cut */
+}
+
 /* S31-START-APPLY (rig 55, 2026-11-02): Patina started with desktop-theme, flat-system-look and flat-window-gadgets on, on a fresh 3.2 system
  * (no ENV:Sys/Workbench.prefs, no wbpattern.prefs), kept the backdrop pattern, the icon frame and the volume gauge: only a theme pick wrote them.
  * The start plan must name the Workbench.prefs (border + gauge) and the backdrop, and the files those writes make must leave nothing to do. */
@@ -2628,6 +2645,7 @@ void suite_desk(void)
     desk_pen_set_light(0);   /* MODE-PEN-LAYOUT: probe_theme is dark; another suite may leave the light map set */
     test_desk_icons_state();
     test_desk_prog_path();
+    test_desk_gui_dir();
     test_desk_palette();
     test_desk_tile_pen();
     test_desk_live_pen_src();

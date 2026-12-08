@@ -615,15 +615,16 @@ static int run_detached(const km_menu *m, const lf_ui *ui)
     return start_detached(line, m->label, ui);
 }
 
-/* viewer: patina-gui by its full path from the directory this program was loaded from (the commodity's own
- * launch, patina.c dir_resolve + cx_helper_cmd), no shell and no PATH. */
+/* viewer: patina-gui by its full path, no shell and no PATH: from the directory this program was loaded from when
+ * patina-gui is there, else from the up-flat package (Flat:, SYS:Flat), as the commodity does (desk_dos_gui_dir, PFP-15). */
 static int run_viewer(const km_menu *m, const lf_ui *ui)
 {
-    char dir[128], line[256];
+    char dir[128], gd[128], line[256];
     BPTR l = GetProgramDir();
-    if (!l || !NameFromLock(l, (STRPTR)dir, sizeof dir) || !lf_gui_command(line, sizeof line, dir, m->kind == KA_GUI ? m->arg : "viewer")) {
+    if (!l || !NameFromLock(l, (STRPTR)dir, sizeof dir) ||
+        !lf_gui_command(line, sizeof line, desk_dos_gui_dir(gd, sizeof gd, dir), m->kind == KA_GUI ? m->arg : "viewer")) {
         if (ui && ui->refused)
-            ui->refused(ui->ctx, m->label, UPREQ_FAILED, "patina-gui is not beside this program");
+            ui->refused(ui->ctx, m->label, UPREQ_FAILED, "cannot build the patina-gui path");
         return UPREQ_FAILED;
     }
     return start_detached(line, m->label, ui);

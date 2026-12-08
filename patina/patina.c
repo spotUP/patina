@@ -148,7 +148,7 @@ static void tile_boot(void)
  * text one in its own terminal window sized from the tree, the graphical one in its own window. */
 static int act_menu_kind(int kind, const char *node)
 {
-    char line[KM_ID + 160];
+    char line[KM_ID + 160], gd[128];
     int text = 0, cols = VIEWER_COLS, rows = VIEWER_ROWS, in_term = 0, full = 0;
     static int open_kind = -1;
     static char open_node[KM_ID];
@@ -159,7 +159,7 @@ static int act_menu_kind(int kind, const char *node)
     open_kind = kind;
     strncpy(open_node, node, sizeof open_node - 1);
     win_active_terminal(&in_term, &full);
-    if (!cx_menu_cmd(line, sizeof(line), g_dir, kind, node, cx_menu_style(g_style, g_term_menu, in_term, full), &text))
+    if (!cx_menu_cmd(line, sizeof(line), g_dir, desk_dos_gui_dir(gd, sizeof gd, g_dir), kind, node, cx_menu_style(g_style, g_term_menu, in_term, full), &text))
         return 0;
     win_ticket_take();   /* K5a: the menu is about to become the active window; win: rows act on this one */
     if (!text)
@@ -288,9 +288,9 @@ static void start_windows(void)
 static void welcome_maybe(void)
 {
     am_prefs *p;
-    char line[KM_ID + 160];
+    char line[KM_ID + 160], gd[128];
     p = amconf_borrow();
-    if (hc_should_welcome(p) && cx_helper_cmd(line, sizeof line, g_dir, "patina-gui", "welcome"))
+    if (hc_should_welcome(p) && cx_helper_cmd(line, sizeof line, desk_dos_gui_dir(gd, sizeof gd, g_dir), "patina-gui", "welcome"))
         act_run(line);
     amconf_return(p);
 }
@@ -457,8 +457,8 @@ static int do_row(int row)
         break;
     }
     case KA_GUI: {
-        char gl[KM_ID + 160];
-        ok = cx_helper_cmd(gl, sizeof gl, g_dir, "patina-gui", b->arg) && act_run(gl);
+        char gl[KM_ID + 160], gd[128];
+        ok = cx_helper_cmd(gl, sizeof gl, desk_dos_gui_dir(gd, sizeof gd, g_dir), "patina-gui", b->arg) && act_run(gl);
         break;
     }
     case KA_PATINA:

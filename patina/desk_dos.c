@@ -511,6 +511,11 @@ int desk_dos_exists_quiet(const char *path)
     return l != 0;
 }
 
+const char *desk_dos_gui_dir(char *buf, int cap, const char *own)
+{
+    return desk_gui_dir(buf, cap, own, desk_dos_exists_quiet);
+}
+
 /* WBRESET-HOLD: 1 while DOpus is installed (the DOpus5: assign exists) but its port is not up yet; Patina's start holds, as for the splash */
 int desk_dos_dopus_pending(void)
 {

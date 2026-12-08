@@ -131,6 +131,31 @@ const char *desk_prog_path(char *buf, int cap, const char *prog, int (*exists)(c
     return buf;
 }
 
+const char *desk_gui_dir(char *buf, int cap, const char *own, int (*exists)(const char *path))
+{
+    char path[160];
+    int ol = own ? (int)strlen(own) : 0;
+    buf[0] = 0;
+    if (ol > 0 && ol + 1 + (int)strlen(DESK_GUI_PROG) < (int)sizeof path) {
+        strcpy(path, own);
+        if (own[ol - 1] != ':' && own[ol - 1] != '/')
+            strcat(path, "/");
+        strcat(path, DESK_GUI_PROG);
+        if (exists && exists(path)) {
+            if (ol < cap)
+                strcpy(buf, own);
+            return buf;
+        }
+    }
+    if (exists && exists(DESK_FLAT_DIR DESK_GUI_PROG))
+        own = DESK_FLAT_DIR;
+    else
+        own = DESK_SYS_FLAT_DIR;
+    if ((int)strlen(own) < cap)
+        strcpy(buf, own);
+    return buf;
+}
+
 void desk_flat_state(int light, int flat, int gadgets, int aa, flat_state *s)
 {
     unsigned char t, l, b;

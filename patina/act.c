@@ -15,6 +15,7 @@
 #include "menu_open.h"
 #include "taskalive.h"
 #include "config/cxdesc.h"
+#include "desk_dos.h"
 #include "proclaunch.h"
 #include "uterm_dos.h"
 #include "handler/tabprog.h"
@@ -121,7 +122,9 @@ static void srv_spawn_cold(void *user, const ms_req *r)
  * stack the program's own $STACK cookie asks for (RULES.md rule 6). */
 static void srv_path(const mo_srv *s, char *path, int n)
 {
-    cl_copy(path, g_srv_dir, n);
+    char gd[128];
+    /* PFP-15: patina-menu beside the commodity, patina-gui where the up-flat package put it */
+    cl_copy(path, s == &g_srv[0] ? desk_dos_gui_dir(gd, sizeof gd, g_srv_dir) : g_srv_dir, n);
     if (path[0] && path[strlen(path) - 1] != ':' && path[strlen(path) - 1] != '/')
         cl_cat(path, "/", n);
     cl_cat(path, s->task, n);

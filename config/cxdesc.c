@@ -59,7 +59,7 @@ int cx_menu_style(int general, int term_setting, int in_terminal, int fullscreen
     return UC_MENU_GRAPHICAL;
 }
 
-int cx_menu_cmd(char *out, int cap, const char *dir, int kind, const char *node, int style, int *text)
+int cx_menu_cmd(char *out, int cap, const char *dir, const char *gui_dir, int kind, const char *node, int style, int *text)
 {
     char args[KM_ARG + 8];
     int is_text;
@@ -76,7 +76,7 @@ int cx_menu_cmd(char *out, int cap, const char *dir, int kind, const char *node,
     }
     if (text)
         *text = is_text;
-    return cx_helper_cmd(out, cap, dir, is_text ? "patina-menu" : "patina-gui", args);
+    return cx_helper_cmd(out, cap, is_text ? dir : gui_dir, is_text ? "patina-menu" : "patina-gui", args);
 }
 
 unsigned cx_qual_mask(unsigned q)
