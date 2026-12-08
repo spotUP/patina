@@ -7,7 +7,7 @@
     "\n\n\nP A T I N A\n\n"
     "Patina is UP-Term's Workbench desktop layer: the Left\n"
     "Amiga menu and key actions, the app index, the notifier\n"
-    "and AmTile. It needs Flat (Flat.lha) installed first:\n"
+    "and AmTile. It needs Flat (up-flat.lha) installed first:\n"
     "Flat brings the flat look, the themes and the icons.\n"
     "Without Patina the terminal and the tools work as before.\n"
     (all))

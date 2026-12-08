@@ -258,7 +258,7 @@ $(BUILD)/amiga/upupdate: $(UPCORE)/install/upupdate.c $(UPCORE)/install/updiff.c
 	@mkdir -p $(@D)
 	$(VC) -Dmain=up_main -dontwarn=153,65 -o $@ $(UPCORE)/install/upupdate.c $(UPCORE)/install/updiff.c $(BUILD)/amiga/obj/cpuchk-upupdate.o
 KIT_patina := $(BUILD)/dist/up-patina
-KIT_flat := $(BUILD)/dist/Flat
+KIT_flat := $(BUILD)/dist/up-flat
 
 # Patched host lha (the -lh5- prestart fix the Amiga side needs), built from
 # the pinned jca02266/lha revision.
@@ -350,7 +350,7 @@ dist-flat: $(addprefix $(BUILD)/amiga/,$(FLAT_KIT_PROGS)) $(UPUPDATE) $(LUCIDE_D
 	mkdir -p $(KIT_flat)/Files/lucide $(KIT_flat)/Files/phosphor && cp $(LUCIDE_DAT) $(OUTLINE_DAT) dist/lucide/LICENSE dist/lucide/SOURCE.txt $(KIT_flat)/Files/lucide/ && cp dist/phosphor/LICENSE dist/phosphor/SOURCE.txt $(KIT_flat)/Files/phosphor/
 	$(call kit-pack,flat)
 
-# the release assets: build/up-patina.lha, build/Flat.lha and build/ipk/{up-patina,Flat}_<version>_<arch>.ipk
+# the release assets: build/up-patina.lha, build/up-flat.lha and build/ipk/{up-patina,up-flat}_<version>_<arch>.ipk
 # (vtcon's tools/patina_assets.py globs up-patina*: Flat needs its own fetch there, ledger PFP-4)
 .PHONY: release-assets
 release-assets: dist-patina dist-flat

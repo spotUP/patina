@@ -1,6 +1,6 @@
 up-patina: Patina, the UP-Term Workbench desktop layer, for AmigaOS 3
 
-Needs up-term.lha 1.2 or newer, and Flat.lha installed first (Flat brings the flat look, the themes and the icon
+Needs up-term.lha 1.2 or newer, and up-flat.lha installed first (Flat brings the flat look, the themes and the icon
 sets; the install stops with a message if Flat is missing). See Flat's own README for those.
 
 Install copies Patina, patina-menu, patina-index, amnotify and AmTile to UP-Term:bin, bar.conf to ENVARC:Patina

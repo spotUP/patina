@@ -2,7 +2,7 @@
 """Flat, the stand-alone flat-look package (PFP-4): its package row, its addon drawer and the split from up-patina.
 
 Flat installs on a plain Workbench (needs-base "-": no UP-Term, so no vsh and no ENVARC:up-term in its scripts),
-into one drawer assigned as Flat: (SYS:Flat by default). up-patina depends on Flat and ships none of Flat's paths."""
+into one drawer assigned as Flat: (SYS:Flat by default). up-patina depends on up-flat (Flat 1.0 until the rename) and ships none of Flat's paths."""
 import pathlib, re, sys, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -25,11 +25,11 @@ class FlatPackage(unittest.TestCase):
     def test_rows(self):
         rows = {r['id']: r for r in pkgs.rows()}
         flat = rows['flat']
-        self.assertEqual((flat['archive'], flat['needs-base'], flat['record']), ('Flat', '-', 'ENVARC:upkg/Flat'))
+        self.assertEqual((flat['archive'], flat['needs-base'], flat['record']), ('up-flat', '-', 'ENVARC:upkg/up-flat'))
         handed = rows['patina']['handed'].split(',')
         for f in ('patina-flat', 'patina-icons', 'patina-gui', 'patina-themes', 'lucide', 'phosphor'):
             self.assertNotIn('Files/' + f, handed)
-        self.assertEqual(pkgs.depends('patina')[:1], ['Flat'])
+        self.assertEqual(pkgs.depends('patina')[:1], ['up-flat'])
         self.assertEqual(pkgs.table_depends().get('flat', []), [])
 
     def test_parts_are_disjoint_but_for_the_common_files(self):
@@ -85,7 +85,8 @@ class FlatPackage(unittest.TestCase):
 
     def test_up_patina_needs_flat_and_leaves_it_alone(self):
         dos = read(PATINA / 'install.dos')
-        self.assertIn('If NOT EXISTS ENVARC:upkg/Flat/MANIFEST', dos)
+        self.assertIn('If NOT EXISTS ENVARC:upkg/up-flat/MANIFEST', dos)
+        self.assertIn('If NOT EXISTS ENVARC:upkg/Flat/MANIFEST', dos)  # a Flat 1.0 install, before up-flat renames its record
         self.assertNotRegex(dos, r'(?m)^Copy .*patina-(flat|icons|gui)')
         un = read(PATINA / 'uninstall-body.dos')
         self.assertNotRegex(un, r'(?m)^[^;\n]*(patina-flat|patina-icons|patina-gui|Flat:)')

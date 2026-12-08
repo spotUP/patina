@@ -23,11 +23,11 @@ Both lists scroll: the menu is at most 70% of the screen high, so the last row o
 
 ## Install
 
-Patina comes in two archives. `Flat.lha` is the flat look on its own: `patina-flat`, `patina-icons`, `patina-gui`, the colour themes and the icon sets. It needs no UP-Term and runs on a plain Workbench. `up-patina.lha` is the rest of the desktop layer (Patina, `patina-menu`, the app index, the notifier and AmTile); it needs UP-Term and Flat.
+Patina comes in two archives. `up-flat.lha` is the flat look on its own: `patina-flat`, `patina-icons`, `patina-gui`, the colour themes and the icon sets. It needs no UP-Term and runs on a plain Workbench. `up-patina.lha` is the rest of the desktop layer (Patina, `patina-menu`, the app index, the notifier and AmTile); it needs UP-Term and Flat.
 
 Flat only:
 
-1. Download `Flat.lha` from the [latest Patina release](../../releases/latest) and unpack it on the Amiga.
+1. Download `up-flat.lha` from the [latest Patina release](../../releases/latest) and unpack it on the Amiga.
 2. Double-click `Install` and pick a drawer (default `SYS:Flat`).
 
 The installer copies everything into that drawer and assigns it as `Flat:`. It adds a guarded `Flat` block before `IPrefs` in `S:Startup-Sequence` (it assigns `Flat:` and starts `Flat:patina-flat BOOT`) and a `Flat-Pens` block to `S:User-Startup`.
@@ -35,12 +35,12 @@ The installer copies everything into that drawer and assigns it as `Flat:`. It a
 The full desktop layer:
 
 1. Install the base package UP-Term 1.2 or newer: [spotUP/vtcon releases](https://github.com/spotUP/vtcon/releases/latest).
-2. Install `Flat.lha` as above.
+2. Install `up-flat.lha` as above.
 3. Download `up-patina.lha` from the same release, unpack it and double-click its `Install`.
 
 up-patina copies its programs to `UP-Term:bin` and the icons to `SYS:WBStartup`. Over an up-patina 1.2 install, Flat's installer takes out the old `Patina-Flat` and `Patina-Pens` blocks and up-patina's installer deletes the old copies under `UP-Term:`.
 
-Package manager users take the `Flat` and `up-patina` `.ipk` files instead; `up-patina` depends on `Flat`.
+Package manager users take the `up-flat` and `up-patina` `.ipk` files instead; `up-patina` depends on `up-flat`.
 
 ## Uninstall
 

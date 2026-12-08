@@ -1,7 +1,7 @@
 .KEY DIR/A,STEP/K
 .BRA {
 .KET }
-; Flat install (1.0): patina-flat (the flat look), patina-icons, patina-gui, the colour themes and the icon sets, on
+; up-flat install (1.1, Flat 1.0 before the rename): patina-flat (the flat look), patina-icons, patina-gui, the colour themes and the icon sets, on
 ; their own: no UP-Term needed (packages.txt needs-base "-"). Everything goes to ONE drawer, assigned as Flat:
 ; (the Installer asks for it and passes it as ENV:UPTOPTDEST; from a Shell or upkg it is SYS:Flat):
 ;   Flat:patina-flat, Flat:patina-icons, Flat:patina-gui, Flat:Themes, Flat:Icons/lucide.dat,

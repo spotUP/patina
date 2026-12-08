@@ -19,12 +19,15 @@ If NOT "{STEP}" EQ ""
 EndIf
 ; @include dist/common/@CHECKFRAG@
 Lab patina
-; Flat (Flat.lha, stand-alone) owns patina-flat, patina-icons, patina-gui, the themes, the icon sets and the
+; up-flat (up-flat.lha, stand-alone; Flat 1.0 before the rename) owns patina-flat, patina-icons, patina-gui, the themes, the icon sets and the
 ; flat look's boot blocks (PFP-4): up-patina needs it installed first (upkg: the ipk's Depends; this check for
 ; the Installer and a Shell install).
-If NOT EXISTS ENVARC:upkg/Flat/MANIFEST
-  Echo "up-patina needs Flat: install Flat.lha first, then this archive again."
-  Quit 20
+; a Flat 1.0 install keeps its old record until up-flat's own install renames it
+If NOT EXISTS ENVARC:upkg/up-flat/MANIFEST
+  If NOT EXISTS ENVARC:upkg/Flat/MANIFEST
+    Echo "up-patina needs Flat: install up-flat.lha first, then this archive again."
+    Quit 20
+  EndIf
 EndIf
 ; HAND-OVER from up-patina 1.2, which put Flat's files under UP-Term: (Flat's own Install already took out the
 ; old Patina-Flat and Patina-Pens blocks that start them): the stale copies go, Flat's drawer is not touched.

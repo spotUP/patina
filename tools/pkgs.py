@@ -167,9 +167,9 @@ SUMMARY = {
 # Derived: the archive (committed dist/package.txt, not UPTERM_PACKAGES_TXT: a test's fixture table has no slim ids;
 # an archive is not always up-<id>: hexedit ships as up-hexed) of every slim package (dist/slim.txt) with no old name.
 # up-dopus is no slim package: born as up-dopus (2026-10-26), the one hand-written package without an old record (up-uhc, 2026-10-26, the second;
-# Flat, PFP-4 2026-12-08, the newest).
+# up-patina; Flat was born 2026-12-08 and renamed up-flat the same day, so it has an old record).
 NEW_PACKAGES = tuple(r['archive'] for r in rows(ROOT / 'dist/package.txt')
-                    if r['id'] in slim.ids() and not old_names(r['archive'])) + ('up-dopus', 'up-uhc', 'up-patina', 'Flat')
+                    if r['id'] in slim.ids() and not old_names(r['archive'])) + ('up-dopus', 'up-uhc', 'up-patina')
 EPOCH = 0
 
 
@@ -224,7 +224,7 @@ def depends(pkg_id):
 
 def table_depends(path=DEPENDS):
     """{id: [opkg names]} of dist/package-depends.txt ("id name..." a line, # comments): the runtime packages a
-    package of this repo needs that has no ports recipe (up-patina needs Flat, PFP-4)."""
+    package of this repo needs that has no ports recipe (up-patina needs up-flat, PFP-4)."""
     if not pathlib.Path(path).is_file():
         return {}
     out = {}

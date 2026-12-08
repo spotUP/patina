@@ -1,11 +1,11 @@
 ; Flat uninstall: what this package's install.dos put in. The drawer is the one the install recorded
-; (ENVARC:upkg/Flat/opts/UPTOPTDEST), SYS:Flat when there is no record of it. Only the files Flat copied are
+; (ENVARC:upkg/up-flat/opts/UPTOPTDEST), SYS:Flat when there is no record of it. Only the files Flat copied are
 ; deleted, then the drawer when it is empty (a drawer the user picked may hold other files). Your settings
 ; (ENVARC:Patina/prefs, your themes in ENVARC:Patina/themes) stay. No vsh and no ENVARC:up-term here.
 FailAt 21
 Set flatdir "SYS:Flat"
-If EXISTS ENVARC:upkg/Flat/opts/UPTOPTDEST
-  Set flatdir "`Type ENVARC:upkg/Flat/opts/UPTOPTDEST`"
+If EXISTS ENVARC:upkg/up-flat/opts/UPTOPTDEST
+  Set flatdir "`Type ENVARC:upkg/up-flat/opts/UPTOPTDEST`"
 EndIf
 ; the Flat block of S:Startup-Sequence and the Flat-Pens block of S:User-Startup, by patina-flat's block editor
 ; (SSBLOCK DEL: same T:<file>.up-term result as unstartup.sh), while the binary is still there

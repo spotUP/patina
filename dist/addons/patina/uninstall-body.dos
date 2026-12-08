@@ -56,7 +56,7 @@ If NOT WARN
   EndIf
 EndIf
 UnSet upwait
-; patina-flat, patina-icons and patina-gui belong to Flat (Flat.lha): not stopped, not deleted here.
+; patina-flat, patina-icons and patina-gui belong to Flat (up-flat.lha): not stopped, not deleted here.
 ; the programs and data
 Delete >NIL: UPTREAL:bin/Patina UPTREAL:bin/patina-menu UPTREAL:bin/patina-index UPTREAL:bin/amnotify UPTREAL:bin/AmTile QUIET
 Delete >NIL: UPTREAL:share/man/man1/patina.1 QUIET
