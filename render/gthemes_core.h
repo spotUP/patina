@@ -2,7 +2,8 @@
  * one file NAME.theme holding an Omarchy colors.toml verbatim (`key = "#rrggbb"`, `mode = "dark"`), read by the upconf
  * reader (quotes and `#` are tolerated by upconf_hex). Six keys drive the menu: background, foreground,
  * dark_foreground, accent, green, red; the other keys of the file are kept and ignored, so a copied Omarchy file works. The
- * shipped drawer is UP-Term:Patina/Themes, the user's ENVARC:Patina/themes; a user file of the same name wins.
+ * shipped drawers are Flat:Themes (the Flat package), then UP-Term:Patina/Themes; the user's ENVARC:Patina/themes; a user file of
+ * the same name wins. The DOS readers must not open a requester for an absent Flat: or UP-Term: assign.
  * No OS calls: the file read comes in as a callback (the DOS side is gthemes_dos.c). */
 #ifndef GTHEMES_CORE_H
 #define GTHEMES_CORE_H
@@ -14,6 +15,7 @@
 #define GT_MAX 64
 #define GT_TITLE 64
 #define GT_SHIPPED_DIR "UP-Term:Patina/Themes"
+#define GT_FLAT_DIR "Flat:Themes" /* the stand-alone Flat package's shipped drawer (PFP-3b), tried before GT_SHIPPED_DIR */
 #define GT_USER_DIR "ENVARC:Patina/themes"
 #define GT_LIVE_WBPATTERN "ENV:Sys/wbpattern.prefs" /* the backdrop tile IPrefs holds */
 #define GT_EXT ".theme"

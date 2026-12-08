@@ -492,15 +492,18 @@ static void gt_tile_pen(gt_read_fn rd, void *ctx, gtheme *out)
     out->tile_pen = n > 0 ? desk_wbpattern_tile_pen(out->light, (const unsigned char *)g_text, n) : 0;
 }
 
+/* where a theme file is looked for, first hit wins: the user's, the Flat package's, the UP-Term kit's */
+static const char *const gt_dirs[] = { GT_USER_DIR, GT_FLAT_DIR, GT_SHIPPED_DIR };
+#define GT_NDIRS ((int)(sizeof gt_dirs / sizeof gt_dirs[0]))
+
 void gt_load(gt_read_fn rd, void *ctx, const char *name, gtheme *out)
 {
-    static const char *const dirs[2] = { GT_USER_DIR, GT_SHIPPED_DIR };
     char path[160];
     int d;
     gt_builtin(out);
-    for (d = 0; d < 2; d++) {
+    for (d = 0; d < GT_NDIRS; d++) {
         long n;
-        if (!gt_path(dirs[d], name, path, sizeof path))
+        if (!gt_path(gt_dirs[d], name, path, sizeof path))
             break; /* an unusable name: the default */
         n = rd(ctx, path, g_text, (long)sizeof g_text);
         if (n >= 0) {
@@ -515,12 +518,11 @@ void gt_load(gt_read_fn rd, void *ctx, const char *name, gtheme *out)
 
 int gt_load_term(gt_read_fn rd, void *ctx, const char *name, char *out, int cap)
 {
-    static const char *const dirs[2] = { GT_USER_DIR, GT_SHIPPED_DIR };
     char path[160];
     int d;
-    for (d = 0; d < 2; d++) {
+    for (d = 0; d < GT_NDIRS; d++) {
         long n;
-        if (!gt_path(dirs[d], name, path, sizeof path))
+        if (!gt_path(gt_dirs[d], name, path, sizeof path))
             return 0;
         n = rd(ctx, path, g_text, (long)sizeof g_text);
         if (n >= 0)
@@ -556,6 +558,7 @@ void gt_scan(gt_dir_fn dir, void *ctx, gt_list *l)
     memset(l, 0, sizeof *l);
     c.l = l;
     c.user = 0;
+    dir(ctx, GT_FLAT_DIR, scan_emit, &c);
     dir(ctx, GT_SHIPPED_DIR, scan_emit, &c);
     c.user = 1;
     dir(ctx, GT_USER_DIR, scan_emit, &c);
@@ -1649,13 +1652,12 @@ int gt_model_attach(gtheme *t, const char *buf, long len)
 
 void gt_load_model(gt_read_fn rd, void *ctx, const char *name, gtheme *out)
 {
-    static const char *const dirs[2] = { GT_USER_DIR, GT_SHIPPED_DIR };
     char path[160];
     int d;
     gt_builtin(out);
-    for (d = 0; d < 2; d++) {
+    for (d = 0; d < GT_NDIRS; d++) {
         long n;
-        if (!gt_path(dirs[d], name, path, sizeof path))
+        if (!gt_path(gt_dirs[d], name, path, sizeof path))
             return;
         n = rd(ctx, path, g_text, (long)sizeof g_text);
         if (n >= 0) {
@@ -1752,7 +1754,8 @@ static int user_has(const prefs_fs *fs, const char *name)
 static int shipped_has(const prefs_fs *fs, const char *name)
 {
     char p[160];
-    return gt_path(GT_SHIPPED_DIR, name, p, sizeof p) && fs->exists(fs->ctx, p);
+    return (gt_path(GT_FLAT_DIR, name, p, sizeof p) && fs->exists(fs->ctx, p)) ||
+           (gt_path(GT_SHIPPED_DIR, name, p, sizeof p) && fs->exists(fs->ctx, p));
 }
 
 /* the text into the user file, then the ENV: copy (the ENVARC: file is the one that must succeed) */
@@ -1800,12 +1803,11 @@ int gt_save_as(const prefs_fs *fs, const char *name, const gt_model *m, char *wh
 /* the file text of theme name: the user's file, else the shipped one; -1 when neither */
 static long theme_text(gt_read_fn rd, void *ctx, const char *name, char *buf, long cap)
 {
-    static const char *const dirs[2] = { GT_USER_DIR, GT_SHIPPED_DIR };
     char p[160];
     int d;
-    for (d = 0; d < 2; d++) {
+    for (d = 0; d < GT_NDIRS; d++) {
         long n;
-        if (!gt_path(dirs[d], name, p, sizeof p))
+        if (!gt_path(gt_dirs[d], name, p, sizeof p))
             return -1;
         n = rd(ctx, p, buf, cap);
         if (n >= 0)

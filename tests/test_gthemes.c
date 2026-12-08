@@ -316,6 +316,12 @@ static long fake_read(void *ctx, const char *path, char *buf, long cap)
         body = "background = \"#000002\"\n";
     else if (!strcmp(path, GT_SHIPPED_DIR "/solo.theme"))
         body = "background = \"#000003\"\n";
+    else if (!strcmp(path, GT_FLAT_DIR "/nord.theme"))
+        body = "background = \"#000006\"\n";
+    else if (!strcmp(path, GT_FLAT_DIR "/both.theme"))
+        body = "background = \"#000004\"\n";
+    else if (!strcmp(path, GT_SHIPPED_DIR "/both.theme"))
+        body = "background = \"#000005\"\n";
     if (!body || (long)strlen(body) > cap)
         return -1;
     memcpy(buf, body, strlen(body));
@@ -334,6 +340,9 @@ static void test_gthemes_user(void)
     gt_load(fake_read, &c, "solo", &t);
     CHECK_INT(t.bg, 0x000003);
     CHECK_STR(t.name, "solo");
+    /* PFP-3b: the Flat package's drawer is read before UP-Term:'s, after the user's */
+    gt_load(fake_read, &c, "both", &t);
+    CHECK_INT(t.bg, 0x000004);
     /* an unknown name: the built-in default is drawn */
     gt_load(fake_read, &c, "nonesuch", &t);
     CHECK_INT(t.bg, 0x1a1b26);
@@ -392,6 +401,9 @@ static void fake_dir(void *ctx, const char *dir, gt_emit_fn emit, void *ectx)
     } else if (!strcmp(dir, GT_USER_DIR)) {
         emit(ectx, "mine.theme");
         emit(ectx, "nord.theme");
+    } else if (!strcmp(dir, GT_FLAT_DIR)) {     /* PFP-3b: the Flat package's drawer, one name shared with UP-Term:'s */
+        emit(ectx, "zflat.theme");
+        emit(ectx, "solo.theme");
     }
 }
 
@@ -403,7 +415,9 @@ static void test_gthemes_scan(void)
     char nm[GT_NAME];
     memset(&l, 0, sizeof l);
     gt_scan(fake_dir, &empty, &l);
-    CHECK_INT(l.n, 3);
+    CHECK_INT(l.n, 4);
+    CHECK_STR(l.name[3], "zflat");
+    CHECK_INT(l.user[3], 0);
     CHECK_STR(l.name[0], "mine");
     CHECK_STR(l.name[1], "nord");
     CHECK_STR(l.name[2], "solo");
@@ -1517,6 +1531,8 @@ static void test_gthemes_te3_save(void)
     CHECK(u && u->len == (long)strlen(tm_theme) && !memcmp(u->data, tm_theme, strlen(tm_theme)));
     CHECK(!gt_save_as(&fs, "Mine", &mod, why, sizeof why));         /* taken */
     CHECK(gt_save_as(&fs, "Nord Custom", &mod, why, sizeof why));
+    tm_write(&m, GT_FLAT_DIR "/Gruv.theme", tm_theme, (long)strlen(tm_theme));      /* PFP-3b: a Flat package name is shipped too */
+    CHECK(!gt_save_as(&fs, "Gruv", &mod, why, sizeof why));
     tm_free(&m);
 }
 

@@ -20,8 +20,12 @@
 #define IA_MANIFEST   IA_BACKUP_DIR "/manifest"
 #define IA_DAT        "UP-Term:Patina/Icons/lucide.dat"       /* Filled: Phosphor Fill, the default */
 #define IA_DAT_OUTLINE "UP-Term:Patina/Icons/outline.dat"     /* Outline: Lucide */
-/* the dat path for the icon-style value ("outline" picks IA_DAT_OUTLINE; "filled", NULL and unknown values pick IA_DAT) */
-const char *ia_dat_for_style(const char *style);
+#define IA_FLAT_DAT        "Flat:Icons/lucide.dat"              /* the stand-alone Flat package (PFP-3b): its own assign */
+#define IA_FLAT_DAT_OUTLINE "Flat:Icons/outline.dat"
+/* the dat path for the icon-style value ("outline" picks outline.dat; "filled", NULL and unknown values pick lucide.dat): the
+ * Flat: copy when exists(path) says it is there, else the UP-Term: one. exists may be NULL (UP-Term: only); on the Amiga it must not
+ * open a "Please insert volume" requester for an absent Flat: assign. */
+const char *ia_dat_for_style(const char *style, int (*exists)(const char *path));
 #define IA_MAXPATH    160
 /* manifest lines: defaults + table path rows + the all-volume walk (rig 92 held 692 icons: a 512 cap left 153 old, the walk order
  * decided which). A full manifest still skips the write. */

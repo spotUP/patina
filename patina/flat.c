@@ -4981,7 +4981,9 @@ int main(void)
         return 0;
     /* BOOT-REQUESTER: BOOT runs from S:Startup-Sequence, before S:User-Startup assigns UP-Term:, and the theme load
        opened UP-Term:Patina/Themes/<name>.theme (wasabi snoop, rig 92). Make the assign from ENVARC:up-term/Dir first,
-       like vsh and UPConsole; any UP-Term: path left over is an error code, never a "Please insert volume" requester */
+       like vsh and UPConsole; any UP-Term: path left over is an error code, never a "Please insert volume" requester.
+       PFP-3b: the stand-alone Flat package has no ENVARC:up-term/Dir, so no UP-Term: assign is made (upassign_ensure returns 0);
+       its installer assigns Flat: in the same startup block before this BOOT line, and the theme loader tries Flat:Themes first */
     upassign_ensure();
     ((struct Process *)FindTask(0))->pr_WindowPtr = (APTR)-1;
     flat_init(&st0);
