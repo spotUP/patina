@@ -53,7 +53,7 @@ EndIf
 ; HAND-OVER from up-patina 1.2: its Patina-Flat block (S:Startup-Sequence) and Patina-Pens block (S:User-Startup)
 ; start the old UP-Term:bin/patina-flat. Flat's blocks below replace them, so both go: two patina-flat starts at
 ; boot would race for the same patches.
-; The block editor is patina-flat itself (SSBLOCK, the AmigaDOS-free twin of instssblock.sh and unstartup.sh:
+; The block editor is patina-flat itself (SSBLOCK, the AmigaDOS-free twin of vtcon's instssblock.sh and unstartup.sh:
 ; same block marks, same T:<file>.up-term result, rc 10 when the line to insert before is missing).
 Delete >NIL: T:Startup-Sequence.up-term T:User-Startup.up-term QUIET
 If NOT EXISTS S:Startup-Sequence.before-Flat

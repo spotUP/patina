@@ -1,5 +1,5 @@
-/* PFP-4a: the marked startup block editor behind "patina-flat SSBLOCK" (the C twin of dist/instssblock.sh and vtcon's
- * dist/unstartup.sh). A block is ";BEGIN UP-Term <name>" .. body lines .. ";END UP-Term <name>".
+/* PFP-4a: the marked startup block editor behind "patina-flat SSBLOCK" (the C twin of vtcon's
+ * instssblock.sh and unstartup.sh). A block is ";BEGIN UP-Term <name>" .. body lines .. ";END UP-Term <name>".
  * Pure: no OS call, no allocation, no globals. Lines end in '\n'; a last line without one is kept byte for byte. */
 #ifndef PATINA_SSBLOCK_CORE_H
 #define PATINA_SSBLOCK_CORE_H

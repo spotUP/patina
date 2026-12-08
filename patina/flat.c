@@ -4779,7 +4779,7 @@ static int is_ssblock(const char *a)
 }
 
 /* PFP-4a: "SSBLOCK ADD <name> <before-cmd> <lines...>" (always S:Startup-Sequence) and "SSBLOCK DEL <name> <file>",
- * the AmigaDOS twin of instssblock.sh / unstartup.sh used by the Flat install.dos and uninstall. Writes the edited file
+ * the AmigaDOS twin of vtcon's instssblock.sh / unstartup.sh used by the Flat install.dos and uninstall. Writes the edited file
  * to T:<file without its path>.up-term and only when something changes; the caller script copies it back (it checks
  * WARN there). No patch, no window. rc 0 nothing to do or written, 10 no <before-cmd> line / bad args, 20 I/O. */
 static int ssblock_run(void)
