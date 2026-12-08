@@ -1,0 +1,128 @@
+.KEY DIR/A,STEP/K
+.BRA {
+.KET }
+; Flat install (1.0): patina-flat (the flat look), patina-icons, patina-gui, the colour themes and the icon sets, on
+; their own: no UP-Term needed (packages.txt needs-base "-"). Everything goes to ONE drawer, assigned as Flat:
+; (the Installer asks for it and passes it as ENV:UPTOPTDEST; from a Shell or upkg it is SYS:Flat):
+;   Flat:patina-flat, Flat:patina-icons, Flat:patina-gui, Flat:Themes, Flat:Icons/lucide.dat,
+;   Flat:Icons/outline.dat, Flat:Licenses
+; Run by this archive's Install (an Installer script), which asks the questions:
+;   Execute <archive>/Files/install.dos <archive>/Files [STEP <part>]
+; From a Shell without Installer the same line installs everything. No vsh and no ENVARC:up-term here: a plain
+; Workbench has neither.
+FailAt 21
+; @include dist/common/kit-dir.dos
+; @include dist/common/@RECORDRESOLVE@
+If NOT "{STEP}" EQ ""
+  Skip {STEP}
+EndIf
+; @include dist/common/@CHECKFRAG@
+Lab flat
+If NOT EXISTS ENV:UPTOPTDEST
+  Echo >ENV:UPTOPTDEST NOLINE "SYS:Flat"
+EndIf
+MakeDir >NIL: "$UPTOPTDEST"
+Assign Flat: "$UPTOPTDEST"
+If WARN
+  Quit 20
+EndIf
+; the Omarchy colour themes (a user theme goes in ENVARC:Patina/themes)
+MakeDir >NIL: Flat:Themes
+Copy patina-themes Flat:Themes ALL CLONE QUIET
+If WARN
+  Quit 20
+EndIf
+; the icon images of the flat Workbench (patina-icons splices them into .info files) and their licences
+MakeDir >NIL: Flat:Icons Flat:Licenses
+Copy lucide/lucide.dat lucide/outline.dat Flat:Icons CLONE QUIET
+If WARN
+  Quit 20
+EndIf
+Copy lucide Flat:Licenses/lucide ALL CLONE QUIET PAT ~(#?.dat)
+If WARN
+  Quit 20
+EndIf
+Copy phosphor Flat:Licenses/phosphor ALL CLONE QUIET
+If WARN
+  Quit 20
+EndIf
+Copy patina-flat patina-icons patina-gui Flat: CLONE
+If WARN
+  Quit 20
+EndIf
+; HAND-OVER from up-patina 1.2: its Patina-Flat block (S:Startup-Sequence) and Patina-Pens block (S:User-Startup)
+; start the old UP-Term:bin/patina-flat. Flat's blocks below replace them, so both go: two patina-flat starts at
+; boot would race for the same patches.
+; The block editor is patina-flat itself (SSBLOCK, the AmigaDOS-free twin of instssblock.sh and unstartup.sh:
+; same block marks, same T:<file>.up-term result, rc 10 when the line to insert before is missing).
+Delete >NIL: T:Startup-Sequence.up-term T:User-Startup.up-term QUIET
+If NOT EXISTS S:Startup-Sequence.before-Flat
+  Copy S:Startup-Sequence S:Startup-Sequence.before-Flat CLONE
+  If WARN
+    Quit 20
+  EndIf
+EndIf
+Flat:patina-flat SSBLOCK DEL Patina-Flat S:Startup-Sequence
+If EXISTS T:Startup-Sequence.up-term
+  Copy T:Startup-Sequence.up-term S:Startup-Sequence CLONE QUIET
+  If WARN
+    Quit 20
+  EndIf
+  Delete >NIL: T:Startup-Sequence.up-term QUIET
+EndIf
+If EXISTS S:User-Startup
+  Flat:patina-flat SSBLOCK DEL Patina-Pens S:User-Startup
+  If EXISTS T:User-Startup.up-term
+    Copy T:User-Startup.up-term S:User-Startup CLONE QUIET
+    If WARN
+      Quit 20
+    EndIf
+    Delete >NIL: T:User-Startup.up-term QUIET
+  EndIf
+EndIf
+; the Flat block of S:Startup-Sequence, directly BEFORE IPrefs (after AddDataTypes): S:User-Startup runs after
+; IPrefs, too late for the patches. It assigns Flat: itself (nothing else has at that point of the boot) by the
+; absolute drawer name and is guarded by If EXISTS on the binary: with Flat removed the block does nothing. BOOT
+; starts the patch only when the flat key (ENVARC:Patina/prefs) is on. Nothing is added when the block is there.
+Flat:patina-flat SSBLOCK ADD Flat IPrefs "If EXISTS $UPTOPTDEST/patina-flat" "  Assign >NIL: Flat: $UPTOPTDEST" "  Run >NIL: Flat:patina-flat BOOT" "EndIf"
+; rc 10: S:Startup-Sequence has no IPrefs line, the block was not added (the Installer says so)
+If ERROR
+  Echo "Flat: S:Startup-Sequence has no IPrefs line: the Flat block was NOT added."
+  Echo >ENV:UPTSSFAILFLAT ""
+EndIf
+If EXISTS T:Startup-Sequence.up-term
+  Copy T:Startup-Sequence.up-term S:Startup-Sequence CLONE QUIET
+  If WARN
+    Quit 20
+  EndIf
+  Delete >NIL: T:Startup-Sequence.up-term QUIET
+EndIf
+; PENS-BEFORE-LISTER (S92e): a marked block at the end of S:User-Startup (after IPrefs, before LoadWB) runs
+; "patina-flat PENS": it opens the Workbench screen and lets the running patina-flat's icon pen holder take its
+; pens before LoadWB starts (DOpus LoadDB otherwise takes pens 9-11). Guarded by the assign the Flat block made and
+; by If EXISTS on the binary.
+If NOT EXISTS S:User-Startup
+  Echo >S:User-Startup ""
+EndIf
+Search >NIL: S:User-Startup ";BEGIN UP-Term Flat-Pens"
+If WARN
+  If NOT EXISTS S:User-Startup.before-Flat
+    Copy S:User-Startup S:User-Startup.before-Flat CLONE
+    If WARN
+      Quit 20
+    EndIf
+  EndIf
+  Echo >>S:User-Startup ";BEGIN UP-Term Flat-Pens"
+  Echo >>S:User-Startup "Assign >NIL: Flat: EXISTS"
+  Echo >>S:User-Startup "If NOT WARN"
+  Echo >>S:User-Startup "  If EXISTS Flat:patina-flat"
+  Echo >>S:User-Startup "    Flat:patina-flat PENS"
+  Echo >>S:User-Startup "  EndIf"
+  Echo >>S:User-Startup "EndIf"
+  Echo >>S:User-Startup ";END UP-Term Flat-Pens"
+EndIf
+If NOT "{STEP}" EQ ""
+  Quit 0
+EndIf
+; @include dist/common/record.dos
+Echo "Flat is installed in $UPTOPTDEST: reboot to start the flat look (README.txt)."

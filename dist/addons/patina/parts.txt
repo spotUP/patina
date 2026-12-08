@@ -11,15 +11,9 @@
 record          Files/VERSIONS
 patina          Files/Patina
 patina          Files/patina-menu
-patina          Files/patina-gui
 patina          Files/patina-index
-patina          Files/patina-flat
-patina          Files/patina-icons
 patina          Files/amnotify
 patina          Files/AmTile
 patina          Files/bar.conf
-patina          Files/patina-themes
-patina          Files/lucide
-patina          Files/phosphor
 patina          Files/wbstartup
 patina          Files/man

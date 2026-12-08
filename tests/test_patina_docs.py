@@ -100,10 +100,11 @@ class PatinaDocs(unittest.TestCase):
         # the split: keymap stays in the base kit; the Patina programs are the up-patina add-on's `patina` part
         self.assertRegex(read('dist/parts.txt'), r'(?m)^tools\s+Files/keymap$')
         parts = read('dist/addons/patina/parts.txt')
-        for f in ('Patina', 'patina-menu', 'patina-gui'):
+        for f in ('Patina', 'patina-menu'):
             self.assertRegex(parts, r'(?m)^patina\s+Files/%s$' % f)
+        self.assertRegex(read('dist/addons/flat/parts.txt'), r'(?m)^flat\s+Files/patina-gui$')  # PFP-4: moved to Flat
         self.assertNotRegex(read('dist/parts.txt'), r'(?m)^\S+\s+Files/Patina$')
-        self.assertIn('Copy Patina patina-menu patina-gui patina-index patina-flat amnotify patina-icons AmTile UPTREAL:bin CLONE',
+        self.assertIn('Copy Patina patina-menu patina-index amnotify AmTile UPTREAL:bin CLONE',
                       read('dist/addons/patina/install.dos'))
         d = read('dist/install.dos')
         # Leg W: Patina and the index start from SYS:WBStartup icons; the User-Startup blocks are only stripped

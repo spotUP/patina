@@ -1,0 +1,17 @@
+# Which part of Files/install.dos installs each file of this archive (see dist/parts.txt).
+# Flat owns these paths alone: up-patina's parts.txt names none of them (tests/test_dist_addons_flat.py).
+-               Install
+-               Install.info
+-               Uninstall
+-               Uninstall.info
+-               README.txt
+-               LICENSES.txt
+-               Files/install.dos
+-               Files/upupdate
+record          Files/VERSIONS
+flat            Files/patina-flat
+flat            Files/patina-icons
+flat            Files/patina-gui
+flat            Files/patina-themes
+flat            Files/lucide
+flat            Files/phosphor

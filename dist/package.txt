@@ -1,4 +1,4 @@
-# The archive `make dist-patina` writes, in the format of vtcon dist/packages.txt (tools/pkgs.py reads it).
+# The archives `make dist-patina` and `make dist-flat` write, in the format of vtcon dist/packages.txt (tools/pkgs.py reads it).
 # Patina is the authority of this row: vtcon's packages.txt row equals it (split plan S8).
 #   id          short name used by the Makefile, the tests and the rig scripts
 #   archive     the lha archive and the drawer in it
@@ -23,4 +23,5 @@
 #               perl, plain tools). upkg browse launches it on Enter; the .ipk control file
 #               and the Packages index carry it as `Launch:`
 # id    archive    version  needs-base  ixemul  record                 handed                                                consumes  launch
-patina  up-patina  1.2  1.2  -  UP-Term:pkg/up-patina  Files/Patina,Files/patina-menu,Files/patina-gui,Files/patina-index,Files/patina-flat,Files/patina-icons,Files/amnotify,Files/AmTile,Files/patina-themes,Files/lucide,Files/phosphor,Files/wbstartup,Files/bar.conf  patina  UP-Term:bin/Patina
+patina  up-patina  1.2  1.2  -  UP-Term:pkg/up-patina  Files/Patina,Files/patina-menu,Files/patina-index,Files/amnotify,Files/AmTile,Files/wbstartup,Files/bar.conf  patina  UP-Term:bin/Patina
+flat    Flat       1.0  -    -  ENVARC:upkg/Flat       -  patina  -

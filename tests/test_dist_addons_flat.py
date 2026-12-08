@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Flat, the stand-alone flat-look package (PFP-4): its package row, its addon drawer and the split from up-patina.
+
+Flat installs on a plain Workbench (needs-base "-": no UP-Term, so no vsh and no ENVARC:up-term in its scripts),
+into one drawer assigned as Flat: (SYS:Flat by default). up-patina depends on Flat and ships none of Flat's paths."""
+import pathlib, re, sys, unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import mkinstaller, mkmanifest, pkgs
+
+FLAT = ROOT / 'dist/addons/flat'
+PATINA = ROOT / 'dist/addons/patina'
+
+
+def read(p):
+    return pathlib.Path(p).read_text(encoding='latin-1')
+
+
+def paths(parts_txt):
+    return {path for _, path, _ in mkmanifest.read_parts(read(parts_txt))}
+
+
+class FlatPackage(unittest.TestCase):
+    def test_rows(self):
+        rows = {r['id']: r for r in pkgs.rows()}
+        flat = rows['flat']
+        self.assertEqual((flat['archive'], flat['needs-base'], flat['record']), ('Flat', '-', 'ENVARC:upkg/Flat'))
+        handed = rows['patina']['handed'].split(',')
+        for f in ('patina-flat', 'patina-icons', 'patina-gui', 'patina-themes', 'lucide', 'phosphor'):
+            self.assertNotIn('Files/' + f, handed)
+        self.assertEqual(pkgs.depends('patina')[:1], ['Flat'])
+        self.assertEqual(pkgs.table_depends().get('flat', []), [])
+
+    def test_parts_are_disjoint_but_for_the_common_files(self):
+        flat, patina = paths(FLAT / 'parts.txt'), paths(PATINA / 'parts.txt')
+        common = {'Install', 'Install.info', 'Uninstall', 'Uninstall.info', 'README.txt', 'LICENSES.txt',
+                  'Files/install.dos', 'Files/upupdate', 'Files/VERSIONS'}
+        self.assertEqual(flat & patina - common, set())
+        for f in ('patina-flat', 'patina-icons', 'patina-gui', 'patina-themes', 'lucide', 'phosphor'):
+            self.assertIn('Files/' + f, flat)
+
+    def test_templates_resolve_and_stay_off_up_term(self):
+        for name in ('install.dos', 'Install.installer'):
+            text = mkinstaller.build(FLAT / name, 'flat')
+            self.assertEqual(re.findall(r'@[A-Z0-9]+@', text), [], name)
+        un = mkinstaller.build(ROOT / 'dist/common/uninstall-addon.dos', 'flat')
+        self.assertIn('SSBLOCK DEL Flat S:Startup-Sequence', un)
+        for name in ('install.dos', 'uninstall-body.dos'):
+            text = read(FLAT / name)
+            for w in ('vsh', 'ENVARC:up-term', 'UP-Term:', 'UPTREAL:'):
+                self.assertIsNone(re.search(r'(?m)^[^;\n]*' + re.escape(w), text), '%s runs %s' % (name, w))
+
+    def test_one_drawer_default_sys_flat(self):
+        self.assertIn('DESTTEXT=SYS:Flat', read(ROOT / 'dist/values/flat.txt'))
+        inst = mkinstaller.build(FLAT / 'Install.installer', 'flat')
+        self.assertIn('(askdir', inst)
+        self.assertIn('"SYS:Flat"', mkinstaller.build(FLAT / 'install.dos', 'flat'))
+        dos = read(FLAT / 'install.dos')
+        self.assertIn('Assign Flat: "$UPTOPTDEST"', dos)
+        for w in ('Flat:Themes', 'Flat:Icons', 'lucide/lucide.dat lucide/outline.dat Flat:Icons'):
+            self.assertIn(w, dos)
+
+    def test_boot_blocks_and_hand_over(self):
+        dos = read(FLAT / 'install.dos')
+        add = dos.index('SSBLOCK ADD Flat IPrefs')
+        self.assertIn('Flat:patina-flat BOOT', dos[add:add + 200])
+        self.assertIn('Flat:patina-flat PENS', dos)
+        # the up-patina 1.2 blocks go before Flat's are added (two patina-flat starts would race)
+        self.assertLess(dos.index('SSBLOCK DEL Patina-Flat S:Startup-Sequence'), add)
+        self.assertLess(dos.index('SSBLOCK DEL Patina-Pens S:User-Startup'), add)
+
+    def test_up_patina_needs_flat_and_leaves_it_alone(self):
+        dos = read(PATINA / 'install.dos')
+        self.assertIn('If NOT EXISTS ENVARC:upkg/Flat/MANIFEST', dos)
+        self.assertNotRegex(dos, r'(?m)^Copy .*patina-(flat|icons|gui)')
+        un = read(PATINA / 'uninstall-body.dos')
+        self.assertNotRegex(un, r'(?m)^[^;\n]*(patina-flat|patina-icons|patina-gui|Flat:)')
+        mk = read(ROOT / 'Makefile')
+        self.assertRegex(mk, r'(?m)^release-assets: dist-patina dist-flat$')
+
+
+if __name__ == '__main__':
+    unittest.main()

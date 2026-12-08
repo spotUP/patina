@@ -196,6 +196,8 @@ TEST_PY ?= python3.14
 PATINA_PY_TESTS := \
   tests/test_ipd_no_dos_under_list.py \
   tests/test_bar_font.py \
+  tests/test_dist_addons_flat.py \
+  tests/test_dist_patina_themes.py \
   tests/test_flat_clone_stack.py \
   tests/test_flat_hook_locks.py \
   tests/test_flat_icl_pens_persist.py \
@@ -244,6 +246,7 @@ $(BUILD)/amiga/upupdate: $(UPCORE)/install/upupdate.c $(UPCORE)/install/updiff.c
 	@mkdir -p $(@D)
 	$(VC) -Dmain=up_main -dontwarn=153,65 -o $@ $(UPCORE)/install/upupdate.c $(UPCORE)/install/updiff.c $(BUILD)/amiga/obj/cpuchk-upupdate.o
 KIT_patina := $(BUILD)/dist/up-patina
+KIT_flat := $(BUILD)/dist/Flat
 
 # Patched host lha (the -lh5- prestart fix the Amiga side needs), built from
 # the pinned jca02266/lha revision.
@@ -303,21 +306,40 @@ $(LUCIDE_DAT): tools/gen_lucide_icons.py tools/gen_menu_icons.py $(UPCORE)/tools
 	PYTHONPATH=$(UPCORE)/tools $(VENV_PY) tools/gen_lucide_icons.py dist/lucide-icons $(PHOSPHOR_TTF) $(LUCIDE_DAT) dist/lucide-icons-outline $(LUCIDE_TTF) $(OUTLINE_DAT)
 $(OUTLINE_DAT): $(LUCIDE_DAT)
 
+# Shared by every kit recipe: $(call kit-stage,<kit dir>) empties the kit and puts upupdate in;
+# $(call kit-pack,<id>) adds the common files and writes the .lha and the Aminet readme (tools/mkkit.py).
+define kit-stage
+rm -rf $(1) && mkdir -p $(1)/Files
+cp $(UPUPDATE) $(1)/Files/upupdate
+endef
+kit-pack = LHA=$(LHA) UPTERM_ROOT=$(UPTERM_ROOT) python3 tools/mkkit.py $(1)
+
+# up-patina: Patina and what builds on Flat (it needs Flat installed: dist/package-depends.txt)
+PATINA_KIT_PROGS := Patina patina-menu patina-index amnotify AmTile
+# Flat (stand-alone, PFP-4): the flat look, the icon applier, the GUI/theme server, the themes and the icon sets
+FLAT_KIT_PROGS := patina-flat patina-icons patina-gui
+
 .PHONY: dist-patina
-dist-patina: $(addprefix $(BUILD)/amiga/,$(AMIGA_PROGS)) $(UPUPDATE) $(LUCIDE_DAT) $(OUTLINE_DAT) $(LHA)
+dist-patina: $(addprefix $(BUILD)/amiga/,$(PATINA_KIT_PROGS)) $(UPUPDATE) $(LHA)
 	@test "$$(cat VERSION)" = "$$(python3 tools/pkgs.py get patina version)" || { echo "[ERROR] VERSION and dist/package.txt disagree"; exit 1; }
-	rm -rf $(KIT_patina) && mkdir -p $(KIT_patina)/Files
-	cp $(UPUPDATE) $(KIT_patina)/Files/upupdate
-	cp $(addprefix $(BUILD)/amiga/,$(AMIGA_PROGS)) dist/bar.conf dist/instssblock.sh $(KIT_patina)/Files/
+	$(call kit-stage,$(KIT_patina))
+	cp $(addprefix $(BUILD)/amiga/,$(PATINA_KIT_PROGS)) dist/bar.conf $(KIT_patina)/Files/
 	mkdir -p $(KIT_patina)/Files/man && cp man/patina.1 $(KIT_patina)/Files/man/
 	mkdir -p $(KIT_patina)/Files/wbstartup
 	python3 tools/mkicon.py $(KIT_patina)/Files/wbstartup/Patina.info --tool "UP-Term:bin/Patina" --plain --tooltype DONOTWAIT --tooltype STARTPRI=10
 	python3 tools/mkicon.py $(KIT_patina)/Files/wbstartup/patina-index.info --tool "UP-Term:bin/patina-index" --plain --tooltype DONOTWAIT --tooltype STARTPRI=-10 --tooltype TOOLPRI=-5
-	cp -R dist/patina-themes $(KIT_patina)/Files/patina-themes
-	mkdir -p $(KIT_patina)/Files/lucide $(KIT_patina)/Files/phosphor && cp $(LUCIDE_DAT) $(OUTLINE_DAT) dist/lucide/LICENSE dist/lucide/SOURCE.txt $(KIT_patina)/Files/lucide/ && cp dist/phosphor/LICENSE dist/phosphor/SOURCE.txt $(KIT_patina)/Files/phosphor/
-	LHA=$(LHA) UPTERM_ROOT=$(UPTERM_ROOT) python3 tools/mkkit.py patina
+	$(call kit-pack,patina)
 
-# both release assets: build/up-patina.lha and build/ipk/up-patina_<version>_<arch>.ipk (the names vtcon's tools/patina_assets.py globs as up-patina*)
+.PHONY: dist-flat
+dist-flat: $(addprefix $(BUILD)/amiga/,$(FLAT_KIT_PROGS)) $(UPUPDATE) $(LUCIDE_DAT) $(OUTLINE_DAT) $(LHA)
+	$(call kit-stage,$(KIT_flat))
+	cp $(addprefix $(BUILD)/amiga/,$(FLAT_KIT_PROGS)) $(KIT_flat)/Files/
+	cp -R dist/patina-themes $(KIT_flat)/Files/patina-themes
+	mkdir -p $(KIT_flat)/Files/lucide $(KIT_flat)/Files/phosphor && cp $(LUCIDE_DAT) $(OUTLINE_DAT) dist/lucide/LICENSE dist/lucide/SOURCE.txt $(KIT_flat)/Files/lucide/ && cp dist/phosphor/LICENSE dist/phosphor/SOURCE.txt $(KIT_flat)/Files/phosphor/
+	$(call kit-pack,flat)
+
+# the release assets: build/up-patina.lha, build/Flat.lha and build/ipk/{up-patina,Flat}_<version>_<arch>.ipk
+# (vtcon's tools/patina_assets.py globs up-patina*: Flat needs its own fetch there, ledger PFP-4)
 .PHONY: release-assets
-release-assets: dist-patina
+release-assets: dist-patina dist-flat
 	python3 tools/pkgs.py ipk $(BUILD)
