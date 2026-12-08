@@ -6,6 +6,8 @@
  *                           before LoadWB (DOpus LoadDB) runs; returns at once
  *   patina-flat BOOT       the startup-sequence form (FLAT-C4): return at once, nothing resident, when neither
  *                           flat-system-look nor flat-window-gadgets is on in the Patina prefs; else start as above
+ *   patina-flat SSBLOCK    ADD <name> <before-cmd> <line>... / DEL <name> <file>: the install scripts' startup block
+ *                           editor (PFP-4a, ssblock_run); writes T:<file>.up-term, starts nothing
  *
  * C1 swaps the h_SubEntry of sysiclass's dispatcher Hook (never h_Entry: one routine serves five classes) for a
  * pass-through trampoline that counts the call and tail-jumps to the saved routine, so every register and the
@@ -70,6 +72,7 @@
 #include "render/gthemes_core.h"
 #include "gthemes_dos.h"
 #include "iclabel_core.h"
+#include "ssblock_core.h"
 #include "render/aa_ink.h"
 #include "render/pen_match.h"
 #include "render/pen_rule.h"
@@ -4763,6 +4766,98 @@ static int is_boot(const char *a)
            (a[3] == 'T' || a[3] == 't') && (a[4] == 0 || a[4] == ' ' || a[4] == '\t' || a[4] == '\n');
 }
 
+static int is_ssblock(const char *a)
+{
+    static const char w[] = "SSBLOCK";
+    int i;
+    while (*a == ' ' || *a == '\t')
+        a++;
+    for (i = 0; w[i]; i++)
+        if ((a[i] & 0xDF) != w[i])
+            return 0;
+    return a[i] == ' ' || a[i] == '\t';
+}
+
+/* PFP-4a: "SSBLOCK ADD <name> <before-cmd> <lines...>" (always S:Startup-Sequence) and "SSBLOCK DEL <name> <file>",
+ * the AmigaDOS twin of instssblock.sh / unstartup.sh used by the Flat install.dos and uninstall. Writes the edited file
+ * to T:<file without its path>.up-term and only when something changes; the caller script copies it back (it checks
+ * WARN there). No patch, no window. rc 0 nothing to do or written, 10 no <before-cmd> line / bad args, 20 I/O. */
+static int ssblock_run(void)
+{
+    static char tname[128];
+    LONG av[4] = { 0, 0, 0, 0 };
+    struct RDArgs *rda;
+    const char *op, *name, *file, *base, **words;
+    char *in = 0, *out = 0;
+    LONG n = -1;
+    size_t cap, len = 0;
+    int nw = 0, rc = 10, add;
+    BPTR fh;
+    rda = ReadArgs((STRPTR)"SSBLOCK/A,OP/A,NAME/A,ARGS/M/A", av, 0);
+    if (!rda) {
+        PutStr((STRPTR)"patina-flat SSBLOCK ADD <name> <before-command> <line>... | SSBLOCK DEL <name> <file>\n");
+        return 10;
+    }
+    op = (const char *)av[1];
+    name = (const char *)av[2];
+    words = (const char **)av[3];
+    while (words[nw])
+        nw++;
+    add = (op[0] & 0xDF) == 'A';
+    if (add ? nw < 1 : nw != 1 || (op[0] & 0xDF) != 'D') {
+        PutStr((STRPTR)"patina-flat: SSBLOCK wants ADD <name> <before-command> <line>... or DEL <name> <file>\n");
+        goto done;
+    }
+    file = add ? "S:Startup-Sequence" : words[0];
+    base = file + strlen(file);
+    while (base > file && base[-1] != ':' && base[-1] != '/')
+        base--;
+    if (strlen(base) + 12 > sizeof tname)
+        goto done;
+    strcpy(tname, "T:");
+    strcat(tname, base);
+    strcat(tname, ".up-term");
+    rc = 20;
+    if ((fh = Open((STRPTR)file, MODE_OLDFILE))) {
+        Seek(fh, 0, OFFSET_END);
+        n = Seek(fh, 0, OFFSET_BEGINNING);
+        if (n >= 0 && (in = (char *)AllocVec((ULONG)n + 1, MEMF_ANY)) && Read(fh, in, n) != n)
+            n = -1;
+        Close(fh);
+    }
+    if (n < 0 || !in)
+        goto done;
+    cap = add ? ssblock_add_cap((size_t)n, name, words + 1, nw - 1) : (size_t)n + 1;
+    if (!(out = (char *)AllocVec((ULONG)cap, MEMF_ANY)))
+        goto done;
+    rc = add ? ssblock_add(in, (size_t)n, name, words[0], words + 1, nw - 1, out, cap, &len)
+             : ssblock_del(in, (size_t)n, name, out, cap, &len);
+    if (rc == SSB_NOLINE) {
+        PutStr((STRPTR)"patina-flat: S:Startup-Sequence has no ");
+        PutStr((STRPTR)words[0]);
+        PutStr((STRPTR)" line; the block was not added\n");
+    }
+    if (rc != SSB_CHANGED)
+        goto done;
+    rc = 20;
+    if ((fh = Open((STRPTR)tname, MODE_NEWFILE))) {
+        if (Write(fh, out, (LONG)len) == (LONG)len)
+            rc = 0;
+        Close(fh);
+        if (rc)
+            DeleteFile((STRPTR)tname);  /* no partial result for the script to copy back */
+    }
+done:
+    if (rc == 20)
+        PutStr((STRPTR)"patina-flat: SSBLOCK could not read the file or write its T: copy\n");
+    if (out)
+        FreeVec(out);
+    if (in)
+        FreeVec(in);
+    FreeArgs(rda);
+    return rc;
+}
+
 /* BOOT: is any flat feature switched on in the Patina prefs? */
 static int boot_wanted(void)
 {
@@ -4957,6 +5052,8 @@ int main(void)
         PutStr((STRPTR)"patina-flat [STATUS]: the flat-UI resident program; prints flat=on|off|absent|held and the patch counters (time row: Time preferences gadgets moved). Ctrl-C unloads it\n");
         return 0;
     }
+    if (is_ssblock(args))                               /* PFP-4a: the install scripts' block editor, nothing else */
+        return ssblock_run();
     if (is_status(args)) {
         print_status();
         return 0;
