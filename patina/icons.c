@@ -204,12 +204,14 @@ static long io_dflt(void *ctx, const char *match, uint8_t *buf, size_t cap)
     return n > 0 ? n : -1;
 }
 
-/* the icon set the icon-style pref names (Filled: lucide.dat, Outline: outline.dat); the pref is read from the Patina prefs files */
+/* the icon set the icon-style pref names (Filled: lucide.dat, Outline: outline.dat); the pref is read from the Patina prefs files.
+ * The stand-alone Flat package's Flat:Icons copy first, else UP-Term:Patina/Icons (PFP-3b). Called only with requesters off
+ * (main's APPLY sets pr_WindowPtr -1), so an absent Flat: assign is a failed Lock, not a "Please insert volume". */
 static const char *dat_path(void)
 {
     static am_prefs ap;
     amconf_load(&ap);
-    return ia_dat_for_style(ap.val[AM_ICONSTYLE]);
+    return ia_dat_for_style(ap.val[AM_ICONSTYLE], exists);
 }
 
 /* the dat whole into a fresh buffer (the images point into it); its length, 0 when missing or unreadable */
@@ -485,10 +487,11 @@ int main(void)
     if (cmd == IA_CMD_APPLY) {
         static li_dat d;
         struct Screen *s;
-        dn = load_dat(&dat, dat_path());
+        const char *dp = dat_path();
+        dn = load_dat(&dat, dp);
         if (dn <= 0 || li_dat_open(dat, (size_t)dn, &d) != 0) {
             PutStr((STRPTR)"patina-icons: ");
-            PutStr((STRPTR)dat_path());
+            PutStr((STRPTR)dp);
             PutStr((STRPTR)" missing or bad\n");
             rc = 10;
             goto out;

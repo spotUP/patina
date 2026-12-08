@@ -7,9 +7,14 @@
 
 static void gt_dir(void *ctx, const char *dir, gt_emit_fn emit, void *ectx)
 {
-    BPTR lock = Lock((STRPTR)dir, ACCESS_READ);
+    struct Process *me = (struct Process *)FindTask(0);
+    APTR oldwin = me->pr_WindowPtr;
+    BPTR lock;
     struct FileInfoBlock *fib;
     (void)ctx;
+    me->pr_WindowPtr = (APTR)-1;    /* PFP-3b: an absent Flat: or UP-Term: assign is an empty drawer, not a requester */
+    lock = Lock((STRPTR)dir, ACCESS_READ);
+    me->pr_WindowPtr = oldwin;
     if (!lock)
         return;
     fib = (struct FileInfoBlock *)AllocDosObject(DOS_FIB, 0);

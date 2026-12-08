@@ -3,15 +3,22 @@
  * Directory Opus, Workbench-pen and requester code of gthemes_dos.c. Declarations: gthemes_dos.h. */
 #include <string.h>
 #include <dos/dos.h>
+#include <dos/dosextens.h>
 #include <proto/dos.h>
+#include <proto/exec.h>
 #include "gthemes_dos.h"
 #include "config/amconf_dos.h"
 
 long gt_dos_read(void *ctx, const char *path, char *buf, long cap)
 {
-    BPTR f = Open((STRPTR)path, MODE_OLDFILE);
+    struct Process *me = (struct Process *)FindTask(0);
+    APTR oldwin = me->pr_WindowPtr;
+    BPTR f;
     LONG got;
     (void)ctx;
+    me->pr_WindowPtr = (APTR)-1;    /* PFP-3b: an absent Flat: or UP-Term: assign is a missing theme, not a requester */
+    f = Open((STRPTR)path, MODE_OLDFILE);
+    me->pr_WindowPtr = oldwin;
     if (!f)
         return -1;
     got = Read(f, buf, cap);

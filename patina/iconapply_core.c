@@ -290,9 +290,11 @@ static int apply_one(ia_ctx *c, const char *path, const char *match)
     return 1;
 }
 
-const char *ia_dat_for_style(const char *style)
+const char *ia_dat_for_style(const char *style, int (*exists)(const char *path))
 {
-    return style && strcmp(style, "outline") == 0 ? IA_DAT_OUTLINE : IA_DAT;
+    int out = style && strcmp(style, "outline") == 0;
+    const char *flat = out ? IA_FLAT_DAT_OUTLINE : IA_FLAT_DAT;
+    return exists && exists(flat) ? flat : out ? IA_DAT_OUTLINE : IA_DAT;
 }
 
 void ia_man_count(const ia_manifest *m, const li_dat *dat, ia_man_stats *st)

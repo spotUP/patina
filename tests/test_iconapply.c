@@ -250,6 +250,9 @@ static void test_flow(void)
 
 /* s28: the icon style. Filled APPLY, then APPLY with the Outline dat swaps the images but keeps the backup of the ORIGINALS, and RESTORE
  * after the switch gives the original bytes back (the backup is never of the other set). */
+static int no_flat(const char *path) { (void)path; return 0; }
+static int has_flat(const char *path) { return strncmp(path, "Flat:", 5) == 0; }
+
 static void test_style(void)
 {
     mfs s;
@@ -261,9 +264,13 @@ static void test_style(void)
     int i, ok, nbak = 0;
     mf *m;
 
-    CK("style helper: outline picks outline.dat", strcmp(ia_dat_for_style("outline"), IA_DAT_OUTLINE) == 0);
-    CK("style helper: filled, missing and unknown pick lucide.dat", strcmp(ia_dat_for_style("filled"), IA_DAT) == 0 &&
-       strcmp(ia_dat_for_style(NULL), IA_DAT) == 0 && strcmp(ia_dat_for_style("bogus"), IA_DAT) == 0);
+    CK("style helper: outline picks outline.dat", strcmp(ia_dat_for_style("outline", NULL), IA_DAT_OUTLINE) == 0);
+    CK("style helper: filled, missing and unknown pick lucide.dat", strcmp(ia_dat_for_style("filled", NULL), IA_DAT) == 0 &&
+       strcmp(ia_dat_for_style(NULL, NULL), IA_DAT) == 0 && strcmp(ia_dat_for_style("bogus", NULL), IA_DAT) == 0);
+    CK("style helper: no Flat: copy keeps the UP-Term: dat", strcmp(ia_dat_for_style("filled", no_flat), IA_DAT) == 0 &&
+       strcmp(ia_dat_for_style("outline", no_flat), IA_DAT_OUTLINE) == 0);
+    CK("style helper: the Flat: package copy wins (PFP-3b)", strcmp(ia_dat_for_style("filled", has_flat), IA_FLAT_DAT) == 0 &&
+       strcmp(ia_dat_for_style("outline", has_flat), IA_FLAT_DAT_OUTLINE) == 0 && strcmp(ia_dat_for_style(NULL, has_flat), IA_FLAT_DAT) == 0);
     CK("the two dat names differ", strcmp(IA_DAT, IA_DAT_OUTLINE) != 0);
 
     setup(&s, &c, 0);

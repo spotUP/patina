@@ -362,13 +362,34 @@ static void gt_dos_reset_ask(unsigned mask)
         rexx_send("PATINA", "DESK CONFIRM 1073741824", res, sizeof res);
 }
 
+/* prefs_dos_fs whose exists opens no requester: the shipped-name checks (gthemes_core shipped_has) look under Flat:Themes and
+ * UP-Term:Patina/Themes, and either assign may be absent (PFP-3b) */
+static int gt_quiet_exists(void *ctx, const char *path)
+{
+    struct Process *me = (struct Process *)FindTask(0);
+    APTR oldwin = me->pr_WindowPtr;
+    int r;
+    me->pr_WindowPtr = (APTR)-1;
+    r = prefs_dos_fs.exists(ctx, path);
+    me->pr_WindowPtr = oldwin;
+    return r;
+}
+
+static const prefs_fs *gt_fs(void)
+{
+    static prefs_fs fs;
+    fs = prefs_dos_fs;
+    fs.exists = gt_quiet_exists;
+    return &fs;
+}
+
 int gt_dos_save(const char *name, const gt_model *m, char *why, int cap)
 {
     char cur[GT_NAME];
     int r;
     gt_dos_drawers();
     gt_dos_current(cur, (int)sizeof cur);
-    r = gt_save_edit(&prefs_dos_fs, name, m, cur, gt_dos_apply_saved, why, cap);
+    r = gt_save_edit(gt_fs(), name, m, cur, gt_dos_apply_saved, why, cap);
     gt_dos_desk_restore();      /* TE-6.2: a saved edit of another theme leaves no preview on the desktop */
     return r;
 }
@@ -383,19 +404,19 @@ static int gt_dos_autosave(const char *name, const gt_model *m)
 int gt_dos_save_as(const char *name, const gt_model *m, char *why, int cap)
 {
     gt_dos_drawers();
-    return gt_save_as(&prefs_dos_fs, name, m, why, cap);
+    return gt_save_as(gt_fs(), name, m, why, cap);
 }
 
 int gt_dos_duplicate(const char *from, const char *to, char *why, int cap)
 {
     gt_dos_drawers();
-    return gt_duplicate(&prefs_dos_fs, gt_dos_read, 0, from, to, why, cap);
+    return gt_duplicate(gt_fs(), gt_dos_read, 0, from, to, why, cap);
 }
 
 int gt_dos_import(const char *src_path, const char *name, char *why, int cap)
 {
     gt_dos_drawers();
-    return gt_import(&prefs_dos_fs, gt_dos_read, 0, src_path, name, why, cap);
+    return gt_import(gt_fs(), gt_dos_read, 0, src_path, name, why, cap);
 }
 
 int gt_dos_export(const char *name, const char *dst_path, char *why, int cap)
