@@ -61,6 +61,19 @@ class FlatPackage(unittest.TestCase):
         for w in ('Flat:Themes', 'Flat:Icons', 'lucide/lucide.dat lucide/outline.dat Flat:Icons'):
             self.assertIn(w, dos)
 
+    def test_amigados_3x_can_run_the_scripts(self):
+        # PFP-5-F1: Copy on 3.1 (40.1) and 3.2 (47.7) has no PAT keyword; the install stopped after the themes
+        import re
+        for f in sorted((ROOT / 'dist').rglob('*.dos')):
+            for line in read(f).splitlines():
+                if line.lstrip().startswith('Copy '):
+                    self.assertNotRegex(line, r'\bPAT\b', f'{f}: {line}')
+        # PFP-5-F2: a ReadArgs key named SSBLOCK swallows the word SSBLOCK and shifts every argument
+        tpl = re.search(r'ReadArgs\(\(STRPTR\)"([^"]*)"[^;]*;\s*\n\s*if \(!rda\) \{\s*\n\s*PutStr\(\(STRPTR\)"patina-flat SSBLOCK',
+                        read(ROOT / 'patina/flat.c'))
+        self.assertIsNotNone(tpl)
+        self.assertNotIn('SSBLOCK', tpl.group(1).upper().split(',')[0])
+
     def test_boot_blocks_and_hand_over(self):
         dos = read(FLAT / 'install.dos')
         add = dos.index('SSBLOCK ADD Flat IPrefs')

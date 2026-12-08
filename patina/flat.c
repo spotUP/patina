@@ -4793,7 +4793,9 @@ static int ssblock_run(void)
     size_t cap, len = 0;
     int nw = 0, rc = 10, add;
     BPTR fh;
-    rda = ReadArgs((STRPTR)"SSBLOCK/A,OP/A,NAME/A,ARGS/M/A", av, 0);
+    /* first key must not be named SSBLOCK: ReadArgs takes the word SSBLOCK as that keyword and shifts every
+     * argument left by one (PFP-5-F2: every ADD returned 10, every DEL printed the usage) */
+    rda = ReadArgs((STRPTR)"VERB/A,OP/A,NAME/A,ARGS/M/A", av, 0);
     if (!rda) {
         PutStr((STRPTR)"patina-flat SSBLOCK ADD <name> <before-command> <line>... | SSBLOCK DEL <name> <file>\n");
         return 10;
