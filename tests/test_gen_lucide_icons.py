@@ -254,12 +254,20 @@ class Font(unittest.TestCase):
             self.assertEqual(row[w // 2], g.PEN_GROUND)
             self.assertTrue(any(row[:w // 2]) and any(row[w // 2:]))
 
-    def test_tall_variant_is_the_square_one_averaged_over_row_pairs(self):
-        sq = g.coverage(self.font, json.loads((TTF.parent / "codepoints.json").read_text())["folder"], 32, 32)
-        tall = g.coverage(self.font, json.loads((TTF.parent / "codepoints.json").read_text())["folder"], 32, 16)
+    def test_tall_variant_is_the_stem_snapped_square_averaged_over_row_pairs(self):
+        # The tall bake snaps horizontal stems to whole rows first (fit_stems_y, c271d05), so it is the row-pair
+        # average of the snapped raster, not of the plain square; snapping only moves edges, so ink per column holds.
+        cp = json.loads((TTF.parent / "codepoints.json").read_text())["folder"]
+        sq = g.coverage(self.font, cp, 32, 32)
+        tall = g.coverage(self.font, cp, 32, 16)
+        rw, rh, px = g.gen_menu_icons.raster(self.font, cp, 16)
+        fitted = g.gen_emoji.area(rw, rh, px, 32, 32)
+        fsq = [[fitted[y * 32 + x][3] / 255.0 for x in range(32)] for y in range(32)]
         for y in range(16):
             for x in range(32):
-                self.assertAlmostEqual(tall[y][x], (sq[2 * y][x] + sq[2 * y + 1][x]) / 2, delta=0.08)
+                self.assertAlmostEqual(tall[y][x], (fsq[2 * y][x] + fsq[2 * y + 1][x]) / 2, delta=0.08)
+        for x in range(32):
+            self.assertAlmostEqual(sum(tall[y][x] for y in range(16)), sum(sq[y][x] for y in range(32)) / 2, delta=1.0)
 
 
 LUCIDE_TTF = ROOT / "build" / "lucide" / "lucide.ttf"
