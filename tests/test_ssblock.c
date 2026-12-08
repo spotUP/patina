@@ -1,4 +1,4 @@
-/* PFP-4a: patina-flat SSBLOCK's block editor (patina/ssblock_core.c), the rules of dist/instssblock.sh and unstartup.sh. */
+/* PFP-4a: patina-flat SSBLOCK's block editor (patina/ssblock_core.c), the rules of vtcon's instssblock.sh and unstartup.sh. */
 #include <string.h>
 #include "../patina/ssblock_core.h"
 #include "harness.h"
