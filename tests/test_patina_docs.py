@@ -61,6 +61,11 @@ class PatinaDocs(unittest.TestCase):
         self.assertIn('ENVARC:Patina/bar.conf', u)
         self.assertNotRegex(u, r'(?m)^\s*Delete.*Patina/bar\.conf')
 
+    def test_up_patina_readme_names_prerequisite_keys_bar_and_uninstall(self):
+        r = read('dist/addons/patina/README.txt')
+        for w in ('Flat.lha', 'man patina', 'bar.conf', 'SYS:WBStartup', 'Uninstall'):
+            self.assertIn(w, r)
+
 
 if __name__ == '__main__':
     unittest.main()
