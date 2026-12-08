@@ -85,6 +85,14 @@ UP-Term:Patina/patina-gui  = app-window
 UP-Term:Patina/AmTile       = layout-grid
 UP-Term:UPConsole       = square-terminal
 UP-Term:UP-Term         = square-terminal
+; Flat package (assign Flat:, SYS:Flat by default; the drawer icon is SYS:Flat.info); rows for absent files are skipped
+SYS:Flat                = layout-dashboard
+Flat:Icons              = shapes
+Flat:Themes             = palette
+Flat:Licenses           = scroll
+Flat:patina-flat        = layout-dashboard
+Flat:patina-icons       = shapes
+Flat:patina-gui         = app-window
 ; Directory Opus 5.104 (DOpus5: assign; vendor/dopus5-5.104, VTCX:DOpus5 on rigs): every .info of the installed drawer, paths applied by ia_apply when the assign exists
 DOpus5:DirectoryOpus                                = app-window
 VTCX:DOpus5                                         = app-window

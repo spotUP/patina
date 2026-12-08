@@ -116,7 +116,7 @@ class Pin(unittest.TestCase):
     def test_every_table_name_resolves_and_the_set_is_the_accepted_one(self):
         rows = g.parse_table(ROOT / "dist" / "lucide-icons", set(self.CP))      # an unknown name aborts here
         names = {n for _, n in rows}
-        self.assertEqual(len(rows), 82 + len(DOPUS5))
+        self.assertEqual(len(rows), 90 + len(DOPUS5))
         self.assertEqual(len(names), 50 + 15)                                         # 51 Lucide names, monitor and monitor-cog share one glyph
         for sub in SUBSTITUTES.values():
             self.assertIn(sub, names)
@@ -131,6 +131,12 @@ class Pin(unittest.TestCase):
             rows = g.parse_table(ROOT / "dist" / table, set(cps))
             self.assertEqual({m for m, _ in rows if m.startswith("DOpus5:")}, want, table)
             self.assertTrue(all(len(m) <= g.NAME_LEN for m, _ in rows), table)
+
+    def test_flat_drawer_has_path_rows_in_both_tables(self):
+        want = {"SYS:Flat", "Flat:Icons", "Flat:Themes", "Flat:Licenses", "Flat:patina-flat", "Flat:patina-icons", "Flat:patina-gui"}
+        for table, cps in (("lucide-icons", self.CP), ("lucide-icons-outline", self.LCP)):
+            rows = g.parse_table(ROOT / "dist" / table, set(cps))
+            self.assertTrue(want <= {m for m, _ in rows}, table)
 
     def test_codepoint_extraction_is_deterministic_and_complete(self):
         sys.path.insert(0, str(ROOT / "tools"))
