@@ -14,6 +14,11 @@ void gt_dos_current(char *out, int cap);
 void gt_dos_load_current(gtheme *out);
 /* the file reader gt_load takes (gt_read_fn): length read, -1 when the file cannot be opened */
 long gt_dos_read(void *ctx, const char *path, char *buf, long cap);
+/* PFP-17: amconf_dos_io() with requester-free reads and drawer lists (gt_dos_read). Every amconf_io handed to the theme chain
+ * (gt_term_fields, gt_term_set, gt_term_flush: they look under Flat:Themes) must be this one: upcore's amconf_dos.c opens with
+ * requesters on, so an absent Flat: assign raised "Please insert volume Flat" in the warm patina-gui server. */
+struct amconf_io;
+const struct amconf_io *gt_dos_io(void);
 /* load a theme by name */
 void gt_dos_load(const char *name, gtheme *out);
 /* make name the drawn menu's theme: AM_GTHEME is saved to ENVARC: and ENV:, then Directory Opus (if running) gets its colours (menu_theme.h). 1 saved, 0 refused or failed */

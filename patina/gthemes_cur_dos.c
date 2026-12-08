@@ -26,6 +26,28 @@ long gt_dos_read(void *ctx, const char *path, char *buf, long cap)
     return got < 0 ? 0 : got;
 }
 
+static int gt_quiet_list(const char *dir, void (*add)(void *ud, const char *file), void *ud)
+{
+    struct Process *me = (struct Process *)FindTask(0);
+    APTR oldwin = me->pr_WindowPtr;
+    int r;
+    me->pr_WindowPtr = (APTR)-1;
+    r = amconf_dos_io()->list(dir, add, ud);
+    me->pr_WindowPtr = oldwin;
+    return r;
+}
+
+const amconf_io *gt_dos_io(void)
+{
+    static amconf_io io;
+    if (!io.read) {
+        io = *amconf_dos_io();
+        io.read = gt_dos_read;
+        io.list = gt_quiet_list;
+    }
+    return &io;
+}
+
 void gt_dos_load(const char *name, gtheme *out)
 {
     gt_load(gt_dos_read, 0, name, out);

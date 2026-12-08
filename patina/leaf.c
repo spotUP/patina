@@ -172,7 +172,7 @@ static int list_names(int profile, char names[][KM_LABEL], int max)
 {
     char buf[1024];
     const char *p = buf;
-    int n = profile ? lf_profile_names(amconf_dos_io(), buf, sizeof buf) : lf_theme_names(amconf_dos_io(), buf, sizeof buf);
+    int n = profile ? lf_profile_names(gt_dos_io(), buf, sizeof buf) : lf_theme_names(gt_dos_io(), buf, sizeof buf);
     int i;
     for (i = 0; i < n && i < max; i++, p += strlen(p) + 1) {
         if (profile)
@@ -231,7 +231,7 @@ static int lf_ask_name(const lf_ui *ui, const char *label, int profile, char *ou
     char names[1024];
     int c;
     if (ui->pick_value) {
-        c = profile ? lf_profile_names(amconf_dos_io(), names, sizeof names) : lf_theme_names(amconf_dos_io(), names, sizeof names);
+        c = profile ? lf_profile_names(gt_dos_io(), names, sizeof names) : lf_theme_names(gt_dos_io(), names, sizeof names);
         if (c > 0)
             return ui->pick_value(ui->ctx, label, names, c, out, n);
     }
@@ -248,12 +248,12 @@ static int list_enter(const mn_item *it, const sd_setting *s, const lf_ui *ui)
     if (!MN_IS_CHOICE(it))
         return 0;
     if (it->seg[0] >= '0' && it->seg[0] <= '9') {
-        int n = profile ? lf_profile_names(amconf_dos_io(), buf, sizeof buf) : lf_theme_names(amconf_dos_io(), buf, sizeof buf);
+        int n = profile ? lf_profile_names(gt_dos_io(), buf, sizeof buf) : lf_theme_names(gt_dos_io(), buf, sizeof buf);
         for (i = atoi(it->seg); i > 0 && n > 0; i--)
             p += strlen(p) + 1;
         if (atoi(it->seg) >= n)
             return 0;
-        r = profile ? lf_profile_use(amconf_dos_io(), p) : lf_theme_apply(amconf_dos_io(), p, &failed);
+        r = profile ? lf_profile_use(gt_dos_io(), p) : lf_theme_apply(gt_dos_io(), p, &failed);
     } else {
         a[0] = b[0] = 0;
         if (it->seg[0] != 'N' && profile)
@@ -264,11 +264,11 @@ static int list_enter(const mn_item *it, const sd_setting *s, const lf_ui *ui)
         if (it->seg[0] == 'R' && (!ui->ask_value || !ui->ask_value(ui->ctx, "New name", "name", b, sizeof b)))
             return 0;
         if (it->seg[0] == 'N')
-            r = profile ? lf_profile_new(amconf_dos_io(), a, &failed) : lf_theme_new(amconf_dos_io(), a, &failed);
+            r = profile ? lf_profile_new(gt_dos_io(), a, &failed) : lf_theme_new(gt_dos_io(), a, &failed);
         else if (it->seg[0] == 'R')
-            r = profile ? lf_profile_rename(amconf_dos_io(), a, b, &failed) : lf_theme_rename(amconf_dos_io(), a, b, &failed);
+            r = profile ? lf_profile_rename(gt_dos_io(), a, b, &failed) : lf_theme_rename(gt_dos_io(), a, b, &failed);
         else
-            r = profile ? lf_profile_delete(amconf_dos_io(), a, &failed) : lf_theme_delete(amconf_dos_io(), a, &failed);
+            r = profile ? lf_profile_delete(gt_dos_io(), a, &failed) : lf_theme_delete(gt_dos_io(), a, &failed);
     }
     if (r == LF_SET_OK)
         return 1;
@@ -395,7 +395,7 @@ int lf_number_step(const mn_item *it, int dir, int big)
 {
     const sd_setting *s;
     if (MN_IS_CHOICE(it))
-        return lf_bar_step(amconf_dos_io(), gte_row(it->ix), atoi(it->seg), dir * (big ? 16 : 1)) == LF_SET_OK;
+        return lf_bar_step(gt_dos_io(), gte_row(it->ix), atoi(it->seg), dir * (big ? 16 : 1)) == LF_SET_OK;
     if (!MN_IS_SETTING(it))
         return 0;
     s = gte_row(it->ix);
@@ -433,12 +433,12 @@ int lf_setting_enter(const mn_item *it, const lf_ui *ui)
         value[0] = 0;
         sd_label_plain(s, title, sizeof title);   /* the row's name, not the "* Custom..." choice label */
         if (entry == s->nvalues - 1) {  /* the typed entry */
-            if (!lf_setting_text(amconf_dos_io(), s, value, sizeof value) || !ui->ask_value
+            if (!lf_setting_text(gt_dos_io(), s, value, sizeof value) || !ui->ask_value
                 || !ui->ask_value(ui->ctx, title, s->kind == SD_INT ? "number" : "text", value, sizeof value))
                 return 0;               /* cancelled */
             text = value;
         }
-        r = lf_setting_set_preset(amconf_dos_io(), s, entry, text, &failed);
+        r = lf_setting_set_preset(gt_dos_io(), s, entry, text, &failed);
         if (r == LF_SET_OK)
             return 1;
         snprintf(why, sizeof why, "%s", r == LF_SET_INVALID ? sd_text_reason(sd_text_check(s, value)) : "");
@@ -447,11 +447,11 @@ int lf_setting_enter(const mn_item *it, const lf_ui *ui)
     }
     if ((s->kind == SD_INT || s->kind == SD_STRING) && !lf_is_drawer_row(s)) {
         char value[UC_MAX_VALUE + 2], why[80];
-        if (!MN_IS_SETTING(it) || !lf_setting_text(amconf_dos_io(), s, value, sizeof value))
+        if (!MN_IS_SETTING(it) || !lf_setting_text(gt_dos_io(), s, value, sizeof value))
             return 0;
         if (!ui->ask_value || !ui->ask_value(ui->ctx, it->label, s->kind == SD_INT ? "number" : "text", value, sizeof value))
             return 0;                   /* cancelled */
-        r = lf_setting_set_text(amconf_dos_io(), s, value, &failed);
+        r = lf_setting_set_text(gt_dos_io(), s, value, &failed);
         if (r == LF_SET_OK)
             return 1;
         snprintf(why, sizeof why, "%s", r == LF_SET_INVALID ? sd_text_reason(sd_text_check(s, value)) : "");
@@ -474,7 +474,7 @@ int lf_setting_enter(const mn_item *it, const lf_ui *ui)
             where.scr = lock_front_screen();
         if (!where.win && !where.scr)
             where.scr = ipd_lock_default_pub_screen(); /* 0: the requester opens with no screen, as when no front screen is listed */
-        r = lf_setting_pick(amconf_dos_io(), s, &asl, &failed);
+        r = lf_setting_pick(gt_dos_io(), s, &asl, &failed);
         if (where.scr)
             UnlockPubScreen(0, where.scr);
         if (r == LF_SET_OK)
@@ -492,12 +492,12 @@ int lf_setting_enter(const mn_item *it, const lf_ui *ui)
         if (!MN_IS_CHOICE(it) || lf_bar_entry(s, entry))
             return 0;                   /* the row opens its picker level: the menu does that; a bar row is stepped, not entered */
         if (lf_picker_prompt(s, entry)) {
-            lf_colour_current(amconf_dos_io(), s, entry, value);
+            lf_colour_current(gt_dos_io(), s, entry, value);
             if (!ui->ask_value || !ui->ask_value(ui->ctx, it->label, lf_picker_prompt(s, entry), value, sizeof value))
                 return 0;               /* cancelled */
             text = value;
         }
-        r = lf_setting_set_colour(amconf_dos_io(), s, entry, text, &failed);
+        r = lf_setting_set_colour(gt_dos_io(), s, entry, text, &failed);
         if (r == LF_SET_OK)
             return 1;
         snprintf(why, sizeof why, "%s", r == LF_SET_INVALID ? "not a colour: use RRGGBB" : list_why(r));
@@ -507,9 +507,9 @@ int lf_setting_enter(const mn_item *it, const lf_ui *ui)
     if (s->kind != SD_CHECK && s->kind != SD_CYCLE)
         return 0;                       /* the other kinds are the next rows of the plan */
     if (MN_IS_CHOICE(it))
-        r = lf_setting_set(amconf_dos_io(), s, atoi(it->seg), &failed);
+        r = lf_setting_set(gt_dos_io(), s, atoi(it->seg), &failed);
     else
-        r = lf_setting_step(amconf_dos_io(), s, &failed);
+        r = lf_setting_step(gt_dos_io(), s, &failed);
     if (r != LF_SET_OK) {
         ui->refused(ui->ctx, it->label, r, list_why(r));
         return 0;
@@ -519,12 +519,12 @@ int lf_setting_enter(const mn_item *it, const lf_ui *ui)
 
 void lf_setting_relabel(mn_item *it, int n)
 {
-    lf_setting_labels(amconf_dos_io(), it, n);
+    lf_setting_labels(gt_dos_io(), it, n);
 }
 
 void lf_setting_rechip(const mn_item *it, int n, long *out)
 {
-    lf_setting_chips(amconf_dos_io(), it, n, out);
+    lf_setting_chips(gt_dos_io(), it, n, out);
 }
 
 int lf_pkg_action(const ix_index *x, const mn_item *it, const lf_ui *ui)

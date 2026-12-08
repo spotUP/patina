@@ -194,7 +194,7 @@ static long term_at = -1;               /* at_ticks() of the last edit while a r
 static void term_flush(void)
 {
     term_at = -1;
-    lf_term_flush(amconf_dos_io());
+    lf_term_flush(gt_dos_io());
 }
 
 static void term_debounce(void)

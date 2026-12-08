@@ -1552,7 +1552,7 @@ static void bar_set_at(gui *g, int h, int mx)
     int v = bar_value_at(g, mx);
     if (v == lf_row_bar(row))
         return;
-    if (lf_bar_set(amconf_dos_io(), gte_row(row->ix), atoi(row->seg), v) == LF_SET_OK) {
+    if (lf_bar_set(gt_dos_io(), gte_row(row->ix), atoi(row->seg), v) == LF_SET_OK) {
         keep_row = h - g->shift;
         list_rebuild(g);
     }
@@ -1686,7 +1686,7 @@ static void term_flush_now(void)
 {
     if (term_deb_ok > 0)
         pt_stop(&term_deb);
-    lf_term_flush(amconf_dos_io());
+    lf_term_flush(gt_dos_io());
 }
 
 /* Runs until g->stop (this mode is done) or g->quit (the window goes). */
@@ -1702,7 +1702,7 @@ static void event_loop(gui *g)
         ULONG tm = term_deb_ok > 0 ? pt_sigmask(&term_deb) : 0;
         ULONG got = Wait((1UL << g->win->UserPort->mp_SigBit) | SIGBREAKF_CTRL_C | SIGBREAKF_CTRL_F | jm | pm | tm);
         if (tm && pt_fired(&term_deb, got))
-            lf_term_flush(amconf_dos_io());
+            lf_term_flush(gt_dos_io());
         /* S87: Patina quits while a menu or editor is open: the server must end, whatever exit_ok would ask */
         if ((got & pm) && mo_srv_quit_queued()) {
             g->quit = g->stop = 1;
@@ -2213,7 +2213,7 @@ static void welcome_finish(gui *g, const lf_ui *ui)
         int failed = 0;
         p = amconf_borrow();
         hc_mark_shown(p);
-        (void)amconf_save_with(amconf_dos_io(), p, 1, &failed);
+        (void)amconf_save_with(gt_dos_io(), p, 1, &failed);
         amconf_return(p);
     }
     if (g->whelp) {
