@@ -61,3 +61,6 @@ UnSet upwait
 Delete >NIL: UPTREAL:bin/Patina UPTREAL:bin/patina-menu UPTREAL:bin/patina-index UPTREAL:bin/amnotify UPTREAL:bin/AmTile QUIET
 Delete >NIL: UPTREAL:share/man/man1/patina.1 QUIET
 Delete >NIL: UPTREAL:Patina ALL QUIET FORCE
+; the unconfirmed-apply marker (desk_dos.c DK_MARK): only Patina's start reads it (desk_dos_marker_recover), so with Patina gone
+; nothing would ever clear it. Runtime state, not a setting.
+Delete >NIL: ENVARC:Patina/pending-revert ENVARC:Patina/pending-revert.d ALL QUIET FORCE

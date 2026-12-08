@@ -1781,6 +1781,12 @@ static void dk_confirm_ask(unsigned mask)
     out[n] = 0;
     UnLock(CreateDir((STRPTR)DK_REVERT));
     dk_write(DK_PENDING, out, n);
+    /* PFP-13: no commodity to ask (Flat-only install: patina-gui without Patina) means no Keep, Revert or marker recovery ever comes: the
+     * pick is kept now, as the DOpus path does, instead of leaving ENVARC:Patina/pending-revert(.d) that nothing would clear */
+    if (!desk_dos_confirm_begin && !rexx_port_exists("PATINA")) {
+        desk_dos_confirmed();
+        return;
+    }
     dk_marker_write(all);
     desk_dos_confirm_asks++;
     if (desk_dos_confirm_begin) {

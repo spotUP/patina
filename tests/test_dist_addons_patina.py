@@ -45,6 +45,14 @@ class PatinaAddOn(unittest.TestCase):
         """Only up-dopus has a 68000 build of its own; every other add-on carries the 68020 guard."""
         self.assertIn(GUARD, scripts()['installer'])
 
+    def test_uninstall_removes_the_unconfirmed_apply_marker(self):
+        """PFP-13: only Patina's start clears ENVARC:Patina/pending-revert(.d) (desk_dos_marker_recover); with Patina gone the
+        uninstall must, file and drawer in one ALL Delete (C:Delete 40.x takes both), while bar.conf and themes stay."""
+        text = scripts()['uninstall']
+        line = next(l for l in text.splitlines() if 'pending-revert' in l and not l.lstrip().startswith(';'))
+        self.assertRegex(line, r'^Delete >NIL: ENVARC:Patina/pending-revert ENVARC:Patina/pending-revert\.d ALL QUIET FORCE$')
+        self.assertNotRegex(text, r'(?m)^[^;]*Delete[^\n]*ENVARC:Patina(/bar\.conf|/themes|/prefs)?(\s|$)')
+
 
 if __name__ == '__main__':
     unittest.main()
