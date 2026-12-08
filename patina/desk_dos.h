@@ -27,7 +27,9 @@ extern unsigned long desk_dos_wb_backdrop_invokes;
 extern unsigned long desk_dos_start_plans, desk_dos_start_writes;
 /* FLAT-PREFS-NOT-NOTIFIED: the prefs file changed: sync the running patina-flat (write + redraw only on a change), or start it (BOOT) */
 void desk_dos_flat_sync(void);
-int desk_dos_flat_ensure(void);           /* FLAT-ABSENT-AT-BOOT: start patina-flat when a flat switch is on and none runs */
+int desk_dos_flat_ensure(void);
+/* 1 when path exists; no "insert volume" requester when its assign or volume is absent (PFP-3c: Flat:, UP-Term:) */
+int desk_dos_exists_quiet(const char *path);           /* FLAT-ABSENT-AT-BOOT: start patina-flat when a flat switch is on and none runs */
 int desk_dos_flat_wanted(void);           /* 1 when a flat switch (flat look or flat gadgets) is on in the prefs */
 /* S92-PENS-BOOT-ORDER: 1 when patina-flat's holder owns scr's pens 4-15 (ip_holder_owns_roles): a client there picks pens with
  * vr_pen_find and obtains none, or it takes them before the holder's exclusive ObtainPen and the holder gets nothing */

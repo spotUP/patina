@@ -55,8 +55,14 @@ int mn_kind_needs_terminal(int kind);
 #define MN_COND_TERM 1
 #define MN_COND_DOPUS 2
 #define MN_COND_WB 4
+/* PFP-3c: a Flat-only install (the stand-alone Flat package, no up-patina commodity binary MN_PATINA_BIN). patina-gui sets it when
+ * the binary is absent; then only the rows mn_flat_row keeps are shown: Flat Look, the Theme Editor, the Patina theme picker and Help. */
+#define MN_COND_FLAT 8
+#define MN_PATINA_BIN "UP-Term:bin/Patina"
 #define MN_COND_ALL (MN_COND_TERM | MN_COND_DOPUS | MN_COND_WB)
 int mn_cond(int term, int dopus, int workbench);
+/* 1 when the [menu] row id is shown in a Flat-only install (MN_COND_FLAT) */
+int mn_flat_row(const char *id);
 /* the bits a [menu] row needs: MN_COND_DOPUS for every id under the `dopus` group, MN_COND_WB under `workbench`, MN_COND_TERM for the
  * terminal kinds (tab:, menuid:, slash:) */
 int mn_row_needs(int kind, const char *id);

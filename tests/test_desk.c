@@ -2235,6 +2235,23 @@ static void test_desk_icons_state(void)
     CHECK(desk_icons_state(1, 0) != desk_icons_state(1, 1));
 }
 
+/* PFP-3c: patina-gui and the commodity start patina-flat and patina-icons from Flat: (stand-alone Flat package) when it holds them,
+ * else from UP-Term:bin (an install from before Flat) */
+static const char *prog_seen;
+static int prog_in_flat(const char *path) { prog_seen = path; return !strcmp(path, "Flat:patina-flat"); }
+static int prog_nowhere(const char *path) { (void)path; return 0; }
+
+static void test_desk_prog_path(void)
+{
+    char buf[64], tiny[8];
+    CHECK_STR(desk_prog_path(buf, (int)sizeof buf, "patina-flat", prog_in_flat), "Flat:patina-flat");
+    CHECK_STR(prog_seen, "Flat:patina-flat");
+    CHECK_STR(desk_prog_path(buf, (int)sizeof buf, "patina-icons", prog_in_flat), "UP-Term:bin/patina-icons");
+    CHECK_STR(desk_prog_path(buf, (int)sizeof buf, "patina-flat", prog_nowhere), "UP-Term:bin/patina-flat");
+    CHECK_STR(desk_prog_path(buf, (int)sizeof buf, "patina-flat", 0), "UP-Term:bin/patina-flat");
+    CHECK_STR(desk_prog_path(tiny, (int)sizeof tiny, "patina-flat", prog_in_flat), "");   /* no room: empty, never cut */
+}
+
 /* S31-START-APPLY (rig 55, 2026-11-02): Patina started with desktop-theme, flat-system-look and flat-window-gadgets on, on a fresh 3.2 system
  * (no ENV:Sys/Workbench.prefs, no wbpattern.prefs), kept the backdrop pattern, the icon frame and the volume gauge: only a theme pick wrote them.
  * The start plan must name the Workbench.prefs (border + gauge) and the backdrop, and the files those writes make must leave nothing to do. */
@@ -2610,6 +2627,7 @@ void suite_desk(void)
 {
     desk_pen_set_light(0);   /* MODE-PEN-LAYOUT: probe_theme is dark; another suite may leave the light map set */
     test_desk_icons_state();
+    test_desk_prog_path();
     test_desk_palette();
     test_desk_tile_pen();
     test_desk_live_pen_src();
