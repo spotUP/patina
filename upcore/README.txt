@@ -7,3 +7,7 @@ copper/cband.[ch], copper/piccopper.[ch] added from vtcon main at e1f3ba31 (the 
 patina/copper.c).
 tests/data/flat_glyph_golden.inc is newer here than in vtcon (Patina a746c2a, thin close cross);
 keep it on re-copy until vtcon takes it.
+config/upconf.h, config/upconf_rows.c, handler/menu_ids.h, handler/slash.c, prefs/prefs_core.[ch],
+prefs/prefs_ui.h, prefs/settings_def.[ch] re-copied from vtcon main at 65d19a6b (PFP-8, scroll-mode setting).
+Still older than vtcon main (non-contract, left as is): copper/piccopper.[ch], engine/vtengine.h,
+render/amiga_render.h.
