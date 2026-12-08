@@ -1,0 +1,5 @@
+# Values for @NAME@ in the Flat archive's templates (tools/mkinstaller.py).
+# Where its pages say it installs: the default drawer the Installer offers (SYS:Flat, with or without UP-Term).
+DESTTEXT=SYS:Flat
+# Flat takes nothing over from the single kit: it installs its own drawer
+LEGACY=NO

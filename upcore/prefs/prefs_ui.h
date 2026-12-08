@@ -59,9 +59,9 @@ enum {
 
 enum { PG_PAGE_GENERAL, PG_PAGE_COLORS, PG_PAGE_PALETTE, PG_PAGE_KEYBOARD, PG_PAGE_ADVANCED,
        PG_PAGE_PATINA, PG_PAGE_FLAT, PG_NPAGES };
-/* The one switch: a build with -DUP_FLAT_RELEASE turns the flat look off by default and leaves the Flat page (the last
- * page) out of the page cycle. Patina release kits stopped passing it (owner 2026-12-02: flat theme on again) and ship
- * flat on like dev builds; UP-Term's vtcon.mk still passes it to its own dist goals. */
+/* shortcut: Flat page hidden for Patina v1.1 (owner 2026-12-01), unhide when the flat look is finished.
+ * The one switch: release kits build with -DUP_FLAT_RELEASE (vtcon.mk, Patina Makefile: the dist goals), which turns the
+ * flat look off by default and leaves the Flat page (the last page) out of the page cycle. Dev builds keep both on. */
 #ifdef UP_FLAT_RELEASE
 #define PG_FLAT_SHOWN 0
 #define SD_FLAT_DEFAULT "off"
@@ -141,6 +141,9 @@ const pg_item *pg_for_key(int page, int key);
 /* The page the command line asks for: the keyword PATINA (any case, blanks around) opens the Patina page;
  * anything else, and no arguments, the first page. */
 int pg_page_for_args(const char *args);
+/* The launcher's argument COPPER="<words>": why this window's copper colours are refused.
+ * Copies the words into out (n bytes) and returns 1; 0 and an empty out when absent. */
+int pg_copper_why_arg(const char *args, char *out, int n);
 
 /* ---- layout ------------------------------------------------------------------ */
 typedef struct pl_box { int x, y, w, h; } pl_box;

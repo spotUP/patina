@@ -3696,7 +3696,9 @@ static int cg_remove(flatshared *r)
 }
 
 /* MUI-FLAT (owner 2026-11-24, thoughts/shared/mui-flat-plan.md): while flat is on, a stock MUI app that asks muimaster for a
- * mapped built-in class (flat_mui_map: Cycle.mui) gets the UP-*.mcc twin, which answers the stock MUIA_* IDs itself. Two gated
+ * mapped built-in class (flat_mui_map: Cycle.mui) gets the UP-*.mcc twin, which answers the stock MUIA_* IDs itself (UP-MCC
+ * builds after the 1.0 release; the released UP-Cycle 1.0 knows only UPA_*, so mu_new_up drops a twin that does not answer
+ * the stock Active ID and the stock class is made). Two gated
  * vectors, because MUI_MakeObjectA builds its Cycle inside muimaster without going through the NewObject LVO (spike rig 8).
  * Only names are swapped: no code of ours lives in the objects, so unload stays safe once gate_wait sees the calls out.
  * No UP class installed: the stock class is made, as without the patch. */
@@ -3704,10 +3706,12 @@ static int cg_remove(flatshared *r)
 #define FLAT_LVO_MUI_MAKEOBJECTA (-120)
 #define FLAT_MUIO_CYCLE          4              /* libraries/mui.h (not on the vbcc include path) */
 #define FLAT_MUIA_CYCLE_ENTRIES  0x80420629UL
+#define FLAT_MUIA_CYCLE_ACTIVE   0x80421788UL   /* flat_mui_map maps only Cycle.mui, so mu_new_up probes this */
 #define FLAT_MUIA_CONTROLCHAR    0x8042120bUL
 #define FLAT_MUIA_CYCLECHAIN     0x80421ce7UL
 #define FLAT_MUIA_FONT           0x8042be50UL
 #define FLAT_MUIV_FONT_BUTTON    (-7)
+#define FLAT_UPA_CYCLE_ENTRIES   0xD3410202UL   /* mcc/up.h UPA_Cycle_Entries (up-mcc headers are not on the vbcc path) */
 typedef APTR (*munewfn)(__reg("a0") char *, __reg("a1") struct TagItem *, __reg("a6") struct Library *);
 typedef APTR (*mumakefn)(__reg("d0") LONG, __reg("a0") ULONG *, __reg("a6") struct Library *);
 extern void flat_mui_tpl(void), flat_mui_tpl_end(void);
@@ -3715,6 +3719,11 @@ extern void flat_mui_tpl(void), flat_mui_tpl_end(void);
 static APTR mu_new_up(flatshared *r, const char *up, struct TagItem *tags)
 {
     APTR o = up && r->munsw.saved ? ((munewfn)r->munsw.saved)((char *)up, tags, r->muibase) : 0;
+    ULONG v;
+    /* The twin must answer the stock Active ID (apps get/set/notify it); UP-Cycle 1.0 knows only UPA_Cycle_Active, and
+     * mapping get would need our code inside the object. Such a twin is dropped and the stock class made instead. */
+    if (o && !GetAttr(FLAT_MUIA_CYCLE_ACTIVE, (Object *)o, &v))
+        DisposeObject(o), o = 0;
     if (o)
         r->muiredir++;
     return o;
@@ -3740,13 +3749,14 @@ APTR flat_muimake_c(ULONG type, ULONG *params, APTR a1)
     r->mumake++;
     if (type == FLAT_MUIO_CYCLE && params && r->st.enabled && !r->st.held) {
         const char *l = (const char *)params[0], *u = l ? strchr(l, '_') : 0;
-        struct TagItem t[5];
+        struct TagItem t[6];
         t[0].ti_Tag = FLAT_MUIA_FONT, t[0].ti_Data = (ULONG)FLAT_MUIV_FONT_BUTTON;
         t[1].ti_Tag = FLAT_MUIA_CYCLE_ENTRIES, t[1].ti_Data = params[1];
         t[2].ti_Tag = FLAT_MUIA_CYCLECHAIN, t[2].ti_Data = 1;
         t[3].ti_Tag = u && u[1] ? FLAT_MUIA_CONTROLCHAR : TAG_IGNORE;
         t[3].ti_Data = u && u[1] >= 'A' && u[1] <= 'Z' ? (ULONG)(u[1] + 32) : u ? (ULONG)(unsigned char)u[1] : 0;
-        t[4].ti_Tag = TAG_DONE, t[4].ti_Data = 0;
+        t[4].ti_Tag = FLAT_UPA_CYCLE_ENTRIES, t[4].ti_Data = params[1];
+        t[5].ti_Tag = TAG_DONE, t[5].ti_Data = 0;
         o = mu_new_up(r, flat_mui_map("Cycle.mui"), t);
     }
     return o ? o : ((mumakefn)r->mmsw.saved)((LONG)type, params, r->muibase);

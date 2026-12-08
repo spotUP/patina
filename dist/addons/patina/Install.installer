@@ -6,10 +6,10 @@
 (message
     "\n\n\nP A T I N A\n\n"
     "Patina is UP-Term's Workbench desktop layer: the Left\n"
-    "Amiga menu and key actions, the app index, the flat\n"
-    "look (icons and window frames), the notifier and AmTile.\n"
-    "Without it the terminal, the shell and the tools work\n"
-    "as before; they just have no Patina menu or flat look.\n"
+    "Amiga menu and key actions, the app index, the notifier\n"
+    "and AmTile. It needs Flat (Flat.lha) installed first:\n"
+    "Flat brings the flat look, the themes and the icons.\n"
+    "Without Patina the terminal and the tools work as before.\n"
     (all))
 (set #kb-patina @KBPATINA@)
 (set #totalkb @KBTOTAL@)
@@ -39,19 +39,9 @@
 (P_OPTIONS)
 
 (set #step "patina" #kb #kb-patina #n 3
-     #why (cat "Copying the Patina programs, themes and\n"
-               "icons, and adding the Startup-Sequence block."))
+     #why (cat "Copying the Patina programs and\n"
+               "the WBStartup icons."))
 (P_STEP)
-
-; S:Startup-Sequence had no IPrefs line to put the Patina-Flat block before (install.dos: instssblock.sh rc 10): n = 6
-(if (exists "ENV:UPTSSFAILFLAT")
-    (
-        (set #n 6)
-        (P_LEAD)
-        (message
-            (cat #lead
-                 "The Patina-Flat block was NOT added: S:Startup-\nSequence has no IPrefs line to put it before.\n"))
-        (run "Delete >NIL: ENV:UPTSSFAILFLAT QUIET")))
 
 (set #n 6)
 (P_LEAD)

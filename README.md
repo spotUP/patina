@@ -23,22 +23,34 @@ Both lists scroll: the menu is at most 70% of the screen high, so the last row o
 
 ## Install
 
+Patina comes in two archives. `Flat.lha` is the flat look on its own: `patina-flat`, `patina-icons`, `patina-gui`, the colour themes and the icon sets. It needs no UP-Term and runs on a plain Workbench. `up-patina.lha` is the rest of the desktop layer (Patina, `patina-menu`, the app index, the notifier and AmTile); it needs UP-Term and Flat.
+
+Flat only:
+
+1. Download `Flat.lha` from the [latest Patina release](../../releases/latest) and unpack it on the Amiga.
+2. Double-click `Install` and pick a drawer (default `SYS:Flat`).
+
+The installer copies everything into that drawer and assigns it as `Flat:`. It adds a guarded `Flat` block before `IPrefs` in `S:Startup-Sequence` (it assigns `Flat:` and starts `Flat:patina-flat BOOT`) and a `Flat-Pens` block to `S:User-Startup`.
+
+The full desktop layer:
+
 1. Install the base package UP-Term 1.2 or newer: [spotUP/vtcon releases](https://github.com/spotUP/vtcon/releases/latest).
-2. Download `up-patina.lha` from the [latest Patina release](../../releases/latest) and unpack it on the Amiga.
-3. Double-click `Install`.
+2. Install `Flat.lha` as above.
+3. Download `up-patina.lha` from the same release, unpack it and double-click its `Install`.
 
-The installer copies the programs to `UP-Term:bin`, the themes and icons to `UP-Term:Patina` and the icons to `SYS:WBStartup`. It adds a guarded `Patina-Flat` block to `S:Startup-Sequence`; the block runs only while `UP-Term:bin/patina-flat` exists.
+up-patina copies its programs to `UP-Term:bin` and the icons to `SYS:WBStartup`. Over an up-patina 1.2 install, Flat's installer takes out the old `Patina-Flat` and `Patina-Pens` blocks and up-patina's installer deletes the old copies under `UP-Term:`.
 
-Package manager users take `up-patina_1.0_m68k-amigaos.ipk` instead.
+Package manager users take the `Flat` and `up-patina` `.ipk` files instead; `up-patina` depends on `Flat`.
 
 ## Uninstall
 
-Double-click `Uninstall` beside `Install`. It quits Patina and removes the programs, the startup block and the icons. Your settings in `ENVARC:Patina` and your own themes stay.
+Each archive has an `Uninstall` beside its `Install`. up-patina's quits Patina and removes its programs and icons; Flat stays. Flat's removes its startup blocks and the files it copied, then its drawer when it is empty. Your settings in `ENVARC:Patina` and your own themes stay.
 
 ## Requirements
 
 - AmigaOS 3.0 or newer (m68k).
-- UP-Term 1.2 or newer.
+- Flat: nothing else.
+- up-patina: UP-Term 1.2 or newer and Flat.
 
 ## Themes
 

@@ -1,0 +1,14 @@
+Short:        Flat, modern look for the Workbench
+Author:       spotUP
+Uploader:     spotup@gmail.com (spotUP)
+Type:         util/wb
+Version:      @VERSION@
+Architecture: m68k-amigaos >= 3.0.0
+Distribution: Aminet
+
+Flat: a flat, modern look for the AmigaOS 3 Workbench. Window frames, gadgets and icons drawn flat, with colour
+themes and two icon sets (Phosphor and Lucide). It needs no other package; Patina (up-patina.lha), the full desktop
+layer, builds on it.
+
+Install: unpack, double-click Install. It asks for one drawer (SYS:Flat by default), assigns it as Flat: and adds a
+guarded block to S:Startup-Sequence that starts the flat look at boot. Uninstall removes what this archive installed.
