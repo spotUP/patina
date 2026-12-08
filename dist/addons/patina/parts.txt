@@ -7,7 +7,6 @@
 -               LICENSES.txt
 -               Files/install.dos
 -               Files/upupdate
--               Files/instssblock.sh
 record          Files/VERSIONS
 patina          Files/Patina
 patina          Files/patina-menu
