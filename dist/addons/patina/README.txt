@@ -1,12 +1,17 @@
 up-patina: Patina, the UP-Term Workbench desktop layer, for AmigaOS 3
 
-Contents: Patina (the Left Amiga menu and key actions), patina-menu (the drawn menu), patina-index (the app index),
-amnotify (notifier), AmTile, bar.conf and the WBStartup icons.
+Needs up-term.lha 1.2 or newer, and Flat.lha installed first (Flat brings the flat look, the themes and the icon
+sets; the install stops with a message if Flat is missing). See Flat's own README for those.
 
-Needs up-term.lha 1.2 or newer and Flat.lha installed first. Flat brings the flat look (patina-flat), patina-icons,
-patina-gui, the colour themes and the icon sets, in its own drawer (Flat:). Install copies the programs to
-UP-Term:bin and the WBStartup icons to SYS:WBStartup. Over an up-patina 1.2 install it deletes the old copies of
-Flat's files under UP-Term: (Flat's Install already replaced their Startup-Sequence blocks).
+Install copies Patina, patina-menu, patina-index, amnotify and AmTile to UP-Term:bin, bar.conf to ENVARC:Patina
+(and ENV:Patina), the manual page to UP-Term:share/man/man1, and two icons, Patina and patina-index, to
+SYS:WBStartup so Patina starts at boot. Over an up-patina 1.2 install it also deletes the old copies of Flat's
+files under UP-Term:.
 
-Uninstall (beside Install) quits Patina and removes the programs and the icons. Flat stays (it has its own
-Uninstall). Your settings (ENVARC:Patina/bar.conf and your own themes) stay.
+Keys: type "man patina" in a Shell for the Left Amiga key list and what each key does.
+
+Status bar: its settings are in ENVARC:Patina/bar.conf. Install writes bar.conf only when none exists, so your
+edits survive an update. Edit it with any text editor; "man patina" lists the settings.
+
+Uninstall (beside Install) quits Patina, removes the five programs, the manual page and the two WBStartup icons.
+Flat stays (it has its own Uninstall). Your settings (ENVARC:Patina/bar.conf and your own themes) stay.
