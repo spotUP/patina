@@ -862,7 +862,7 @@ static void test_disabled_button_dim_fill(void)
 {
     flat_state s;
     flat_gh g;
-    int a, b, c1, c2;
+    int a = 0, b = 0, c1 = 0, c2 = 0;
     const flat_gbox *m;
     memset(&s, 0, sizeof s); memset(&g, 0, sizeof g);
     s.enabled = 1; s.pen_back = 0; s.pen_text = 2; s.pen_line = 3; s.pen_button = 4; s.pen_sel = 4; s.pen_dim = 6; s.pen_dimtext = 5;

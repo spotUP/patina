@@ -97,19 +97,19 @@ static void test_holder(void)
     memset(&f, 0, sizeof f);
     o.obtain = f_obtain; o.release = f_release; o.ctx = &f;
     ip_holder_init(&h);
-    CHECK_INT(ip_holder_obtain(&h, &o, &s1, 6, rgb), 16);
+    CHECK_INT(ip_holder_obtain(&h, &o, &s1, 6, (const uint8_t (*)[3])rgb), 16);
     CHECK(ip_status_line(&h, line, sizeof line) > 0);
     CHECK_STR(line, "pens-held 16");
     CHECK(!ip_holder_stale(&h, &s1, 6));
     CHECK(ip_holder_stale(&h, &s2, 6));
     CHECK(ip_holder_stale(&h, &s1, 4));
     /* the screen closes and reopens: re-obtain releases the old pens first, holds 16 again */
-    CHECK_INT(ip_holder_obtain(&h, &o, &s2, 6, rgb), 16);
+    CHECK_INT(ip_holder_obtain(&h, &o, &s2, 6, (const uint8_t (*)[3])rgb), 16);
     CHECK_INT(f.releases, 16);
     /* a taken pen is skipped, not held */
     ip_holder_release(&h, &o);
     f.taken[40] = 1;
-    CHECK_INT(ip_holder_obtain(&h, &o, &s1, 6, rgb), 15);
+    CHECK_INT(ip_holder_obtain(&h, &o, &s1, 6, (const uint8_t (*)[3])rgb), 15);
     ip_status_line(&h, line, sizeof line);
     CHECK_STR(line, "pens-held 15 missing 40");   /* names the pen another user holds (rig 10: the dim pen on 46/47) */
     /* flat off releases everything */
@@ -119,9 +119,9 @@ static void test_holder(void)
     for (i = 0; i < 64; i++) left += f.mine[i];
     CHECK_INT(left, 0);
     /* depth 5 holds pens 8..15 only; depth 3 holds none */
-    CHECK_INT(ip_holder_obtain(&h, &o, &s1, 5, rgb), 8);
+    CHECK_INT(ip_holder_obtain(&h, &o, &s1, 5, (const uint8_t (*)[3])rgb), 8);
     CHECK(f.mine[8] && f.mine[15] && !f.mine[32]);
-    CHECK_INT(ip_holder_obtain(&h, &o, &s1, 3, rgb), 0);
+    CHECK_INT(ip_holder_obtain(&h, &o, &s1, 3, (const uint8_t (*)[3])rgb), 0);
 }
 
 static void test_sync(void)
@@ -165,7 +165,7 @@ static void test_sync(void)
         memset(&f, 0, sizeof f);
         o.obtain = f_obtain; o.release = f_release; o.ctx = &f;
         ip_holder_init(&h);
-        CHECK_INT(ip_holder_obtain(&h, &o, &s1, 6, rgb), 16);
+        CHECK_INT(ip_holder_obtain(&h, &o, &s1, 6, (const uint8_t (*)[3])rgb), 16);
         CHECK_INT(ip_holder_release(&h, &o), 16);
         CHECK_INT(ip_sync_decide(&h, 1, &s1, 6), IP_SYNC_OBTAIN);
     }
@@ -230,20 +230,20 @@ static void test_free_list_model(void)
     px_boot(&p);
     o.obtain = px_obtain; o.release = px_release; o.ctx = &p;
     ip_holder_init(&h);
-    px_sync(&h, &o, 0, &scr, rgb);                      /* boot, flat on */
+    px_sync(&h, &o, 0, &scr, (const uint8_t (*)[3])rgb);                      /* boot, flat on */
     CHECK_INT(h.held, 16);
     for (k = 0; k < 2; k++) {                           /* flat off, on, off, on: the 1 s tick and Ctrl-D syncs */
-        px_sync(&h, &o, 0, &scr, rgb);                  /* flat off */
+        px_sync(&h, &o, 0, &scr, (const uint8_t (*)[3])rgb);                  /* flat off */
         dim = px_best(&p);                              /* dim_refresh and Patina's theme pens while off */
         CHECK_INT(dim >= IP_FIRST && dim < IP_FIRST + IP_PENS, 0);
         for (i = 0; i < 3; i++) {
             int sh = px_best(&p);
             CHECK_INT(sh >= IP_FIRST && sh < IP_FIRST + IP_PENS, 0);
         }
-        px_sync(&h, &o, 0, &scr, rgb);                  /* flat on again */
+        px_sync(&h, &o, 0, &scr, (const uint8_t (*)[3])rgb);                  /* flat on again */
         CHECK_INT(h.held, 16);
     }
-    px_sync(&h, &o, 1, &scr, rgb);                      /* quit: every pen back */
+    px_sync(&h, &o, 1, &scr, (const uint8_t (*)[3])rgb);                      /* quit: every pen back */
     CHECK_INT(h.held, 0);
     CHECK_INT(px_take(&p, IP_FIRST + 15), IP_FIRST + 15);
 }
@@ -278,24 +278,24 @@ static void test_icons_keep_pens_when_flat_stops(void)
     px_boot(&p);
     o.obtain = px_obtain; o.release = px_release; o.ctx = &p;
     ip_shared_init(&s);
-    CHECK_INT(sh_owner(&s, &o, &scr, rgb, IP_OWNER_ICONS, 1), 1);       /* APPLY with flat OFF and not running */
+    CHECK_INT(sh_owner(&s, &o, &scr, (const uint8_t (*)[3])rgb, IP_OWNER_ICONS, 1), 1);       /* APPLY with flat OFF and not running */
     CHECK_INT(s.h.held, 16);
-    CHECK_INT(sh_owner(&s, &o, &scr, rgb, IP_OWNER_ICONS, 1), 1);       /* a second APPLY counts once */
-    CHECK_INT(sh_owner(&s, &o, &scr, rgb, IP_OWNER_FLAT, 1), 2);        /* patina-flat starts */
+    CHECK_INT(sh_owner(&s, &o, &scr, (const uint8_t (*)[3])rgb, IP_OWNER_ICONS, 1), 1);       /* a second APPLY counts once */
+    CHECK_INT(sh_owner(&s, &o, &scr, (const uint8_t (*)[3])rgb, IP_OWNER_FLAT, 1), 2);        /* patina-flat starts */
     CHECK_INT(s.h.held, 16);
-    CHECK_INT(sh_owner(&s, &o, &scr, rgb, IP_OWNER_FLAT, 0), 1);        /* flat stops: the icons stay themed */
+    CHECK_INT(sh_owner(&s, &o, &scr, (const uint8_t (*)[3])rgb, IP_OWNER_FLAT, 0), 1);        /* flat stops: the icons stay themed */
     CHECK_INT(s.h.held, 16);
     CHECK_INT(px_take(&p, IP_FIRST), -1);                               /* pen 32 is still ours, not free for a shared pen */
-    CHECK_INT(sh_owner(&s, &o, &scr, rgb, IP_OWNER_FLAT, 0), 1);        /* a second stop does not underflow */
+    CHECK_INT(sh_owner(&s, &o, &scr, (const uint8_t (*)[3])rgb, IP_OWNER_FLAT, 0), 1);        /* a second stop does not underflow */
     CHECK_INT(s.h.held, 16);
-    CHECK_INT(sh_owner(&s, &o, &scr, rgb, IP_OWNER_ICONS, 0), 0);       /* RESTORE: the last reference releases */
+    CHECK_INT(sh_owner(&s, &o, &scr, (const uint8_t (*)[3])rgb, IP_OWNER_ICONS, 0), 0);       /* RESTORE: the last reference releases */
     CHECK_INT(s.h.held, 0);
     CHECK_INT(px_take(&p, IP_FIRST + 15), IP_FIRST + 15);   /* freed: a probe can take it ... */
     px_boot(&p);                                            /* ... then a fresh palette for the next order */
     /* flat alone first, then APPLY, then RESTORE: flat keeps the pens */
-    CHECK_INT(sh_owner(&s, &o, &scr, rgb, IP_OWNER_FLAT, 1), 1);
-    CHECK_INT(sh_owner(&s, &o, &scr, rgb, IP_OWNER_ICONS, 1), 2);
-    CHECK_INT(sh_owner(&s, &o, &scr, rgb, IP_OWNER_ICONS, 0), 1);
+    CHECK_INT(sh_owner(&s, &o, &scr, (const uint8_t (*)[3])rgb, IP_OWNER_FLAT, 1), 1);
+    CHECK_INT(sh_owner(&s, &o, &scr, (const uint8_t (*)[3])rgb, IP_OWNER_ICONS, 1), 2);
+    CHECK_INT(sh_owner(&s, &o, &scr, (const uint8_t (*)[3])rgb, IP_OWNER_ICONS, 0), 1);
     CHECK_INT(s.h.held, 16);
     CHECK_INT(ip_shared_hold(&s, 0), 0);                                /* graphics < V39 never holds */
 }
@@ -329,28 +329,28 @@ static void test_main_takes_pens_at_boot(void)
     px_boot(&p);
     o.obtain = px_obtain; o.release = px_release; o.ctx = &p;
     ip_shared_init(&s);                                                 /* fresh boot: no record, no owner */
-    CHECK_INT(main_follow(&s, &o, &scr, rgb, 0, &own, &synced), IP_MAIN_NONE);   /* icons original: main holds nothing */
+    CHECK_INT(main_follow(&s, &o, &scr, (const uint8_t (*)[3])rgb, 0, &own, &synced), IP_MAIN_NONE);   /* icons original: main holds nothing */
     CHECK_INT(s.h.held, 0);
-    CHECK_INT(main_follow(&s, &o, &scr, rgb, 1, &own, &synced), IP_MAIN_TAKE);   /* icons applied: main takes the pens at start */
+    CHECK_INT(main_follow(&s, &o, &scr, (const uint8_t (*)[3])rgb, 1, &own, &synced), IP_MAIN_TAKE);   /* icons applied: main takes the pens at start */
     CHECK_INT(s.h.held, 16);
     CHECK_INT(ip_shared_refs(&s), 1);
     CHECK_INT(px_take(&p, IP_FIRST), -1);
-    CHECK_INT(main_follow(&s, &o, &scr, rgb, 1, &own, &synced), IP_MAIN_SYNC);   /* the tick: nothing changes while the screen stays */
+    CHECK_INT(main_follow(&s, &o, &scr, (const uint8_t (*)[3])rgb, 1, &own, &synced), IP_MAIN_SYNC);   /* the tick: nothing changes while the screen stays */
     CHECK_INT(s.h.held, 16);
     px_boot(&p);                                                        /* Workbench reopened: new screen, new colour map */
     o2 = o; o2.release = px_gone;
-    CHECK_INT(main_follow(&s, &o2, &scr2, rgb, 1, &own, &synced), IP_MAIN_SYNC);
+    CHECK_INT(main_follow(&s, &o2, &scr2, (const uint8_t (*)[3])rgb, 1, &own, &synced), IP_MAIN_SYNC);
     CHECK_INT(s.h.screen == (const void *)&scr2, 1);                    /* re-taken on the new screen */
     CHECK_INT(s.h.held, 16);
     CHECK_INT(px_take(&p, IP_FIRST), -1);
-    CHECK_INT(main_follow(&s, &o, &scr2, rgb, 0, &own, &synced), IP_MAIN_DROP);  /* RESTORE ran while main runs */
+    CHECK_INT(main_follow(&s, &o, &scr2, (const uint8_t (*)[3])rgb, 0, &own, &synced), IP_MAIN_DROP);  /* RESTORE ran while main runs */
     CHECK_INT(s.h.held, 0);
     CHECK_INT(ip_shared_refs(&s), 0);
-    CHECK_INT(main_follow(&s, &o, &scr2, rgb, 1, &own, &synced), IP_MAIN_TAKE);
-    sh_owner(&s, &o, &scr2, rgb, IP_OWNER_ICONS, 1);                    /* another owner joins: main's exit keeps the pens */
-    sh_owner(&s, &o, &scr2, rgb, IP_OWNER_MAIN, 0);
+    CHECK_INT(main_follow(&s, &o, &scr2, (const uint8_t (*)[3])rgb, 1, &own, &synced), IP_MAIN_TAKE);
+    sh_owner(&s, &o, &scr2, (const uint8_t (*)[3])rgb, IP_OWNER_ICONS, 1);                    /* another owner joins: main's exit keeps the pens */
+    sh_owner(&s, &o, &scr2, (const uint8_t (*)[3])rgb, IP_OWNER_MAIN, 0);
     CHECK_INT(s.h.held, 16);
-    sh_owner(&s, &o, &scr2, rgb, IP_OWNER_ICONS, 0);
+    sh_owner(&s, &o, &scr2, (const uint8_t (*)[3])rgb, IP_OWNER_ICONS, 0);
     CHECK_INT(s.h.held, 0);
     CHECK_INT(synced >= 2, 1);
 }
@@ -761,20 +761,20 @@ static void test_plan_pens_held_by_the_screen_holder(void)
     pf_plan(p, 0, 100, 0x112233UL, 1); pf_plan(p, 1, 101, 0x445566UL, 1);   /* 8 */
     theme(&t);
     ip_colours(&t, desk_role(&t, DK_BG), rgb);
-    CHECK_INT(ip_holder_obtain(&h, &o, &s1, 6, rgb), 16);
+    CHECK_INT(ip_holder_obtain(&h, &o, &s1, 6, (const uint8_t (*)[3])rgb), 16);
     CHECK_INT(ip_plan_sync(&h, &o, p, 2), 2);
     f.releases = 0;
     CHECK_INT(ip_holder_release(&h, &o), 18);
     CHECK_INT(f.releases, 18);
     CHECK_INT(f.mine[100] + f.mine[101], 0);
-    CHECK_INT(ip_holder_obtain(&h, &o, &s1, 6, rgb), 16);     /* 9 */
+    CHECK_INT(ip_holder_obtain(&h, &o, &s1, 6, (const uint8_t (*)[3])rgb), 16);     /* 9 */
     CHECK_INT(ip_plan_sync(&h, &o, p, 2), 2);
     f.releases = 0;
     ip_holder_init(&h);                                       /* the identity changed: the pens went with the ColorMap */
     CHECK_INT(f.releases, 0);
     CHECK_INT(h.pcount, 0);
     memset(f.mine, 0, sizeof f.mine);                         /* 10 */
-    CHECK_INT(ip_holder_obtain(&h, &o, &s2, 6, rgb), 16);
+    CHECK_INT(ip_holder_obtain(&h, &o, &s2, 6, (const uint8_t (*)[3])rgb), 16);
     f.obtains = 0;
     pf_plan(p, 0, 33, 0x111111UL, 1);                         /* an icon pen */
     pf_plan(p, 1, 100, 0x222222UL, 1);
@@ -947,7 +947,7 @@ static void table_with_pens(ip_screens *t, fake *f, ip_ops *o)
     ip_screens_add(t, "Pub");
     ip_screens_add(t, "Other");
     ip_shared_set(&t->slot[1].sh, IP_OWNER_MAIN, 1);
-    ip_holder_obtain(&t->slot[1].sh.h, o, (const void *)0x100, 6, rgb);
+    ip_holder_obtain(&t->slot[1].sh.h, o, (const void *)0x100, 6, (const uint8_t (*)[3])rgb);
 }
 
 static void test_screens_table(void)
@@ -1573,10 +1573,10 @@ static void test_screens_held_count(void)
     CHECK_INT(ip_screens_held(&t), 1);
     ip_holder_release(&t.slot[1].sh.h, &o);
     CHECK_INT(ip_screens_held(&t), 0);
-    ip_holder_obtain(&t.slot[1].sh.h, &o, (const void *)0x100, 6, rgb);
+    ip_holder_obtain(&t.slot[1].sh.h, &o, (const void *)0x100, 6, (const uint8_t (*)[3])rgb);
     f.mine[IP_FIRST] = 0;
     memset(f.mine, 0, sizeof f.mine);
-    ip_holder_obtain(&t.slot[2].sh.h, &o, (const void *)0x200, 6, rgb);
+    ip_holder_obtain(&t.slot[2].sh.h, &o, (const void *)0x200, 6, (const uint8_t (*)[3])rgb);
     CHECK_INT(ip_screens_held(&t), 2);
     ip_holder_init(&t.slot[0].sh.h);                             /* slot 0 is not counted */
     CHECK_INT(ip_screens_held(&t), 2);
