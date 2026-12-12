@@ -48,7 +48,7 @@ Each archive has an `Uninstall` beside its `Install`. up-patina's quits Patina a
 
 ## Requirements
 
-- AmigaOS 3.0 or newer (m68k).
+- AmigaOS 3.0 or newer and a 68020 or better. A 68000 or 68010 is not supported.
 - Flat: nothing else.
 - up-patina: UP-Term 1.2 or newer and Flat.
 
@@ -58,7 +58,7 @@ catppuccin, catppuccin-latte, ethereal, everforest, flexoki-light, gruvbox, hack
 
 ## Source
 
-Patina is built inside the UP-Term tree, in the `patina/` directory: [spotUP/UP-Term](https://github.com/spotUP/UP-Term) at tag `v1.2`. This repository holds the project page, the releases and the issues. Moving the source here is planned.
+The source is in this repository, with the UP-Term files it shares copied into `upcore/`. The programs are built with vbcc and the NDK 3.2 headers; the rules are in `Makefile` and `patina.mk`. `make test` runs the host tests.
 
 ## Licence
 
