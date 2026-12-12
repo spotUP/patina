@@ -1,14 +1,14 @@
-# Patina 1.2 User Manual
+# Patina 1.5 User Manual
 
 Patina is the Workbench desktop layer for [UP-Term](https://github.com/spotUP/vtcon) on AmigaOS 3. It puts the whole machine under one key, the Left Amiga key, which Patina calls Super. One menu lists every program, setting and action. Patina also tiles windows, changes colour themes for the whole desktop, draws a status bar and takes screenshots.
 
-Patina 1.2 needs UP-Term 1.2 or newer and AmigaOS 3.0 or newer (m68k). Without Patina, UP-Term boots and works as before.
+Patina 1.5 needs UP-Term 1.2 or newer, up-flat, AmigaOS 3.0 or newer and a 68020 or better. Without Patina, UP-Term boots and works as before.
 
 ![The Patina desktop in a true colour theme](release-1.2/rtg-theme-tokyo-night.png)
 
 ## Contents
 
-1. What's new in 1.2
+1. What's new in 1.5
 2. Install
 3. Uninstall
 4. The menu
@@ -28,27 +28,33 @@ Patina 1.2 needs UP-Term 1.2 or newer and AmigaOS 3.0 or newer (m68k). Without P
 18. Known issues
 19. Licence
 
-## What's new in 1.2
+## What's new in 1.5
 
-- Anti-aliased (smoothed) text now depends on the screen. It is off on 8-colour and 16-colour screens, where smoothing only makes the text muddy, and on from 32 colours.
-- The flat look (flat window frames and gadgets) is switched off in the release kit and its settings page is hidden. It is not part of 1.2.
-- The kit builds its own updater, so Patina updates itself without waiting for a new UP-Term base.
-- Patina needs UP-Term 1.2 or newer.
+- On a 68000 or 68010, Patina and patina-flat print `needs a 68020 or better` and stop, instead of crashing.
+
+## What's new since 1.2
+
+- The flat look (flat window frames and gadgets), the themes, the icon sets and the settings program patina-gui are in their own package, up-flat. up-patina needs it. up-flat also works alone, without UP-Term.
+- The menu hotkey finds patina-gui in the `Flat:` drawer.
+- No `Please insert volume Flat` requester when `Flat:` is not assigned.
+- A theme applied while Patina is not running takes effect at once.
 
 ## Install
 
 1. Install UP-Term 1.2 or newer first: [spotUP/vtcon releases](https://github.com/spotUP/vtcon/releases/latest).
-2. Download `up-patina.lha` from the [Patina releases](https://github.com/spotUP/patina/releases/latest) and unpack it on the Amiga.
-3. Double-click `Install`.
+2. Download `up-flat.lha` and `up-patina.lha` from the [Patina releases](https://github.com/spotUP/patina/releases/latest) and unpack both on the Amiga.
+3. Double-click `Install` in up-flat and pick a drawer (default `SYS:Flat`).
+4. Double-click `Install` in up-patina.
 
-The installer copies:
+The up-flat installer copies patina-flat, patina-icons, patina-gui, the colour themes and the icon sets to its drawer, and assigns that drawer as `Flat:`.
 
-- the programs (Patina, patina-menu, patina-gui, patina-index, patina-icons, amnotify, AmTile) to `UP-Term:bin`;
-- the colour themes and icon sets to `UP-Term:Patina`;
+The up-patina installer copies:
+
+- the programs (Patina, patina-menu, patina-index, amnotify, AmTile) to `UP-Term:bin`;
 - the start-up icons for Patina and the app index to `SYS:WBStartup`;
 - a default `bar.conf` to `ENVARC:Patina`, but only if you have none yet.
 
-Patina starts at the next boot. Reboot once after installing. Package manager users take `up-patina_1.2_m68k-amigaos.ipk` instead.
+Patina starts at the next boot. Reboot once after installing. Package manager users take the up-flat and up-patina `.ipk` files instead.
 
 ## Uninstall
 
@@ -151,7 +157,7 @@ AmTile also takes commands in a Shell: `AmTile TOGGLE`, `AmTile LAYOUT grid`, `A
 
 A theme changes colours, pointer, fonts and backdrop of the whole desktop at once. The change applies immediately and is kept for the next start. Choose it with **Style > Patina theme** in the menu.
 
-Patina 1.2 ships 23 themes:
+Patina 1.5 ships 23 themes:
 
 catppuccin, catppuccin-latte, ethereal, everforest, flexoki-light, gruvbox, hackerman, jade-horse, kanagawa, last-horizon, lumon, lupine, matte-black, miasma, nord, retro-82, ristretto, rose-pine, solitude, starship, tokyo-night, vantablack and white.
 
@@ -252,7 +258,7 @@ The picture is saved as an IFF file in `RAM:Shots` (change with `shot-dir` in `E
 
 ## Notices
 
-A notice is a short message that a script or program sends to Patina. Patina 1.2 queues notices but does not draw them yet. On-screen notices come in a later version.
+A notice is a short message that a script or program sends to Patina. Patina 1.5 queues notices but does not draw them yet. On-screen notices come in a later version.
 
 To queue one from a script:
 
@@ -275,7 +281,7 @@ Safe to switch off (System menu, or Super+Esc) writes every disk volume out with
 
 ## Icons
 
-Menu rows and Workbench use the Phosphor and Lucide icon sets, shipped in `UP-Term:Patina`. Phosphor is MIT, Lucide is ISC; licences are in `LICENSES.txt`.
+Menu rows and Workbench use the Phosphor and Lucide icon sets, shipped with up-flat. Phosphor is MIT, Lucide is ISC; licences are in `LICENSES.txt`.
 
 `patina-icons` changes the Workbench default icons (disk, drawer, tool, project, trash can, RAM disk):
 
