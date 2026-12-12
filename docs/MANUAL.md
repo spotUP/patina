@@ -58,7 +58,12 @@ Patina starts at the next boot. Reboot once after installing. Package manager us
 
 ## Uninstall
 
-Double-click `Uninstall` beside `Install`. It quits Patina and removes the programs, the start-up entries and the icons. Your settings in `ENVARC:Patina` (including `bar.conf`) and your own themes stay.
+Each archive has an `Uninstall` beside its `Install`.
+
+- up-patina's quits Patina and removes its programs, start-up entries and icons. Flat stays.
+- up-flat's removes its startup blocks and the files it copied, then its drawer when it is empty.
+
+Your settings in `ENVARC:Patina` (including `bar.conf`) and your own themes stay.
 
 ## The menu
 
