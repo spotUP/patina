@@ -32,7 +32,9 @@ class FlatPrefsNotify(unittest.TestCase):
         w = body(src, "static void dk_flat_sync_theme(const gtheme *thp, int changed_only)")
         self.assertRegex(w, r"!changed_only \|\| memcmp\(&next, &r->st, sizeof next\) != 0")
         self.assertIn("dk_flat_start(flat, gad, th);", w)
-        self.assertIn('pl_start(PL_BIN_DIR "/patina-flat BOOT"', body(src, "static void dk_flat_start(int flat, int gad, const gtheme *th)"))
+        # PFP-3c: the program is looked up (Flat: first), then started with BOOT
+        s = body(src, "static void dk_flat_start(int flat, int gad, const gtheme *th)")
+        self.assertRegex(s, r'desk_prog_path\(prog, [^;]*"patina-flat"[^;]*;\s*sprintf\(line, "%s BOOT", prog\);\s*pl_start\(line, prog,')
         self.assertIn("void desk_dos_flat_sync(void);", (ROOT / "patina/desk_dos.h").read_text())
 
     def test_desk_apply_still_writes_unconditionally(self):

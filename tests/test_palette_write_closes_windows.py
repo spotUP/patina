@@ -34,7 +34,7 @@ class PaletteWriteClosesWindows(unittest.TestCase):
         close = b.rfind("dk_windows_close()", 0, put)
         self.assertNotEqual(close, -1, "dk_flat_pens writes the palette with Patina windows open: IPrefs System Request on the reset")
         self.assertNotEqual(b.find("dk_windows_open(", put), -1, "dk_flat_pens never reopens the windows it closed")
-        self.assertIn("desk_pens_reset(live, nlive, flat, depth)", b, "close only when the pen map changes (a colour-only write resets nothing)")
+        self.assertIn("desk_pens_reset(th->light, live, nlive, flat, depth)", b, "close only when the pen map changes (a colour-only write resets nothing)")
 
     def test_every_palette_write_is_bracketed(self):
         callers = []
@@ -60,7 +60,12 @@ class PaletteWriteClosesWindows(unittest.TestCase):
     def test_boot_start_resets_no_workbench_for_font(self):
         # AGA-BOOT-DEADLOCK: a boot font/pattern/pointer USE made IPrefs reset the Workbench while DOpus ran (planar AGA froze)
         b = body(SRC, "int desk_dos_start_apply(void)")
-        for editor in ('"Font"', '"WBPattern"', '"Pointer"'):
+        # FOLD-LIME-BACKDROP: the one exception is a backdrop tile on a moved pen, live only while Directory Opus is not up
+        live = [ln for ln in b.splitlines() if 'dk_put("WBPattern"' in ln]
+        self.assertEqual(len(live), 1, "more than one live WBPattern write at boot")
+        self.assertRegex(b, r'if \(pat_live\) \{[^}]*dk_put\("WBPattern"', "the live WBPattern write lost its pat_live guard")
+        self.assertRegex(b, r"pat_live = !arc && ", "the live WBPattern write runs while Directory Opus is up")
+        for editor in ('"Font"', '"Pointer"'):
             self.assertNotIn("dk_put(" + editor, b, "the boot start-apply feeds the %s editor: IPrefs resets the Workbench at boot" % editor)
         for name in ("font", "wbpattern", "pointer"):
             self.assertIn('dk_put_boot("ENVARC:Sys/%s.prefs"' % name, b, "the boot %s part no longer lands in ENVARC: for the next boot" % name)

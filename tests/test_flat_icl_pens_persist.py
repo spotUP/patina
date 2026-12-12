@@ -24,7 +24,9 @@ class FlatIclPensPersist(unittest.TestCase):
 
     def test_full_cache_never_obtains(self):
         b = body("static int icl_pen_for(")
-        self.assertLess(b.index("icl_cache_has_room("), b.index("ObtainBestPen("))
+        # pen_capped is ObtainBestPen under the shared-pen reserve
+        self.assertLess(b.index("icl_cache_has_room("), b.index("pen_capped("))
+        self.assertNotIn("ObtainBestPen(", b)
 
     def test_label_call_verifies_held_pens(self):
         b = body("static int icl_label(")
