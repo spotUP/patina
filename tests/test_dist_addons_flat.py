@@ -93,6 +93,22 @@ class FlatPackage(unittest.TestCase):
         mk = read(ROOT / 'Makefile')
         self.assertRegex(mk, r'(?m)^release-assets: dist-patina dist-flat$')
 
+    def test_no_return_code_check_after_a_line_that_resets_the_code(self):
+        # EndIf, Else and Lab set the return code to 0, so an If WARN right after one never sees the command's answer
+        bad, checks = [], 0
+        for p in sorted((ROOT / 'dist').rglob('*.dos')):
+            prev = ''
+            for line in (l.strip() for l in read(p).splitlines()):
+                if not line or line.startswith(';'):
+                    continue
+                if re.match(r'(?i)if\s+(not\s+)?(warn|error|fail)\b', line):
+                    checks += 1
+                    if re.match(r'(?i)(endif|else|lab)\b', prev):
+                        bad.append('%s: %s after %s' % (p.relative_to(ROOT), line, prev))
+                prev = line
+        self.assertGreater(checks, 10, 'parser found no checks')
+        self.assertEqual(bad, [])
+
 
 if __name__ == '__main__':
     unittest.main()

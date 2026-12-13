@@ -44,11 +44,17 @@ Delete >NIL: ENV:upw QUIET
 ; Ctrl-C is only a signal: wait until Patina is gone, at most 10 s (one dot per second: no Eval needed)
 Set upwait ""
 Lab patinagone
+; EndIf sets the return code to 0: each answer is kept in uprun before the next check
+Set uprun ""
 Status >NIL: COM UP-Term:bin/Patina
-If WARN
-  Status >NIL: COM Patina
-EndIf
 If NOT WARN
+  Set uprun 1
+EndIf
+Status >NIL: COM Patina
+If NOT WARN
+  Set uprun 1
+EndIf
+If "$uprun" EQ "1"
   If NOT "$upwait" EQ ".........."
     Wait 1
     Set upwait "$upwait."
@@ -56,6 +62,7 @@ If NOT WARN
   EndIf
 EndIf
 UnSet upwait
+UnSet uprun
 ; patina-flat, patina-icons and patina-gui belong to Flat (up-flat.lha): not stopped, not deleted here.
 ; the programs and data
 Delete >NIL: UPTREAL:bin/Patina UPTREAL:bin/patina-menu UPTREAL:bin/patina-index UPTREAL:bin/amnotify UPTREAL:bin/AmTile QUIET

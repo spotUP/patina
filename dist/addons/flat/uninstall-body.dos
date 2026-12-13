@@ -27,9 +27,10 @@ EndIf
 ; patina-flat, when its BOOT start left it resident: the Flat block starts it as Flat:patina-flat. Ctrl-C ends it
 ; (it puts back its patches when the slot is still its own); wait until it is gone, at most 10 s.
 Status >ENV:upw COM Flat:patina-flat
-If WARN
-  Status >ENV:upw COM patina-flat
+If NOT WARN
+  Break $upw C
 EndIf
+Status >ENV:upw COM patina-flat
 If NOT WARN
   Break $upw C
 EndIf
@@ -37,11 +38,17 @@ UnSet >NIL: upw
 Delete >NIL: ENV:upw QUIET
 Set upwait ""
 Lab flatgone
+; EndIf sets the return code to 0: each answer is kept in uprun before the next check
+Set uprun ""
 Status >NIL: COM Flat:patina-flat
-If WARN
-  Status >NIL: COM patina-flat
-EndIf
 If NOT WARN
+  Set uprun 1
+EndIf
+Status >NIL: COM patina-flat
+If NOT WARN
+  Set uprun 1
+EndIf
+If "$uprun" EQ "1"
   If NOT "$upwait" EQ ".........."
     Wait 1
     Set upwait "$upwait."
@@ -49,6 +56,7 @@ If NOT WARN
   EndIf
 EndIf
 UnSet upwait
+UnSet uprun
 ; the programs and data (a patina-flat that would not unload keeps its file until the next boot)
 Assign >NIL: Flat:
 Delete >NIL: "$flatdir/patina-flat" "$flatdir/patina-icons" "$flatdir/patina-gui" QUIET
