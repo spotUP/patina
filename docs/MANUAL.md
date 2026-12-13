@@ -33,11 +33,11 @@ Patina 1.6 needs UP-Term 1.2 or newer, up-flat, AmigaOS 3.0 or newer and a 68020
 
 - In the Theme Editor, **Open Other** now lists Patina's installed themes (`Flat:Themes`, the shipped themes and `ENVARC:Patina/themes`). Before, it listed UP-Term terminal themes, so no Patina theme could be opened.
 - **Save As** with no theme open now says `no theme is open: use Open or Open Other first` instead of doing nothing.
-- The uninstallers of up-patina and up-flat wait for Patina and patina-flat to quit.
 
 ## What's new in 1.5
 
 - On a 68000 or 68010, Patina and patina-flat print `needs a 68020 or better` and stop, instead of crashing.
+- The uninstallers of up-patina and up-flat wait for Patina and patina-flat to quit.
 
 ## What's new since 1.2
 
