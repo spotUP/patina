@@ -1,6 +1,6 @@
 # Patina
 
-Patina is the desktop layer for AmigaOS 3, made for [UP-Term](https://github.com/spotUP/vtcon). One key, the Left Amiga key (called Super), opens a menu that lists every program, setting and action on the machine.
+Patina is the desktop layer for AmigaOS 3, made for [UP-Term](https://github.com/spotUP/UP-Term-releases). One key, the Left Amiga key (called Super), opens a menu that lists every program, setting and action on the machine.
 
 ![Patina desktop](docs/patina-desktop.png)
 
@@ -34,7 +34,7 @@ The installer copies everything into that drawer and assigns it as `Flat:`. It a
 
 The full desktop layer:
 
-1. Install the base package UP-Term 1.2 or newer: [spotUP/vtcon releases](https://github.com/spotUP/vtcon/releases/latest).
+1. Install the base package UP-Term 1.2 or newer: [spotUP/UP-Term-releases releases](https://github.com/spotUP/UP-Term-releases/releases/latest).
 2. Install `up-flat.lha` as above.
 3. Download `up-patina.lha` from the same release, unpack it and double-click its `Install`.
 
