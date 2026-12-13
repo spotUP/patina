@@ -429,6 +429,19 @@ static void test_gthemes_scan(void)
     gt_scan(fake_dir, &empty, &l);
     CHECK_INT(l.n, 1);
     CHECK_STR(l.name[0], GT_DEFAULT);
+    {   /* Open Other's pick list (leaf.c lf_ask_name): the scanned Patina names, NUL-separated, cut at whole names */
+        char pk[16];
+        CHECK_INT(gt_list_names(&l, pk, sizeof pk), 1);
+        CHECK_STR(pk, GT_DEFAULT);
+        memset(&l, 0, sizeof l);
+        empty = 0;
+        gt_scan(fake_dir, &empty, &l);
+        CHECK_INT(gt_list_names(&l, pk, sizeof pk), 3);     /* "mine\0nord\0solo\0" = 15 bytes; zflat does not fit */
+        CHECK_STR(pk, "mine");
+        CHECK_STR(pk + 5, "nord");
+        CHECK_STR(pk + 10, "solo");
+        CHECK_INT(gt_list_names(&l, pk, 4), 0);
+    }
     CHECK(gt_path_name("gtheme:nord", nm, sizeof nm));
     CHECK_STR(nm, "nord");
     CHECK(!gt_path_name("clip:3", nm, sizeof nm));

@@ -566,6 +566,19 @@ void gt_scan(gt_dir_fn dir, void *ctx, gt_list *l)
         gt_list_add(l, GT_DEFAULT GT_EXT, 0); /* a bare install: the compiled-in theme is still pickable */
 }
 
+int gt_list_names(const gt_list *l, char *out, int cap)
+{
+    int i, len = 0, k;
+    for (i = 0; i < l->n; i++) {
+        k = (int)strlen(l->name[i]) + 1;
+        if (len + k > cap)
+            break;
+        memcpy(out + len, l->name[i], (size_t)k);
+        len += k;
+    }
+    return i;
+}
+
 int gt_path_name(const char *path, char *out, int cap)
 {
     size_t p = sizeof GT_ROW_PREFIX - 1;

@@ -225,17 +225,24 @@ static const char *list_why(long r)
 }
 
 /* TI-1: an existing theme (or profile) name, picked from the list when the style has a picker, else typed. out[0] on
- * entry is the name to start on. 1 with out set, 0 on Escape. */
+ * entry is the name to start on. 1 with out set, 0 on Escape. profile: 0 a terminal theme, 1 a profile, LF_ASK_GTHEME a
+ * Patina theme (gt_dos_scan: the user drawer, Flat:Themes, UP-Term:Patina/Themes). */
+#define LF_ASK_GTHEME 2
 static int lf_ask_name(const lf_ui *ui, const char *label, int profile, char *out, int n)
 {
-    char names[1024];
+    static gt_list gl;
+    static char names[GT_MAX * GT_NAME];
     int c;
     if (ui->pick_value) {
-        c = profile ? lf_profile_names(gt_dos_io(), names, sizeof names) : lf_theme_names(gt_dos_io(), names, sizeof names);
+        if (profile == LF_ASK_GTHEME) {
+            gt_dos_scan(&gl);
+            c = gt_list_names(&gl, names, sizeof names);
+        } else
+            c = profile ? lf_profile_names(gt_dos_io(), names, sizeof names) : lf_theme_names(gt_dos_io(), names, sizeof names);
         if (c > 0)
             return ui->pick_value(ui->ctx, label, names, c, out, n);
     }
-    return ui->ask_value && ui->ask_value(ui->ctx, label, profile ? "name" : "theme name", out, n);
+    return ui->ask_value && ui->ask_value(ui->ctx, label, profile == 1 ? "name" : "theme name", out, n);
 }
 
 /* Enter on a Theme or Profile list row: a name applies it, New / Rename / Delete ask for the names */
@@ -284,13 +291,15 @@ static int theme_action(const sd_setting *s, const char *label, const lf_ui *ui)
     int plan = gte_action_plan(s->aux, gt_ed.open);
     why[0] = 0;
     name[0] = 0;
-    if (plan & GTP_SKIP)
+    if (plan & GTP_SKIP) {
+        ui->refused(ui->ctx, label, LF_SET_INVALID, "no theme is open: use Open or Open Other first");
         return 0;
+    }
     switch (s->aux) {
     case GTA_OPEN:
     case GTA_OPEN_OTHER:
         gt_dos_current(name, sizeof name);
-        if (s->aux == GTA_OPEN_OTHER && !lf_ask_name(ui, label, 0, name, sizeof name))
+        if (s->aux == GTA_OPEN_OTHER && !lf_ask_name(ui, label, LF_ASK_GTHEME, name, sizeof name))
             return 0;
         ok = gt_dos_edit_open(name);
         if (!ok)

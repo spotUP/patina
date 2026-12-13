@@ -168,6 +168,9 @@ typedef void (*gt_dir_fn)(void *ctx, const char *dir, gt_emit_fn emit, void *ect
 /* The theme list of both drawers: shipped first, then the user's (whose file wins and marks the row). */
 void gt_scan(gt_dir_fn dir, void *ctx, gt_list *l);
 
+/* The list's names packed for a picker: each name ended by a NUL, in list order. The count that fit in cap bytes. */
+int gt_list_names(const gt_list *l, char *out, int cap);
+
 /* The menu row label: the name, with " (current)" appended when it is the saved theme (compared without case). */
 void gt_label(const char *name, const char *current, char *out, int cap);
 
