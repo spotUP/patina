@@ -1,32 +1,39 @@
-# Patina 1.5 User Manual
+# Patina 1.6 User Manual
 
 Patina is the Workbench desktop layer for [UP-Term](https://github.com/spotUP/vtcon) on AmigaOS 3. It puts the whole machine under one key, the Left Amiga key, which Patina calls Super. One menu lists every program, setting and action. Patina also tiles windows, changes colour themes for the whole desktop, draws a status bar and takes screenshots.
 
-Patina 1.5 needs UP-Term 1.2 or newer, up-flat, AmigaOS 3.0 or newer and a 68020 or better. Without Patina, UP-Term boots and works as before.
+Patina 1.6 needs UP-Term 1.2 or newer, up-flat, AmigaOS 3.0 or newer and a 68020 or better. Without Patina, UP-Term boots and works as before.
 
 ![The Patina desktop in a true colour theme](release-1.2/rtg-theme-tokyo-night.png)
 
 ## Contents
 
-1. What's new in 1.5
-2. Install
-3. Uninstall
-4. The menu
-5. Keys and the keymap file
-6. Windows and tiling
-7. Themes
-8. Screens: RTG and AGA
-9. The status bar
-10. Screen capture
-11. Notices
-12. The app index
-13. Icons
-14. Settings
-15. Welcome window and Help
-16. Directory Opus
-17. ARexx
-18. Known issues
-19. Licence
+1. What's new in 1.6
+2. What's new in 1.5
+3. Install
+4. Uninstall
+5. The menu
+6. Keys and the keymap file
+7. Windows and tiling
+8. Themes
+9. Screens: RTG and AGA
+10. The status bar
+11. Screen capture
+12. Notices
+13. The app index
+14. Icons
+15. Settings
+16. Welcome window and Help
+17. Directory Opus
+18. ARexx
+19. Known issues
+20. Licence
+
+## What's new in 1.6
+
+- In the Theme Editor, **Open Other** now lists Patina's installed themes (`Flat:Themes`, the shipped themes and `ENVARC:Patina/themes`). Before, it listed UP-Term terminal themes, so no Patina theme could be opened.
+- **Save As** with no theme open now says `no theme is open: use Open or Open Other first` instead of doing nothing.
+- The uninstallers of up-patina and up-flat wait for Patina and patina-flat to quit.
 
 ## What's new in 1.5
 
@@ -162,7 +169,7 @@ AmTile also takes commands in a Shell: `AmTile TOGGLE`, `AmTile LAYOUT grid`, `A
 
 A theme changes colours, pointer, fonts and backdrop of the whole desktop at once. The change applies immediately and is kept for the next start. Choose it with **Style > Patina theme** in the menu.
 
-Patina 1.5 ships 23 themes:
+Patina 1.6 ships 23 themes:
 
 catppuccin, catppuccin-latte, ethereal, everforest, flexoki-light, gruvbox, hackerman, jade-horse, kanagawa, last-horizon, lumon, lupine, matte-black, miasma, nord, retro-82, ristretto, rose-pine, solitude, starship, tokyo-night, vantablack and white.
 
@@ -263,7 +270,7 @@ The picture is saved as an IFF file in `RAM:Shots` (change with `shot-dir` in `E
 
 ## Notices
 
-A notice is a short message that a script or program sends to Patina. Patina 1.5 queues notices but does not draw them yet. On-screen notices come in a later version.
+A notice is a short message that a script or program sends to Patina. Patina 1.6 queues notices but does not draw them yet. On-screen notices come in a later version.
 
 To queue one from a script:
 
