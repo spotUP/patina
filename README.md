@@ -64,4 +64,4 @@ The source is in this repository, with the UP-Term files it shares copied into `
 
 MIT, Copyright (c) 2026 spotUP. The Phosphor icons are MIT, the Lucide icons ISC, the colour themes keep their own licences. See `LICENSES.txt` in the package.
 
-User manual: [docs/MANUAL.md](docs/MANUAL.md)
+The window manager and its user manual moved to the dovetail repository.
