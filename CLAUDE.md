@@ -1,10 +1,10 @@
 # Patina
 
-Patina is a flat, modern desktop layer for AmigaOS 3.x Workbench: a commodity (`Patina`) with drawn menus (`patina-menu`), a GUI/prefs and theme server (`patina-gui`), an app index (`patina-index`), the flat gadget patch (`patina-flat`), icon tools (`patina-icons`), notifications (`amnotify`) and tiling (`AmTile`). Written in C89, cross-built with vbcc for m68k. Split out of UP-Term/vtcon on 2026-12-01 (step S6, history kept via git filter-repo); shared UP-Term sources it compiles are copied under `upcore/` (see `upcore/README.txt`). GitHub: spotUP/patina. Personal repo: act as GitHub user `spotUP`; never push or release without a separate owner go (D5). No AI attribution lines in commits. No emojis anywhere.
+Patina 2.0 is the look/theme layer for AmigaOS 3.x Workbench: the GUI/prefs and theme server (`patina-gui`), the flat gadget patch (`patina-flat`) and icon tools (`patina-icons`). The window manager moved to Dovetail (/Users/spot/Code/dovetail, spotUP/dovetail). Written in C89, cross-built with vbcc for m68k. Split out of UP-Term/vtcon on 2026-12-01 (step S6, history kept via git filter-repo); shared UP-Term sources it compiles are copied under `upcore/` (see `upcore/README.txt`). GitHub: spotUP/patina. Personal repo: act as GitHub user `spotUP`; never push or release without a separate owner go (D5). No AI attribution lines in commits. No emojis anywhere.
 
 ## Commands
 
-- Build all Amiga programs: `~/.claude/bin/buildq --purpose "<session>: <task>" --result <scratchpad>/<task>.rc -- nice -n 19 make UPTERM_ROOT=/Users/spot/Code/UP-Term amiga` (one target: `make build/amiga/patina-gui`). UPTERM_ROOT must hold `upterm-ports` (the upkgui pin in `tools/upkgui.rev`).
+- Build all Amiga programs: `~/.claude/bin/buildq --purpose "<session>: <task>" --result <scratchpad>/<task>.rc -- nice -n 19 make UPTERM_ROOT=/Users/spot/Code/UP-Term amiga` (one target: `make build/amiga/patina-gui`). UPTERM_ROOT must hold `upterm-ports`.
 - NDK: `vendor/ndk-3.2r4-Include_H` (git-ignored; locally a symlink to `/Users/spot/Code/UP-Term/vtcon/vendor/ndk-3.2r4-Include_H`), or pass `NDK=<path>`.
 - Host tests: `nice -n 19 make test` (all), `make test ONLY=<case>` (one case). Run only the cases the change reaches.
 - Type-check / lint: n/a (C; host build uses `-Werror -pedantic` with ASan/UBSan).
@@ -18,10 +18,10 @@ From the S6 cut, Patina code is edited here only. `patina/`, `render/` Patina fi
 ## Release flow (D7)
 
 1. Bump `VERSION`, commit, tag `vX.Y`.
-2. `make release-assets` (runs `dist-patina`, then `tools/pkgs.py ipk`): writes `build/up-patina.lha` and `build/ipk/up-patina_*.ipk`.
-3. `gh release create vX.Y -R spotUP/patina --draft`; attach `build/up-patina.lha` and `build/ipk/up-patina_*.ipk` (vtcon's `patina_assets.py` fetches `up-patina*`, one .lha and one .ipk); check both are attached.
+2. `make release-assets` (runs `dist-flat`, then `tools/pkgs.py ipk`): writes `build/up-flat.lha` and `build/ipk/up-flat_*.ipk`.
+3. `gh release create vX.Y -R spotUP/patina --draft`; attach `build/up-flat.lha` and `build/ipk/up-flat_*.ipk`; check both are attached.
 4. `gh release edit vX.Y -R spotUP/patina --draft=false --latest`.
-5. vtcon pins it through `tools/patina.rev`; its release keeps serving up-patina.lha + ipk via `dist/upkg.conf`.
+5. vtcon pins it through `tools/patina.rev`.
 Each release needs its own owner go.
 
 ## Docs and ledger

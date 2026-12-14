@@ -159,7 +159,7 @@ SUMMARY = {
     'python': 'Python 3.14 in SYS:Python3',
     'dopus': 'Directory Opus 5 5.104 (the 68k build for the CPU), through its own installer',
     'uhc': 'the UHC tools (aget, UHCSearch and the get/search scripts) in SYS:UHC',
-    'patina': 'Patina, the Workbench desktop layer: drawn menus, key actions, app index, notifier and AmTile',
+    'patina': 'Patina, the look programs: flat gadgets and window frames, colour themes and icon sets',
     'flat': 'Flat, the flat Workbench look: window frames, gadgets, icon sets and colour themes (needs no UP-Term)',
 }
 # Packages that never had another name (born as up-<x>, 2026-10-25 up-bitchx): they have no line in
