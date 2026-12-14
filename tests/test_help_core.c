@@ -223,7 +223,7 @@ static void test_check_square(void)
 
 static void test_gui_welcome_wired(void)
 {
-    static char gui[400000], am[400000];
+    static char gui[400000];
     size_t n;
     FILE *f = fopen("patina/gui.c", "rb");
     CHECK(f != 0);
@@ -232,13 +232,6 @@ static void test_gui_welcome_wired(void)
     n = fread(gui, 1, sizeof gui - 1, f);
     fclose(f);
     gui[n] = 0;
-    f = fopen("patina/patina.c", "rb");
-    CHECK(f != 0);
-    if (!f)
-        return;
-    n = fread(am, 1, sizeof am - 1, f);
-    fclose(f);
-    am[n] = 0;
     CHECK(strstr(gui, "hc_expand(&km, viewer == 2 ? amhelp_welcome : amhelp_help") != 0);
     CHECK(strstr(gui, "hc_welcome_key(c, &g->wticked, &g->wdone)") != 0);
     CHECK(strstr(gui, "hc_mark_shown(p)") != 0);
@@ -249,7 +242,6 @@ static void test_gui_welcome_wired(void)
     CHECK(strstr(gui, "\"Welcome to Patina\"") != 0 && strstr(gui, "\"Patina Help\"") != 0);
     /* WELCOME-BORDER: no Intuition title at open (a titled borderless window gets a repainted title strip) */
     CHECK(strstr(gui, "WA_Title") == 0 && strstr(gui, "w->Title = (UBYTE *)title_of[") != 0);
-    CHECK(strstr(am, "hc_should_welcome(") != 0 && strstr(am, "\"patina-gui\", \"welcome\"") != 0);
 }
 
 /* WELCOME-TAIL-HIDDEN: the check box and button rows are a strip pinned below the scrolling text, inside the window,

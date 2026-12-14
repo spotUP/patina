@@ -2229,12 +2229,6 @@ static void test_drawn_windows_take_their_screens_theme(void)
             CHECK(strstr(pg, "gt_dos_load_current") == 0);
         }
     }
-    n = read_file("patina/themewin.c", big, (long)sizeof big - 1);
-    CHECK(n > 0);
-    if (n > 0) {
-        big[n] = 0;
-        CHECK(strstr(big, "ipd_screen_theme_name(") != 0);
-    }
     /* a public screen name is up to 139 characters (IP_PSN_NAME 140, as the rule pattern GT_SCR_PAT): a shorter name buffer
      * cuts the name and the screen's exact-name rule no longer matches */
     CHECK_INT(IP_PSN_NAME >= GT_SCR_PAT, 1);

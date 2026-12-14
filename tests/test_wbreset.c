@@ -307,7 +307,7 @@ static int count_in(const char *path, const char *needle)
  * SetFunction takes); a bare SumLibrary leaves the checksum stale: RECOVERABLE ALERT #01000003 at boot. */
 static void test_hand_patch_finish(void)
 {
-    static const char *const files[] = { "patina/flat.c", "patina/wbreset_patch.c" };
+    static const char *const files[] = { "patina/flat.c" };
     unsigned i;
     CHECK_INT(count_in("patina/libpatch.h", "lib_Flags |= LIBF_CHANGED"), 1);
     CHECK_INT(count_in("patina/libpatch.h", "SumLibrary(lib)"), 1);
@@ -324,14 +324,13 @@ static void test_hand_patch_finish(void)
  * shot.c's full-screen overlay is on the front screen for one drag and is exempt. */
 static void test_wb_window_flag(void)
 {
-    static const char *const files[] = { "patina/gui.c", "patina/themewin.c" };
+    static const char *const files[] = { "patina/gui.c" };
     unsigned i;
     for (i = 0; i < sizeof files / sizeof *files; i++) {
         int opens = count_in(files[i], "OpenWindowTag");
         CHECK_INT(opens >= 1, 1);
         CHECK_INT(count_in(files[i], "WA_WBenchWindow"), opens);
     }
-    CHECK_INT(count_in("patina/bar.c", "OpenWindow"), 0);      /* the bar opens only through tw_open */
 }
 
 /* TE-7: reset-bound only for the fields of the plan's section 5 table; every live field leaves the mask 0. */

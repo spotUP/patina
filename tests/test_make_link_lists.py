@@ -5,12 +5,12 @@ naming leaf_core.c without it fails with "undefined symbol _gte_dirty". This exp
 recipes with `make -n -B` (nothing compiled) and checks that every link line naming the user also
 names the provider exactly once.
 """
-import pathlib, re, subprocess, tempfile, unittest
+import pathlib, re, subprocess, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-TARGETS = ["build/amiga/" + t for t in ("Patina", "patina-menu", "patina-gui", "jobprobe")]
+TARGETS = ["build/amiga/" + t for t in ("patina-gui", "jobprobe")]
 USER, PROVIDER = "patina/leaf_core.c", "render/gthemes_core.c"
-MIN_LINES = 4
+MIN_LINES = 2
 
 
 def names(word, path):
@@ -19,13 +19,7 @@ def names(word, path):
 
 class LinkLists(unittest.TestCase):
     def test_every_leaf_core_link_names_gthemes_core_once(self):
-        with tempfile.TemporaryDirectory() as sys:
-            # a ready libupkgui tree, so the dry run reaches the patina-menu link line instead of the archive step
-            (pathlib.Path(sys) / 'lib').mkdir()
-            for lib in ('libupkgui.a', 'libncursesw.a', 'libixcompat.a'):
-                (pathlib.Path(sys) / 'lib' / lib).write_bytes(b'')
-            out = subprocess.run(["make", "-n", "-B"] + TARGETS + ["UPKGUI_SYS=" + sys], cwd=ROOT,
-                                 capture_output=True, text=True).stdout
+        out = subprocess.run(["make", "-n", "-B"] + TARGETS, cwd=ROOT, capture_output=True, text=True).stdout
         lines = []
         for ln in out.splitlines():
             m = re.search(r" -o (\S+)", ln)

@@ -2,11 +2,11 @@
 # against the vtcon copy it came from); this file adds the generators the
 # fragment expects from its includer and the host test suite.
 #
-#   make amiga      the 8 Amiga programs (needs vbcc + NDK, see CLAUDE.md)
+#   make amiga      the 3 look programs (needs vbcc + NDK, see CLAUDE.md)
 #   make test       host suite, ONLY=<name> runs one case
-#   make dist-patina  release kit build/dist/up-patina.lha
+#   make dist-flat  release kit build/dist/up-flat.lha
 #
-# UPTERM_ROOT (default ..) must hold upterm-ports for the upkgui pin.
+# The window manager (Patina, patina-menu, patina-index, amnotify, AmTile) moved to dovetail.
 
 BUILD := build
 PATINA := $(CURDIR)
@@ -16,18 +16,17 @@ include patina.mk
 
 # Version header, written at read time and only when its text changes (the
 # vtcon.mk UPTERM_VERSION_WRITE pattern), so `make -q` stays stable and a
-# version bump in dist/package.txt rebuilds the 8 programs. Their $$VER
+# version bump in dist/package.txt rebuilds the 3 programs. Their $$VER
 # strings use PATINA_VERSION and PATINA_DATE.
 # Release and dev builds are one form (no -DUP_FLAT_RELEASE since owner 2026-12-02: flat theme on again,
 # upcore/prefs/prefs_ui.h), so the header carries no release marker and a dev/dist switch rebuilds nothing.
 PATINA_VERSION_H := $(BUILD)/amiga/patina_version.h
-PATINA_VERSION_WRITE := $(shell mkdir -p $(dir $(PATINA_VERSION_H)) && printf '\#define PATINA_VERSION "%s"\n\#define PATINA_DATE "%s"\n' "$$(python3 tools/pkgs.py get patina version)" "$$(date +%d.%m.%y)" >$(PATINA_VERSION_H).new && if cmp -s $(PATINA_VERSION_H).new $(PATINA_VERSION_H); then rm $(PATINA_VERSION_H).new; else mv $(PATINA_VERSION_H).new $(PATINA_VERSION_H); fi)
+PATINA_VERSION_WRITE := $(shell mkdir -p $(dir $(PATINA_VERSION_H)) && printf '\#define PATINA_VERSION "%s"\n\#define PATINA_DATE "%s"\n' "$$(python3 tools/pkgs.py get flat version)" "$$(date +%d.%m.%y)" >$(PATINA_VERSION_H).new && if cmp -s $(PATINA_VERSION_H).new $(PATINA_VERSION_H); then rm $(PATINA_VERSION_H).new; else mv $(PATINA_VERSION_H).new $(PATINA_VERSION_H); fi)
 PATINA_INC += -I$(BUILD)/amiga
 
 .DEFAULT_GOAL := amiga
 
-AMIGA_PROGS := Patina patina-menu patina-gui patina-index patina-flat \
-               patina-icons amnotify AmTile
+AMIGA_PROGS := patina-gui patina-flat patina-icons
 
 .PHONY: amiga test clean
 amiga: $(addprefix $(BUILD)/amiga/,$(AMIGA_PROGS))
@@ -72,7 +71,6 @@ HOSTCFLAGS := -std=c89 -pedantic -D_GNU_SOURCE -Wno-long-long -Wno-format-trunca
               -fsanitize=address,undefined -DVT_CHECK_USED
 
 PATINA_HOST_SRC := \
-  $(UPCORE)/claude/util.c \
   $(UPCORE)/config/amconf_core.c \
   $(UPCORE)/config/amconf_keys.c \
   config/cxdesc.c \
@@ -87,10 +85,7 @@ PATINA_HOST_SRC := \
   $(UPCORE)/handler/keymap_act.c \
   $(UPCORE)/handler/slash.c \
   patina/bar_core.c \
-  patina/barconf_core.c \
-  patina/borderblank_core.c \
   patina/clips_core.c \
-  patina/demo_core.c \
   patina/dopusenv_core.c \
   patina/dopustb_bank_core.c \
   patina/dopustb_core.c \
@@ -103,7 +98,6 @@ PATINA_HOST_SRC := \
   patina/iconfile_core.c \
   patina/index_core.c \
   patina/index_load.c \
-  patina/inst_core.c \
   patina/job_core.c \
   patina/leaf_core.c \
   patina/leaf_pkg.c \
@@ -115,17 +109,11 @@ PATINA_HOST_SRC := \
   patina/menu_theme.c \
   patina/menu_tree.c \
   patina/menusrv_core.c \
-  patina/note_core.c \
   patina/pkgs_core.c \
   patina/richaa_core.c \
   patina/ssblock_core.c \
   patina/roundaa_core.c \
-  patina/shot_core.c \
-  patina/status_core.c \
   patina/themeprev_core.c \
-  patina/tick_core.c \
-  patina/tile_core.c \
-  patina/wbmode_core.c \
   patina/wbreset_core.c \
   $(UPCORE)/prefs/prefs_core.c \
   $(UPCORE)/prefs/settings_def.c \
@@ -139,10 +127,7 @@ PATINA_HOST_SRC := \
   $(UPCORE)/tests/harness.c \
   tests/test_amconf_patina.c \
   tests/test_bar.c \
-  tests/test_barconf.c \
-  tests/test_borderblank.c \
   tests/test_clips.c \
-  tests/test_demo_core.c \
   tests/test_desk.c \
   tests/test_dopusenv.c \
   tests/test_dopustb_bank.c \
@@ -159,23 +144,16 @@ PATINA_HOST_SRC := \
   tests/test_iconfile.c \
   tests/test_iconpen.c \
   tests/test_pen_layout.c \
-  tests/test_inst.c \
   tests/test_job.c \
   tests/test_keymap_patina.c \
   tests/test_main_patina.c \
   tests/test_menu_fontspec.c \
   tests/test_menu_text.c \
   tests/test_menusrv.c \
-  tests/test_note_core.c \
   tests/test_pkgs.c \
   tests/test_richaa.c \
   tests/test_settings_def_patina.c \
-  tests/test_shot_core.c \
-  tests/test_status_core.c \
   tests/test_themeprev.c \
-  tests/test_tick.c \
-  tests/test_tile.c \
-  tests/test_wbmode.c \
   tests/test_wbreset.c
 
 PATINA_HOST_OBJ := $(patsubst %.c,$(BUILD)/host-obj/%.o,$(subst $(UPCORE)/,upcore/,$(PATINA_HOST_SRC)))
@@ -197,11 +175,8 @@ TEST_PY ?= python3.14
 # Source guards moved from vtcon in S9; they pass at Patina main. The other tests/*.py are not in this list yet.
 PATINA_PY_TESTS := \
   tests/test_ipd_no_dos_under_list.py \
-  tests/test_dist_addons_patina.py \
-  tests/test_dist_ports_path.py \
   tests/test_help_man_sync.py \
   tests/test_make_link_lists.py \
-  tests/test_bar_font.py \
   tests/test_dist_addons_flat.py \
   tests/test_dist_patina_themes.py \
   tests/test_flat_clone_stack.py \
@@ -217,8 +192,6 @@ PATINA_PY_TESTS := \
   tests/test_gui_wbr_drop.py \
   tests/test_ibase_lock_guard.py \
   tests/test_icons_skip_glue.py \
-  tests/test_ipatch_guard.py \
-  tests/test_menu_wbr_drop.py \
   tests/test_palette_write_closes_windows.py \
   tests/test_patina_restore_original_wiring.py \
   tests/test_revert_live_pens_deferred.py \
@@ -227,22 +200,16 @@ PATINA_PY_TESTS := \
   tests/test_wb_absent_restore.py \
   tests/test_win_refresh.py
 
-# patina/copper_core.c with the copied piccopper.c/cband.c (gnu99 like vtcon's test_cband) for ONLY=copper
-$(BUILD)/copper_host: tests/test_copper_core.c patina/copper_core.c patina/copper_core.h upcore/copper/cband.c upcore/copper/cband.h upcore/copper/piccopper.c upcore/copper/piccopper.h
-	@mkdir -p $(BUILD)
-	$(HOSTCC) -std=gnu99 -Wall -Wextra -Werror -Wno-unused-parameter -O1 -g -Iupcore -o $@ tests/test_copper_core.c
-
-test: $(BUILD)/patina_host $(BUILD)/copper_host
-	@if [ "$(ONLY)" != copper ]; then ./$(BUILD)/patina_host $(ONLY); fi
-	@if [ -z "$(ONLY)" ] || [ "$(ONLY)" = copper ]; then ./$(BUILD)/copper_host; fi
+test: $(BUILD)/patina_host
+	./$(BUILD)/patina_host $(ONLY)
 	@if [ -z "$(ONLY)" ]; then set -e; for t in $(PATINA_PY_TESTS); do $(TEST_PY) -I $$t; done; fi
 
 clean:
 	rm -rf $(BUILD)
 
-# --- release kit: make dist-patina -------------------------------------------
-# Ported from the vtcon dist-patina rule. Builds build/dist/up-patina.lha with
-# tools/mkkit.py from dist/package.txt and dist/addons/patina.
+# --- release kit: make dist-flat ---------------------------------------------
+# Ported from the vtcon dist-patina rule. Builds build/dist/up-flat.lha with
+# tools/mkkit.py from dist/package.txt and dist/addons/flat.
 #
 # Every addon kit ships upupdate (the installer's Update runs Files/upupdate).
 # It is built here from the upcore copy of vtcon's sources, same rule as vtcon's.
@@ -257,7 +224,6 @@ $(BUILD)/amiga/obj/cpuchk-%.o: $(UPCORE)/tty/cpucheck.c $(UPCORE)/tty/bmsg.h $(U
 $(BUILD)/amiga/upupdate: $(UPCORE)/install/upupdate.c $(UPCORE)/install/updiff.c $(UPCORE)/install/updiff.h $(UPCORE)/tty/qmark.h $(BUILD)/amiga/obj/cpuchk-upupdate.o
 	@mkdir -p $(@D)
 	$(VC) -Dmain=up_main -dontwarn=153,65 -o $@ $(UPCORE)/install/upupdate.c $(UPCORE)/install/updiff.c $(BUILD)/amiga/obj/cpuchk-upupdate.o
-KIT_patina := $(BUILD)/dist/up-patina
 KIT_flat := $(BUILD)/dist/up-flat
 
 # Patched host lha (the -lh5- prestart fix the Amiga side needs), built from
@@ -326,21 +292,8 @@ cp $(UPUPDATE) $(1)/Files/upupdate
 endef
 kit-pack = LHA=$(LHA) UPTERM_ROOT=$(UPTERM_ROOT) python3 tools/mkkit.py $(1)
 
-# up-patina: Patina and what builds on Flat (it needs Flat installed: dist/package-depends.txt)
-PATINA_KIT_PROGS := Patina patina-menu patina-index amnotify AmTile
 # Flat (stand-alone, PFP-4): the flat look, the icon applier, the GUI/theme server, the themes and the icon sets
 FLAT_KIT_PROGS := patina-flat patina-icons patina-gui
-
-.PHONY: dist-patina
-dist-patina: $(addprefix $(BUILD)/amiga/,$(PATINA_KIT_PROGS)) $(UPUPDATE) $(LHA)
-	@test "$$(cat VERSION)" = "$$(python3 tools/pkgs.py get patina version)" || { echo "[ERROR] VERSION and dist/package.txt disagree"; exit 1; }
-	$(call kit-stage,$(KIT_patina))
-	cp $(addprefix $(BUILD)/amiga/,$(PATINA_KIT_PROGS)) dist/bar.conf $(KIT_patina)/Files/
-	mkdir -p $(KIT_patina)/Files/man && cp man/patina.1 $(KIT_patina)/Files/man/
-	mkdir -p $(KIT_patina)/Files/wbstartup
-	python3 tools/mkicon.py $(KIT_patina)/Files/wbstartup/Patina.info --tool "UP-Term:bin/Patina" --plain --tooltype DONOTWAIT --tooltype STARTPRI=10
-	python3 tools/mkicon.py $(KIT_patina)/Files/wbstartup/patina-index.info --tool "UP-Term:bin/patina-index" --plain --tooltype DONOTWAIT --tooltype STARTPRI=-10 --tooltype TOOLPRI=-5
-	$(call kit-pack,patina)
 
 .PHONY: dist-flat
 dist-flat: $(addprefix $(BUILD)/amiga/,$(FLAT_KIT_PROGS)) $(UPUPDATE) $(LUCIDE_DAT) $(OUTLINE_DAT) $(LHA)
@@ -350,8 +303,8 @@ dist-flat: $(addprefix $(BUILD)/amiga/,$(FLAT_KIT_PROGS)) $(UPUPDATE) $(LUCIDE_D
 	mkdir -p $(KIT_flat)/Files/lucide $(KIT_flat)/Files/phosphor && cp $(LUCIDE_DAT) $(OUTLINE_DAT) dist/lucide/LICENSE dist/lucide/SOURCE.txt $(KIT_flat)/Files/lucide/ && cp dist/phosphor/LICENSE dist/phosphor/SOURCE.txt $(KIT_flat)/Files/phosphor/
 	$(call kit-pack,flat)
 
-# the release assets: build/up-patina.lha, build/up-flat.lha and build/ipk/{up-patina,up-flat}_<version>_<arch>.ipk
-# (vtcon's tools/patina_assets.py globs up-patina*: Flat needs its own fetch there, ledger PFP-4)
+# the release assets: build/up-flat.lha and build/ipk/up-flat_<version>_<arch>.ipk (the window manager's
+# up-patina kit moved to dovetail)
 .PHONY: release-assets
-release-assets: dist-patina dist-flat
+release-assets: dist-flat
 	python3 tools/pkgs.py ipk $(BUILD)

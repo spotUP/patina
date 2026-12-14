@@ -42,14 +42,6 @@ class FlatPaletteQuiet(unittest.TestCase):
         r = body(self.src, "static int dk_rename_in(const char *name, const unsigned char *buf, long len)")
         self.assertNotRegex(r, r"dk_write\(name")
 
-    def test_gate_ticks_after_the_start(self):
-        p = (ROOT / "patina/patina.c").read_text()
-        self.assertIn("desk_dos_palette_quiet(now);", body(p, "static void desk_start_gate(long now)"))
-        self.assertRegex(p, r"\n    tick_hook\(desk_start_gate\);")
-        hooks = len(re.findall(r"\btick_hook\(", p)) + len(re.findall(r"\btick_hook\(", (ROOT / "patina/desk_confirm_dos.c").read_text()))
-        cap = int(re.search(r"#define TICK_MAX_HOOKS (\d+)", (ROOT / "patina/tick_core.h").read_text()).group(1))
-        self.assertLessEqual(hooks, cap)
-
 
 if __name__ == "__main__":
     unittest.main()

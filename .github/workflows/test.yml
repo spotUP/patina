@@ -20,7 +20,6 @@ jobs:
         run: make -k test
 
   # No Amiga cross build in CI. `make amiga` needs vbcc plus the NDK 3.2
-  # headers in vendor/ (manual install, not redistributable here) and the
-  # upkgui sysroot, which builds ncurses from a mirror that currently answers
-  # HTTP 403. Fetching that toolchain on every run is neither cheap nor
+  # headers in vendor/ (manual install, not redistributable here).
+  # Fetching that toolchain on every run is neither cheap nor
   # reliable, so the Amiga build stays a local step (see CLAUDE.md).

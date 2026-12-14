@@ -14,14 +14,6 @@ def body(src, sig):
 
 
 class FlatPrefsNotify(unittest.TestCase):
-    def test_reload_syncs_the_flat_block(self):
-        src = (ROOT / "patina/patina.c").read_text()
-        self.assertIn("desk_dos_flat_sync();", body(src, "static void reload(void)"))
-
-    def test_notify_and_rexx_reload_go_through_reload(self):
-        src = (ROOT / "patina/patina.c").read_text()
-        self.assertRegex(src, r"GetMsg\(notify_port\)[\s\S]{0,80}reload\(\);")
-
     def test_sync_writes_only_on_change_and_starts_when_absent(self):
         src = (ROOT / "patina/desk_dos.c").read_text()
         b = body(src, "void desk_dos_flat_sync(void)")
