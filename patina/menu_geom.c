@@ -1,5 +1,6 @@
 /* Patina drawn menu, the geometry: see menu_geom.h. */
 #include <string.h>
+#include "config/app_names.h"
 
 #include "menu_geom.h"
 
@@ -57,7 +58,7 @@ void mg_header(const char *node, char *out, int n)
     const char *seg = strrchr(node, '.');
     seg = seg ? seg + 1 : node;
     if (!*seg)
-        seg = "Patina";
+        seg = APP_NAME;
     strncpy(out, seg, n - 1);
     out[n - 1] = 0;
     if (out[0] >= 'a' && out[0] <= 'z')

@@ -3,12 +3,13 @@
  * Amiga calls (FindPort + task_alive, PutMsg, the spawn, the server start) come in as ms_ops. */
 #ifndef MENUSRV_CORE_H
 #define MENUSRV_CORE_H
+#include "config/app_names.h"
 
 /* The two servers: the text menu (`patina-menu serve`) and the drawn menu (`patina-gui serve`, plan
  * 2026-10-27-patina-gui-warm.md; it ignores the message's spec and opens its own Intuition window). */
-#define MS_PORT "PATINA.MENUSRV"
+#define MS_PORT APP_PORT ".MENUSRV"
 #define MS_TASK_NAME "patina-menu"
-#define GS_PORT "PATINA.GUISRV"
+#define GS_PORT APP_PORT ".GUISRV"
 #define GS_TASK_NAME "patina-gui"
 /* The server a menu style opens through: port name and program, text 1 = the text menu. */
 void ms_server_names(int text, const char **port, const char **task);

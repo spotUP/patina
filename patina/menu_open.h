@@ -4,9 +4,10 @@
 #ifndef PATINA_MENU_OPEN_H
 #define PATINA_MENU_OPEN_H
 
-#define MO_PORT "PATINA.MENU"
+#define MO_PORT APP_PORT ".MENU"
 
 #include <exec/ports.h>
+#include "config/app_names.h"
 #include "menusrv_core.h"
 
 /* The warm menu server (plan 2026-10-27-patina-warm-menu-server.md): `patina-menu serve` stays loaded

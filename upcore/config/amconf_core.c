@@ -1,5 +1,6 @@
 /* amconf_core (see amconf_core.h). */
 #include <stdlib.h>
+#include "app_names.h"
 #include <string.h>
 #include "amconf_core.h"
 #include "render/desk_core.h"
@@ -38,7 +39,7 @@ int amconf_legacy(const char *upterm_buf, long len, am_prefs *out)
 
 long amconf_serialize(const am_prefs *p, char *buf, long cap)
 {
-    static const char hdr[] = "; Patina preferences. Written by the Patina preferences window (Exchange: Show Interface).\n";
+    static const char hdr[] = "; " APP_NAME " preferences. Written by the " APP_NAME " preferences window (Exchange: Show Interface).\n";
     long n = (long)sizeof hdr - 1, body;
     int k;
     upconf_clear(&g_conf);

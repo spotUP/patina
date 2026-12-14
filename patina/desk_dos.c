@@ -1,5 +1,6 @@
 /* desk_dos: see desk_dos.h. */
 #include <stdio.h>
+#include "config/app_names.h"
 #include <string.h>
 #include <exec/execbase.h>
 #include <dos/dos.h>
@@ -745,7 +746,7 @@ static int dk_dopus_has_picture(void)
 static int dk_pic_keep(const unsigned char *prev, long plen)
 {
     static struct EasyStruct es = {
-        sizeof(struct EasyStruct), 0, (UBYTE *)"Patina desktop theme",
+        sizeof(struct EasyStruct), 0, (UBYTE *)APP_NAME " desktop theme",
         (UBYTE *)"Your Workbench backdrop is a picture.\n"
                   "Keep your picture, or replace it with the\n"
                   "theme colour? Reverting brings it back.",
@@ -1435,7 +1436,7 @@ static void dk_wbborder(void)
 /* FP-2 (R1.10, OD14): ENVARC:Patina/desk-original/ holds, per file Patina may rewrite, the user's version from before the first apply
  * (ENVARC: copy, else the ENV: copy) under desk_copy_name(ENV: path); a file that did not exist is recorded by "<name>.absent". Kept until
  * "off" restores that file, so it never saves a theme as the original. */
-#define DK_ORIG "ENVARC:Patina/desk-original"
+#define DK_ORIG APP_ENVARC "/desk-original"
 
 /* S56-PALETTE-31-SAFE: below 47 a palette.prefs on disk that is not the 3.1-safe form (a 3.2 Palette save on a shared disk) is rewritten in
  * that form, after a copy to <file>.32bak (only when no such backup exists yet: the first 3.2 file stays). desk_palette_31_fix_plan decides. */
@@ -1527,7 +1528,7 @@ static int dk_files_equal(const char *a, const char *b)
 
 static void dk_orig_dirs(void)
 {
-    UnLock(CreateDir((STRPTR) "ENVARC:Patina"));
+    UnLock(CreateDir((STRPTR) APP_ENVARC));
     UnLock(CreateDir((STRPTR)DK_ORIG));
 }
 
@@ -1714,8 +1715,8 @@ static long dk_num(unsigned v, unsigned char *out)
  * (desk_marker_make: the target names) last, so a half-copied set has no marker. Keep and a finished Revert delete both; Patina start finds a
  * leftover (desk_dos_marker_recover) and reverts from it. ENV: is rebuilt from ENVARC: at boot and the apply writes ENVARC: only for icontrol, so
  * the copy of ENVARC:Sys/icontrol.prefs is the one that changes the outcome; the rest is restored from the same set for fidelity. */
-#define DK_MARK "ENVARC:Patina/pending-revert"
-#define DK_MARK_DIR "ENVARC:Patina/pending-revert.d"
+#define DK_MARK APP_ENVARC "/pending-revert"
+#define DK_MARK_DIR APP_ENVARC "/pending-revert.d"
 unsigned long desk_dos_marker_reverts;
 static const char *const dk_mark_extra[4] = { "wbpending", "wbborder.snap", "wbgauge.snap", "prevtheme" };
 
@@ -1742,7 +1743,7 @@ static void dk_marker_write(unsigned mask)
 {
     char text[128];
     long len;
-    UnLock(CreateDir((STRPTR) "ENVARC:Patina"));
+    UnLock(CreateDir((STRPTR) APP_ENVARC));
     UnLock(CreateDir((STRPTR)DK_MARK_DIR));
     dk_marker_copy(mask, 1);
     len = desk_marker_make(mask, text, sizeof text);
@@ -2128,7 +2129,7 @@ int desk_dos_wb_ready(long now)
     g_wb_idle_ticks = idle && dk_wb_root_flags(&fl) == DESK_ROOT_WB ? g_wb_idle_ticks + 1 : 0;
     r = desk_wb_ready_state(ver, answered, g_wb_idle_ticks, now, DESK_WB_READY_TICKS);
     if (r == DESK_WBR_TIMEOUT)
-        PutStr((STRPTR)"Patina: the Workbench did not finish its start in 30 s; applying the start prefs anyway\n");
+        PutStr((STRPTR)APP_NAME ": the Workbench did not finish its start in 30 s; applying the start prefs anyway\n");
     return r;
 }
 

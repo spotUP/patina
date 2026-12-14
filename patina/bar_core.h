@@ -7,6 +7,7 @@
 #ifndef PATINA_BAR_CORE_H
 #define PATINA_BAR_CORE_H
 #include "render/desk_core.h"
+#include "config/app_names.h"
 
 #define BAR_MAX_SEGS 32                 /* screens list (up to 10), marker, clock, CPU, RAM, network, Agents, system, tray */
 #define BAR_TEXT 32
@@ -29,7 +30,7 @@ enum { BAR_BTN_LEFT = 1, BAR_BTN_RIGHT };
  * the key start the agent the same way. */
 #define BAR_LAUNCH_MENUID "MENU_AGENT"
 /* The bar window's title: win_apply.c finds the bar on a screen by it (bar_usable), win_is_patina skips it. */
-#define BAR_TITLE "Patina bar"
+#define BAR_TITLE APP_NAME " bar"
 /* The node bar.c opens for the agents panel. */
 #define BAR_AGENT_NODE "agents"
 /* The node the System segment opens: the same node as the keymap row super+esc = menu:system. */

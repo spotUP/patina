@@ -5,6 +5,7 @@
 #define PATINA_INDEX_CORE_H
 
 #include "config/keymap.h"
+#include "config/app_names.h"
 #include "menu_core.h"
 #include "pkgs_core.h"
 
@@ -30,9 +31,9 @@
 #define IX_PKGS_NODE     "packages"        /* the Packages group (plan 2026-10-27-patina-packages-group.md); ix_pkgs_due is true for it and every node below it */
 #define IX_PKG_NONE      "pkg-none:"      /* the single row of an empty Packages menu; Enter does nothing */
 #define IX_KIND_HIDDEN   (-1)   /* ix_row_kind result for a system-drawer app row: ix_load_text drops it */
-#define IX_CACHE_PATH "ENVARC:Patina/apps"   /* the scanner writes it, the menus read it */
-#define IG_CACHE_PATH "ENVARC:Patina/icons"  /* the menu's scaled icons (icon_core.h file format); a rescan deletes it */
-#define IG_CACHE_TMP  "ENVARC:Patina/icons.tmp"
+#define IX_CACHE_PATH APP_ENVARC "/apps"   /* the scanner writes it, the menus read it */
+#define IG_CACHE_PATH APP_ENVARC "/icons"  /* the menu's scaled icons (icon_core.h file format); a rescan deletes it */
+#define IG_CACHE_TMP  APP_ENVARC "/icons.tmp"
 
 typedef struct ix_row {
     int  kind;                  /* in the file IX_KIND_APP or IX_KIND_GAME; in a loaded index the effective kind */

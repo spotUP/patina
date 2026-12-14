@@ -5,6 +5,7 @@
 #define PATINA_LEAF_H
 
 #include "config/keymap.h"
+#include "config/app_names.h"
 #include "index_core.h"
 #include "menu_core.h"
 #include "config/amconf_core.h"
@@ -279,7 +280,7 @@ int lf_run(const km_menu *m, const lf_ui *ui);
 /* The request an index row's launcher sends the running Patina (the Amiga side wraps it in an exec
  * Message; wblaunch.c). Patina starts the WBStartup launch with its own reply port, so the message
  * outlives the launcher, and answers rc (0 or -1) and err (the reason). */
-#define LF_LAUNCH_PORT "PATINA.launch"
+#define LF_LAUNCH_PORT APP_PORT ".launch"
 #define LF_LAUNCH_PATH 256
 #define LF_LAUNCH_ERR  96
 typedef struct lf_launch {

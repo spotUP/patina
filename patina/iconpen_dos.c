@@ -1,5 +1,6 @@
 /* iconpen_dos: see iconpen_dos.h. The OS calls of the shared icon pen holder, moved out of patina/flat.c (L7). */
 #include <stdio.h>
+#include "config/app_names.h"
 #include <string.h>
 #include <exec/memory.h>
 #include <exec/semaphores.h>
@@ -209,7 +210,7 @@ static void rules_read(gt_screen_rules *out, char *main_theme)
     char *buf = (char *)AllocVec(8192, MEMF_PUBLIC);
     me->pr_WindowPtr = (APTR)-1;        /* a volume not there is an answer, not a requester */
     if (buf) {
-        len = pen_theme_read(0, "ENV:Patina/screen-themes", buf, 8192);
+        len = pen_theme_read(0, APP_ENV "/screen-themes", buf, 8192);
         if (len < 0)
             len = 0;
     }

@@ -9,6 +9,7 @@
 #define GTHEMES_CORE_H
 
 #include "config/upconf.h"
+#include "config/app_names.h"
 #include "prefs/prefs_core.h"
 
 #define GT_NAME 40
@@ -16,7 +17,7 @@
 #define GT_TITLE 64
 #define GT_SHIPPED_DIR "UP-Term:Patina/Themes"
 #define GT_FLAT_DIR "Flat:Themes" /* the stand-alone Flat package's shipped drawer (PFP-3b), tried before GT_SHIPPED_DIR */
-#define GT_USER_DIR "ENVARC:Patina/themes"
+#define GT_USER_DIR APP_ENVARC "/themes"
 #define GT_LIVE_WBPATTERN "ENV:Sys/wbpattern.prefs" /* the backdrop tile IPrefs holds */
 #define GT_EXT ".theme"
 #define GT_DEFAULT "tokyo-night"
@@ -337,7 +338,7 @@ void gt_free(gtheme *t);
  * All of it runs over a prefs_fs, so a host test drives it on a memory file system. The user file is GT_USER_DIR/<name>.theme with
  * the copy in GT_ENV_DIR; the drawers must exist (gthemes_dos makes them). D2: an edited shipped theme is saved under a new name,
  * never over the shipped file and never as a same-name user copy. */
-#define GT_ENV_DIR "ENV:Patina/themes"
+#define GT_ENV_DIR APP_ENV "/themes"
 /* The editor's proposed name for a copy of base: "<base> Custom", then "<base> Custom 2" and so on until taken(ctx, name) is 0.
  * Cut to fit GT_NAME. taken may be 0 (never taken). */
 void gt_custom_name(const char *base, int (*taken)(void *ctx, const char *name), void *ctx, char *out, int cap);

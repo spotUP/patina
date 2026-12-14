@@ -15,11 +15,12 @@
  * missing, too long or past the end of the text ends the parse: the entries before it are kept. */
 #ifndef PATINA_CLIPS_CORE_H
 #define PATINA_CLIPS_CORE_H
+#include "config/app_names.h"
 
 #define CLIPS_MAX     20
 #define CLIPS_TEXT    2047          /* most bytes of one entry */
 #define CLIPS_LABEL   40            /* most characters of a row label */
-#define CLIPS_PATH    "ENV:Patina/clips"
+#define CLIPS_PATH    APP_ENV "/clips"
 
 typedef struct clip_ring {
     int   n;                        /* entries in use, 0..CLIPS_MAX */
