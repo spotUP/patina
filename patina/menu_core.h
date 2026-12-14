@@ -58,7 +58,9 @@ int mn_kind_needs_terminal(int kind);
 /* PFP-3c: a Flat-only install (the stand-alone Flat package, no up-patina commodity binary MN_PATINA_BIN). patina-gui sets it when
  * the binary is absent; then only the rows mn_flat_row keeps are shown: Flat Look, the Theme Editor, the Patina theme picker and Help. */
 #define MN_COND_FLAT 8
+#ifndef MN_PATINA_BIN   /* Dovetail sets -DMN_PATINA_BIN='"UP-Term:bin/Dovetail"' */
 #define MN_PATINA_BIN "UP-Term:bin/Patina"
+#endif
 #define MN_COND_ALL (MN_COND_TERM | MN_COND_DOPUS | MN_COND_WB)
 int mn_cond(int term, int dopus, int workbench);
 /* 1 when the [menu] row id is shown in a Flat-only install (MN_COND_FLAT) */

@@ -266,8 +266,8 @@ void gt_dos_load_rows(ix_index *x)
 }
 
 /* ---- TE-10.8b: the Screens page ---- */
-#define SCR_FILE_ENV APP_ENV "/screen-themes"
-#define SCR_FILE_ARC APP_ENVARC "/screen-themes"
+#define SCR_FILE_ENV APP_LOOK_ENV "/screen-themes"
+#define SCR_FILE_ARC APP_LOOK_ENVARC "/screen-themes"
 #define SCR_BUF 8192
 
 static void gt_dos_drawers(void);
@@ -342,7 +342,7 @@ int gt_dos_screens_save(char *why, int cap)
 /* TE-3 */
 static void gt_dos_drawers(void)
 {
-    static const char *const dirs[] = { APP_ENVARC, GT_USER_DIR, APP_ENV, GT_ENV_DIR };
+    static const char *const dirs[] = { APP_LOOK_ENVARC, GT_USER_DIR, APP_LOOK_ENV, GT_ENV_DIR };
     int i;
     for (i = 0; i < 4; i++) {
         BPTR l = CreateDir((STRPTR)dirs[i]);   /* fails when it exists: fine */
