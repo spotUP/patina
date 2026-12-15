@@ -25,4 +25,11 @@
 #define APP_LOOK_ENV    "ENV:" APP_LOOK_DIR
 #define APP_LOOK_ENVARC "ENVARC:" APP_LOOK_DIR
 
+/* The window manager's drawer: its own keys (tile-*, patina-index-*, shot-dir; amconf AM_OWN_WM) live in
+ * APP_WM_ENVARC/prefs, the look and shared keys in APP_LOOK_ENVARC/prefs. Fixed for the same reason as
+ * APP_LOOK_DIR: UP-Term Prefs and Patina reach Dovetail's file whatever the vendoring product is called. */
+#define APP_WM_DIR    "Dovetail"
+#define APP_WM_ENV    "ENV:" APP_WM_DIR
+#define APP_WM_ENVARC "ENVARC:" APP_WM_DIR
+
 #endif

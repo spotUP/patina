@@ -11,3 +11,6 @@ config/upconf.h, config/upconf_rows.c, handler/menu_ids.h, handler/slash.c, pref
 prefs/prefs_ui.h, prefs/settings_def.[ch] re-copied from vtcon main at 65d19a6b (PFP-8, scroll-mode setting).
 Still older than vtcon main (non-contract, left as is): engine/vtengine.h,
 render/amiga_render.h.
+config/app_names.h, config/amconf_core.[ch], config/amconf_keys.c, prefs/prefs_core.[ch],
+prefs/settings_def.[ch] re-copied from UP-Term split/prefs-keys (prefs split: owner tag per key, merge-save,
+WM keys in ENV(ARC):Dovetail/prefs). Patina builds -DAMCONF_OWN=5 (look and shared keys only).

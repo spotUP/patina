@@ -620,7 +620,7 @@ int gt_preview_step(const char *row_path, const char *current, char *drawn, int 
 /* The path each install step touched, by the step's own words (prefs_core.h prefs_install_target_at). */
 void gt_save_text(int step, int failed, long err, char *out, int cap)
 {
-    const prefs_paths *p = &prefs_paths_patina;
+    const prefs_paths *p = &prefs_paths_look; /* the look file: the WM owns ENV:Dovetail */
     const char *verb = "write", *what;
     int t = failed == PREFS_T_ENVARC ? PREFS_T_ENVARC : PREFS_T_ENV;
     long e = err < 0 ? 0 : err;

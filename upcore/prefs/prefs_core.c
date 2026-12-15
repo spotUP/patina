@@ -821,6 +821,22 @@ const prefs_paths prefs_paths_patina = {
     APP_ENVARC "/prefs.orig"
 };
 
+/* The two homes of the amconf keys (config/app_names.h): the look file holds the look and shared keys, the
+ * WM file the window manager's own. Fixed names, whatever APP_ENV_DIR the vendoring product sets. */
+const prefs_paths prefs_paths_look = {
+    { APP_LOOK_ENV, APP_LOOK_ENVARC },
+    { APP_LOOK_ENV "/prefs", APP_LOOK_ENVARC "/prefs" },
+    APP_LOOK_ENVARC "/prefs.new",
+    APP_LOOK_ENVARC "/prefs.orig"
+};
+
+const prefs_paths prefs_paths_wm = {
+    { APP_WM_ENV, APP_WM_ENVARC },
+    { APP_WM_ENV "/prefs", APP_WM_ENVARC "/prefs" },
+    APP_WM_ENVARC "/prefs.new",
+    APP_WM_ENVARC "/prefs.orig"
+};
+
 const char *const prefs_notify_patina[PREFS_NNOTIFY_PATINA] = {
     "ENV:up-term/keymap", "ENV:up-term/keymap.user", APP_ENV "/prefs" /* prefs_paths_patina.path[PREFS_T_ENV] */
 };
