@@ -40,7 +40,7 @@ enum {
     AM_FLATPRIV, /* flat-private-screens: windows on every screen get flat frames, private screens too (off/on, default on); a screen-themes exclude rule matching the screen title keeps stock frames */
     AM_WELCOME, /* welcome-shown: the first-start welcome window was shown and ticked "don't show again" (off/on, default off); no Prefs gadget */
     AM_SCREENTHEMES, /* screen-themes: per-screen themes from ENVARC:Patina/screen-themes (off/on, default on; off = only Workbench gets the main theme); no Prefs gadget */
-    AM_COPPER,  /* copper-colours: off (default), bar, bar-title, bar-title-backdrop; Patina's piccopper bands (copper/cband.h, thoughts/spot/patina-copper-pens-design.md) */
+    AM_COPPER,  /* copper-colours: off (default), bar, bar-title, bar-title-backdrop; piccopper bands (the window manager's copper/cband.h moved to Dovetail) */
     AM_NKEYS
 };
 
