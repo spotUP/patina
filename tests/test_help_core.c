@@ -250,6 +250,8 @@ static void test_gui_welcome_wired(void)
     /* WELCOME-BORDER: no Intuition title at open (a titled borderless window gets a repainted title strip) */
     CHECK(strstr(gui, "WA_Title") == 0 && strstr(gui, "w->Title = (UBYTE *)title_of[") != 0);
     CHECK(strstr(am, "hc_should_welcome(") != 0 && strstr(am, "\"patina-gui\", \"welcome\"") != 0);
+    /* ledger 2067: the welcome does not open over a menu that owns PATINA.MENU (it took activation, the menu closed) */
+    CHECK(strstr(gui, "if (!mo_register() && viewer == 2)\n        goto done;") != 0);
 }
 
 /* WELCOME-TAIL-HIDDEN: the check box and button rows are a strip pinned below the scrolling text, inside the window,

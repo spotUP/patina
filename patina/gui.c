@@ -2238,7 +2238,11 @@ static int gui_open(int viewer, const char *node, int anchored, int ax, int ay)
     g->bar_drag = g->view_drag = -1;
     keep_setting = -1;
     lf_reset();
-    mo_register();   /* MENU-TOGGLE: the menu hotkey again ends this menu; clears a stale Ctrl-C */
+    /* MENU-TOGGLE: the menu hotkey again ends this menu; clears a stale Ctrl-C. Ledger 2067: a menu that opened first
+     * (hotkey within ~0.5 s of the commodity start) keeps the screen; the welcome opening over it took activation and
+     * closed it. welcome-shown stays off, so the welcome shows at the next start. */
+    if (!mo_register() && viewer == 2)
+        goto done;
     keymap_load(&km, km_default_text);
     index_drawers();
     ix_load_file(&km, &ixs, IX_CACHE_PATH);

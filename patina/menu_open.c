@@ -41,19 +41,20 @@ void mo_unregister(void)
     DeleteMsgPort(p);
 }
 
-void mo_register(void)
+int mo_register(void)
 {
-    struct MsgPort *p;
+    struct MsgPort *p, *o;
     SetSignal(0, SIGBREAKF_CTRL_C);   /* a break left over from a shell must not close this menu at once */
     p = CreateMsgPort();
     if (!p)
-        return;
+        return 1;
     p->mp_Node.ln_Name = (char *)MO_PORT;
     Forbid();
-    if (FindPort((STRPTR)MO_PORT)) {
+    o = FindPort((STRPTR)MO_PORT);
+    if (o) {
         Permit();
         DeleteMsgPort(p);
-        return;
+        return o == mo_port;
     }
     AddPort(p);
     mo_port = p;
@@ -62,6 +63,7 @@ void mo_register(void)
         mo_atexit = 1;
         atexit(mo_unregister);
     }
+    return 1;
 }
 
 int mo_close_open(void)
