@@ -1,6 +1,6 @@
 """up-patina's scripts (dist/addons/patina/, dist/common/), assembled by tools/mkinstaller.py, on the host.
 Ported from vtcon tests/test_dist_addons.py (EveryAddOn and the 68020 guard), kept to the one drawer Patina owns."""
-import pathlib, re, sys, unittest
+import pathlib, re, shlex, subprocess, sys, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -52,6 +52,32 @@ class PatinaAddOn(unittest.TestCase):
         line = next(l for l in text.splitlines() if 'pending-revert' in l and not l.lstrip().startswith(';'))
         self.assertRegex(line, r'^Delete >NIL: ENVARC:Patina/pending-revert ENVARC:Patina/pending-revert\.d ALL QUIET FORCE$')
         self.assertNotRegex(text, r'(?m)^[^;]*Delete[^\n]*ENVARC:Patina(/bar\.conf|/themes|/prefs)?(\s|$)')
+
+    def test_the_old_name_is_taken_out(self):
+        """Amarchy (UP-Term 1.1 and older) next to Patina: both would answer the same keys."""
+        text = scripts()['dos']
+        code = '\n'.join(l.strip() for l in text.splitlines() if not l.lstrip().startswith(';'))
+        for name in ('Amarchy', 'Amarchy index', 'Amarchy-Flat', 'Amarchy-Pens'):
+            self.assertIn('unstartup.sh "%s" S:User-Startup' % name, code)
+        self.assertIn('unstartup.sh "Amarchy-Flat" S:Startup-Sequence', code)
+        for f in ('Amarchy', 'amarchy-menu', 'amarchy-gui', 'amarchy-index', 'amarchy-flat', 'amarchy-icons'):
+            self.assertRegex(code, r'(?m)^Delete >NIL: .*UPTREAL:bin/%s( |$)' % f)
+        # the old program's command line has no QUIT: it would start and never return
+        self.assertNotRegex(code, r'(?m)^UPTREAL:bin/Amarchy')
+
+    def test_the_old_settings_move_only_when_patina_has_none(self):
+        code = [l.strip() for l in scripts()['dos'].splitlines() if not l.lstrip().startswith(';')]
+        i = code.index('If EXISTS ENVARC:Amarchy')
+        self.assertEqual(code[i + 1:i + 3], ['If NOT EXISTS ENVARC:Patina/prefs', 'If NOT EXISTS ENVARC:Patina/bar.conf'])
+        gone = code.index('Delete >NIL: ENVARC:Amarchy ENV:Amarchy ALL QUIET FORCE')
+        own = code.index('Copy bar.conf ENVARC:Patina/bar.conf CLONE')
+        self.assertTrue(i < gone < own, 'the old bar.conf moves before the shipped one is laid down')
+        # the real sed arguments on a real old prefs file
+        line = next(l for l in code if l.startswith('UPTREAL:bin/sed >ENVARC:Patina/prefs'))
+        args = shlex.split(line)[2:-1]
+        old = '; Amarchy preferences.\n[profile default]\namarchy-menu-font = Vera Mono:14\n'
+        new = subprocess.run(['sed'] + args, input=old, capture_output=True, text=True, check=True).stdout
+        self.assertEqual(new, '; Patina preferences.\n[profile default]\npatina-menu-font = Vera Mono:14\n')
 
 
 if __name__ == '__main__':
