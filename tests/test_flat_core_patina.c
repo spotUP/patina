@@ -2881,8 +2881,49 @@ static void test_flat_spacing(void)
     CHECK_INT(flat_gr_match(&fs, &gr, &t2, 12, 180, 319, 193) != 0, 0);                      /* a fill on another surface misses */
 }
 
+/* LIST-ROW-PEN-DRIFT: a ColorMap hands free pens out last in, first out */
+typedef struct { unsigned long col[256]; int freep[8], n; } lifoscr;
+static int lifo_obtain(void *c, unsigned long rgb)
+{
+    lifoscr *w = c;
+    int p = w->n ? w->freep[--w->n] : -1;
+    if (p >= 0)
+        w->col[p] = rgb;
+    return p;
+}
+static void lifo_release(void *c, int pen) { lifoscr *w = c; w->freep[w->n++] = pen; }
+static unsigned long lifo_rgb(void *c, int pen) { return ((lifoscr *)c)->col[pen]; }
+
+static void test_refresh_never_recolours_a_drawn_pen(void)
+{
+    lifoscr w;
+    flat_pens p;
+    flat_pen_ops o;
+    flat_state s;
+    unsigned long before[4];
+    int scr, i, pen[4];
+    memset(&w, 0, sizeof w);
+    w.col[0] = 0x1a1b26UL; w.col[2] = 0xa9b1d6UL; w.col[5] = 0x7aa2f7UL; w.col[6] = 0x414868UL;
+    for (i = 0; i < 8; i++)
+        w.freep[w.n++] = 240 + i;
+    flat_init(&s);
+    s.pen_back = 0; s.pen_text = 2; s.pen_button = 5; s.pen_dimtext = 6;
+    s.sel_rgb[0] = 0x3e; s.sel_rgb[1] = 0x42; s.sel_rgb[2] = 0x54;
+    flat_pens_init(&p);
+    o.ctx = &w; o.obtain = lifo_obtain; o.release = lifo_release; o.rgb = lifo_rgb;
+    flat_pens_refresh(&p, &o, &s, &scr, 1, 8);
+    pen[0] = p.inbar; pen[1] = p.knob; pen[2] = p.sel; pen[3] = p.dim;
+    for (i = 0; i < 4; i++)
+        before[i] = w.col[pen[i]];
+    flat_pens_refresh(&p, &o, &s, &scr, 1, 8);
+    for (i = 0; i < 4; i++)
+        CHECK_INT(w.col[pen[i]] == before[i], 1);               /* what is on screen keeps its colour */
+    CHECK_INT(w.n, 4);                                          /* the old pens went back */
+}
+
 void suite_flat_core_patina(void)
 {
+    test_refresh_never_recolours_a_drawn_pen();
     test_arrow_glyph_pens();
     test_arrow_knob_colour();
     test_arrow_spacing();

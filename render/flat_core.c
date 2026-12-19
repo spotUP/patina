@@ -1563,25 +1563,33 @@ static void pens_forget(flat_pens *p, flat_state *s)
     }
 }
 
+static void pens_drop(const flat_pens *p, const flat_pen_ops *o)
+{
+    if (p->inbar >= 0)
+        o->release(o->ctx, p->inbar);
+    if (p->dim >= 0)
+        o->release(o->ctx, p->dim);
+    if (p->knob >= 0)
+        o->release(o->ctx, p->knob);
+    if (p->sel >= 0)
+        o->release(o->ctx, p->sel);
+}
+
 void flat_pens_release(flat_pens *p, const flat_pen_ops *o, flat_state *s, const void *screen, unsigned epoch)
 {
-    if (pens_here(p, screen, epoch)) {
-        if (p->inbar >= 0)
-            o->release(o->ctx, p->inbar);
-        if (p->dim >= 0)
-            o->release(o->ctx, p->dim);
-        if (p->knob >= 0)
-            o->release(o->ctx, p->knob);
-        if (p->sel >= 0)
-            o->release(o->ctx, p->sel);
-    }
+    if (pens_here(p, screen, epoch))
+        pens_drop(p, o);
     pens_forget(p, s);
 }
 
 void flat_pens_refresh_on(flat_pens *p, const flat_pen_ops *o, const flat_state *s, flat_state *store, const void *screen, unsigned epoch,
                           int depth)
 {
-    flat_pens_release(p, o, store, screen, epoch);
+    /* LIST-ROW-PEN-DRIFT: obtain before release, so an unchanged colour keeps its pen. Released first, the pens come back from
+     * the LIFO free list in another order, and what is already drawn with them changes colour. */
+    flat_pens old = *p;
+    int held = pens_here(p, screen, epoch);
+    pens_forget(p, store);
     if (!screen)
         return;
     p->screen = screen;
@@ -1613,6 +1621,8 @@ void flat_pens_refresh_on(flat_pens *p, const flat_pen_ops *o, const flat_state 
         if (p->dim >= 0 && store)
             store->pen_dim = (uint8_t)p->dim;
     }
+    if (held)
+        pens_drop(&old, o);
     p->palsig = flat_pens_palsig(o, depth);         /* after the obtains: a pen an obtain wrote is part of the signature */
 }
 
