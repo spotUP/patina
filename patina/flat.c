@@ -1119,14 +1119,21 @@ static int string_ground(flatshared *r, struct RastPort *rp, int x0, int y0, int
 
 /* INPUT-GROUND: the input's whole box x0,y0..x1,y1 in its ground pen with the rounded corners of a flat button, no outline
  * (raa_ground_frame_draw: the same rounded fill and corner blend as the knobs and buttons). */
-static void ground_box(flatshared *r, struct RastPort *rp, int x0, int y0, int x1, int y1, int pen)
+static void ground_box_with(flatshared *r, struct RastPort *rp, int x0, int y0, int x1, int y1, int pen, flat_fill_fn fill)
 {
     int blended;
     UBYTE fg = rp->FgPen, dm = rp->DrawMode;
-    raa_ground_frame_draw(st_rp(r, rp), pen, rp_side(r, rp), x0, y0, x1 - x0 + 1, y1 - y0 + 1, c2_fill, c2_read, c2_rgb, raa_load(rp), rp, &blended);
+    raa_ground_frame_draw(st_rp(r, rp), pen, rp_side(r, rp), x0, y0, x1 - x0 + 1, y1 - y0 + 1, fill, c2_read, c2_rgb, raa_load(rp), rp, &blended);
     SetAPen(rp, fg);
     SetDrMd(rp, dm);
 }
+
+static void ground_box(flatshared *r, struct RastPort *rp, int x0, int y0, int x1, int y1, int pen)
+{
+    ground_box_with(r, rp, x0, y0, x1, y1, pen, c2_fill);
+}
+
+static int ground_box_keep(flatshared *r, struct RastPort *rp, int x0, int y0, int x1, int y1, int pen);
 
 /* INSTALLER-BORDER-BUTTON (owner 2026-11-08): the Border-render push button of rp's window (flat_border_button) whose box is
  * exactly x0,y0..x1,y1, NULL when none. The Installer draws such a button as a pen-0 RectFill of the box, its label, then a
@@ -1267,11 +1274,15 @@ static int prop_arrows(struct Window *w, struct Gadget *g)
 }
 
 /* The rounded ground box of a frame in pen (no outline) and its record, so content drawn after the frame (erases in the window
- * ground, JAM2 text) stays on that ground. */
-static void ground_frame(flatshared *r, struct RastPort *rp, struct Window *win, int ox, int oy, int w, int h, int pen)
+ * ground, JAM2 text) stays on that ground. keep: the box may hold content already, leave it (0 = could not, nothing drawn). */
+static int ground_frame(flatshared *r, struct RastPort *rp, struct Window *win, int ox, int oy, int w, int h, int pen, int keep)
 {
-    ground_box(r, rp, ox, oy, ox + w - 1, oy + h - 1, pen);
+    if (!keep)
+        ground_box(r, rp, ox, oy, ox + w - 1, oy + h - 1, pen);
+    else if (!ground_box_keep(r, rp, ox, oy, ox + w - 1, oy + h - 1, pen))
+        return 0;
     flat_gr_add(&r->gr, flat_tx_surface(rp->Layer, rp->BitMap), side_px(r, win->WScreen), ox, oy, ox + w - 1, oy + h - 1, pen);   /* FLAT-SPACING: inset clip */
+    return 1;
 }
 
 static int noline_frame(flatshared *r, struct RastPort *rp, int ox, int oy, int w, int h, int fill)
@@ -1323,7 +1334,9 @@ static int noline_frame(flatshared *r, struct RastPort *rp, int ox, int oy, int 
     pen = flat_noline_pen(st_scr(r, win->WScreen), cls, depth, centre);
     if (pen < 0)
         return 0;
-    ground_frame(r, rp, win, ox, oy, w, h, pen);
+    /* FRAME-KEEPS-TEXT. shortcut: only content drawn with Text is noticed; record images too when a program draws one before its frame */
+    if (!ground_frame(r, rp, win, ox, oy, w, h, pen, cls != FLAT_FC_CELL && flat_gh_text_in(&r->gh, surf, ox, oy, ox + w - 1, oy + h - 1)))
+        return 0;
     r->gbhits++;
     return 1;
 }
@@ -1390,7 +1403,7 @@ static int c8_draw(Object *obj, Msg msg)
              * C8-RING: not raa_frame_draw, whose FLAT-SPACING inset would leave a band in the window ground round the face. */
             struct Window *cw = cyc && d->imp_RPort->Layer ? (struct Window *)d->imp_RPort->Layer->Window : NULL;
             if (cw)
-                ground_frame(r, d->imp_RPort, cw, ox, oy, w, h, flat_cycle_pen(&st));
+                ground_frame(r, d->imp_RPort, cw, ox, oy, w, h, flat_cycle_pen(&st), 0);
             else if (!raa_frame_draw(&st, (int)d->imp_State, ox, oy, w, h, fill, role, c2_fill, c2_read, c2_rgb,
                                      fill ? raa_load(d->imp_RPort) : 0, d->imp_RPort, NULL))
                 return 0;
@@ -2114,6 +2127,58 @@ static int icl_pen_for(void *u, int fgpen, int bgpen, int k)
     return pen;
 }
 
+/* The one-line RastPort of ReadPixelArray8/WritePixelArray8 for rp (under icl_ss) */
+static void icl_trp_set(const struct RastPort *rp, int depth)
+{
+    icl_trp = *rp;
+    icl_trp.Layer = 0;
+    icl_trp.BitMap = icl_tbm;
+    icl_tbm->Depth = (UBYTE)depth;
+}
+
+/* FRAME-KEEPS-TEXT (owner 2026-12-19, the theme dialog without its text): an edges-only frame never erases, but its ground box
+ * did. ReqTools (so RTPatch's EasyRequest) draws the body text first and the frame after it. keep_fill is c2_fill that recolours
+ * the window ground and leaves every other pixel, through the one-line buffers of the icon labels (caller holds icl_ss).
+ * A fill no wider than KEEP_MIN is a corner piece or inset band of the rounded box and is drawn solid. */
+#define KEEP_MIN 16
+static int keep_back;                       /* the window ground pen of the frame being drawn, under icl_ss */
+static void keep_fill(void *ctx, int x0, int y0, int x1, int y1, int pen)
+{
+    struct RastPort *rp = (struct RastPort *)ctx;
+    int x, xe;
+    if (x1 - x0 < KEEP_MIN) {
+        c2_fill(ctx, x0, y0, x1, y1, pen);
+        return;
+    }
+    for (; y0 <= y1; y0++)
+        for (x = x0; x <= x1; x = xe + 1) {
+            xe = x + ICL_MAXW - 1 < x1 ? x + ICL_MAXW - 1 : x1;
+            ReadPixelArray8(rp, (UWORD)x, (UWORD)y0, (UWORD)xe, (UWORD)y0, icl_p8, &icl_trp);
+            flat_keep_row(icl_p8, xe - x + 1, keep_back, pen);
+            WritePixelArray8(rp, (UWORD)x, (UWORD)y0, (UWORD)xe, (UWORD)y0, icl_p8, &icl_trp);
+        }
+}
+
+/* ground_box over a box that may hold content already. 0 = not drawn (buffers missing or in use).
+ * pens_reap holds icl_ss for a moment right when a window opens, so a busy semaphore gets five frames to clear. Never
+ * ObtainSemaphore here: the caller may hold a layer that the owner of icl_ss waits for. */
+static int ground_box_keep(flatshared *r, struct RastPort *rp, int x0, int y0, int x1, int y1, int pen)
+{
+    int tries = 5;
+    if (!icl_ready)
+        return 0;
+    while (!AttemptSemaphore(&icl_ss)) {
+        if (tries-- == 0)
+            return 0;
+        WaitTOF();
+    }
+    icl_trp_set(rp, rp->BitMap->Depth);
+    keep_back = r->st.pen_back;
+    ground_box_with(r, rp, x0, y0, x1, y1, pen, keep_fill);
+    ReleaseSemaphore(&icl_ss);
+    return 1;
+}
+
 static void icl_read(struct RastPort *rp, int rtg, int x, int y, int w, int h, uint32_t *dst)
 {
     int i, n = w * h;
@@ -2185,10 +2250,7 @@ static int icl_run(flatshared *r, struct RastPort *rp, CONST_STRPTR str, ULONG c
 {
     int n = b[2] * b[3], rtg = depth > 8, jam2 = (rp->DrawMode & JAM2) != 0;
     if (!rtg) {
-        icl_trp = *rp;
-        icl_trp.Layer = 0;
-        icl_trp.BitMap = icl_tbm;
-        icl_tbm->Depth = (UBYTE)depth;
+        icl_trp_set(rp, depth);
     }
     if (!jam2)
         icl_read(rp, rtg, b[0], b[1], b[2], b[3], icl_before);
