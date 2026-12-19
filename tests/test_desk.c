@@ -1365,6 +1365,68 @@ static void test_flat_pick_leaves_pen5_magenta_on_deep_workbench(void)
     CHECK_INT(desk_palette_theme(cur, 10, &t, 3, 1, out, sizeof out), 0);
 }
 
+/* WCAG contrast (gt_contrast has no gamma step, its numbers are lower); the sRGB curve as a cubic, so no libm */
+static double wcag_luma(uc_u32 c)
+{
+    static const double k[3] = { 0.0722, 0.7152, 0.2126 };
+    double l = 0;
+    int i;
+    for (i = 0; i < 3; i++) {
+        double v = (double)((c >> (8 * i)) & 255) / 255;
+        l += k[i] * v * (v * (v * 0.305306011 + 0.682171111) + 0.012522878);
+    }
+    return l;
+}
+
+static double wcag(uc_u32 a, uc_u32 b)
+{
+    double x = wcag_luma(a), y = wcag_luma(b);
+    return x > y ? (x + 0.05) / (y + 0.05) : (y + 0.05) / (x + 0.05);
+}
+
+/* DEEP-BACKDROP: the desktop was black in every theme on a 24 bit screen: tile pens 4-7 land behind the end of its 32 colour ColorMap */
+static void test_backdrop_not_black_on_deep_screens(void)
+{
+    static gtheme all[64];
+    static const int deep[] = { 15, 16, 24, 32 };
+    unsigned char out[BUF_MAX], old[BUF_MAX], cur[BUF_MAX], pens[DK_SLOTS];
+    unsigned short rgb4[256] = { 0 };
+    int n = load_all(all, 64), i, k, d, w;
+    long len, plen, pal;
+    CHECK(n > 10);
+    for (i = 0; i < n; i++) {
+        const gtheme *t = &all[i];
+        uc_u32 tone;
+        for (d = 3; d <= 8; d++)
+            CHECK_INT(desk_backdrop_pen_at(t->light, d), t->light ? 7 : 4);   /* up to 8 planes: the backdrop keeps its own pen */
+        CHECK_INT(desk_backdrop_own_rgb(t, 8), gt_darker(t));
+        plen = desk_wbpattern(t, 8, 0, 0, old, sizeof old);
+        for (k = 0; k < 4; k++) {
+            int pen = 0;
+            len = desk_wbpattern(t, deep[k], 0, 0, out, sizeof out);
+            CHECK_INT(len, 410);
+            CHECK_INT(ptrn(out, 0)[8 + 21], 3);
+            for (w = 0; w < 3; w++)
+                pen |= (ptrn(out, 0)[8 + 24 + 32 * w] & 1) << w;
+            CHECK_INT(pen, t->light ? 2 : 1);
+            CHECK_INT(desk_backdrop_screen_pen(t->light, deep[k]), pen);
+            CHECK(desk_wbpattern_backdrop_moved(t->light, old, plen, deep[k]));    /* an older file is replaced at the start */
+            CHECK(!desk_wbpattern_backdrop_moved(t->light, out, len, deep[k]));
+            tone = desk_pen_colour(t, pen, 1);
+            /* not the window tone; a pure black or white window has no free pen darker or lighter than itself and shares its tone */
+            CHECK(tone != desk_pen_colour(t, DK_BG, 1) || tone == 0x000000UL || tone == 0xFFFFFFUL);
+            CHECK(wcag(desk_pen_colour(t, desk_role_pen(t->light, DK_FG), 1), tone) >= 4.5);   /* the icon labels */
+            /* flat-system-look alone: its one pen write leaves the shared pen at the colour the theme palette gave it */
+            desk_pens_flat(t->light, pens);
+            pal = desk_palette_live(rgb4, 256, deep[k], pens, cur, sizeof cur);
+            pal = desk_palette_theme(cur, pal, t, deep[k], 1, cur, sizeof cur);
+            CHECK(pal > 0);
+            CHECK_INT(desk_palette_rgb(cur, pal, pen, deep[k]), (long)tone);
+            CHECK_INT((long)desk_backdrop_own_rgb(t, deep[k]), (long)tone);
+        }
+    }
+}
+
 /* FLAT-VIS-1 (rig 8, depth 8: orange backdrop): the ROOT tile's pen 7 is drawn as screen pen 2^depth-8+7, the pen palette.prefs
  * entry 7 sets; recolouring pen 7 (nothing draws with it) left the backdrop at the user's stock EE9900. */
 static void test_flat_backdrop_screen_pen_deep(void)
@@ -2685,6 +2747,7 @@ void suite_desk(void)
     test_desk_palette_landed();
     test_desk_wbpattern();
     test_desk_wbpattern_no_dots();
+    test_backdrop_not_black_on_deep_screens();
     test_desk_wbpattern_keeps_pictures();
     test_desk_wbpattern_ask();
     test_desk_dopus_picture_parse();

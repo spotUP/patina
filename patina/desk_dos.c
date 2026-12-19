@@ -850,7 +850,7 @@ static int dk_apply(const gtheme *th, char *why, int cap)
     }
     if (mask & (1u << DT_WBPATTERN)) {
         plen = dk_read("ENV:Sys/wbpattern.prefs", prev, sizeof prev);
-        len = desk_wbpattern_pick(th, depth > 3 ? 3 : depth, plen > 0 ? prev : 0, plen > 0 ? plen : 0, dk_pic_keep(prev, plen), buf, sizeof buf);
+        len = desk_wbpattern_pick(th, depth, plen > 0 ? prev : 0, plen > 0 ? plen : 0, dk_pic_keep(prev, plen), buf, sizeof buf);
         ok &= dk_put("WBPattern", DK_WORK "/wbpattern.prefs", buf, len); /* dk_editor waits for IPrefs */
     }
     if ((mask & (1u << DT_POINTER)) && !dk_pointer_editor_ok()) {
@@ -1232,7 +1232,7 @@ static int dk_flat_pens(const gtheme *th)
     if ((own || theme) && len > 0) {
         dk_flat_backdrop_take(buf, len);
         wlen = theme ? desk_palette_theme(buf, len, th, depth, flat, out, sizeof out)
-                     : desk_palette_set_rgb(buf, len, desk_backdrop_screen_pen(th->light, depth), depth, gt_darker(th), out, sizeof out);
+                     : desk_palette_set_rgb(buf, len, desk_backdrop_screen_pen(th->light, depth), depth, desk_backdrop_own_rgb(th, depth), out, sizeof out);
         if (wlen > 0) {
             if (wlen != len || memcmp(buf, out, wlen))
                 sync = 1;
@@ -1264,7 +1264,7 @@ static int dk_flat_pens(const gtheme *th)
         dk_live_want = -1;
     if (own) {
         plen = dk_read("ENV:Sys/wbpattern.prefs", prev, sizeof prev);
-        wlen = desk_wbpattern_pick(th, depth > 3 ? 3 : depth, plen > 0 ? prev : 0, plen > 0 ? plen : 0, dk_pic_keep(prev, plen), out, sizeof out);
+        wlen = desk_wbpattern_pick(th, depth, plen > 0 ? prev : 0, plen > 0 ? plen : 0, dk_pic_keep(prev, plen), out, sizeof out);
         if (wlen > 0 && (wlen != plen || memcmp(out, prev, wlen)))
             dk_put("WBPattern", DK_WORK "/wbpattern.prefs", out, wlen);
     } else if (restore && taken) {

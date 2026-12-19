@@ -71,7 +71,7 @@ const char *desk_gui_dir(char *buf, int cap, const char *own, int (*exists)(cons
 
 /* Pen plan (lucide icons L6): which screen pens the desktop uses beyond the DrawInfo pens, per screen depth (EHB counts as 5).
  * button = the flat button fill (DK_SELECTION), backdrop = the Workbench backdrop tone (FLAT-COLOUR-OVERHAUL: its own pen DK_BACKDROP, nothing draws with it; a WBPattern tile is 3 planes, so its pen is below 8 but it is the SCREEN pen 2^depth-8+pen
- * when depth > 3 (desk_backdrop_screen_pen: pen 255 on 8 planes), tile pen == screen pen only at depth <= 3; on a screen below 3 planes no pen is free and it is DK_DARKER, the same tone). DK_MUTED keeps the theme muted text colour. The icon pens are the range icon_first .. icon_first + icon_count - 1 that patina-flat holds for icon
+ * when depth > 3 (desk_backdrop_screen_pen: pen 255 on 8 planes), tile pen == screen pen only at depth <= 3; on a screen below 3 planes no pen is free and it is DK_BG; DEEP-BACKDROP: above 8 planes pens 4-7 of a tile draw black, so it is pen 1 (dark) or 2 (light), shared with the stock roles). DK_MUTED keeps the theme muted text colour. The icon pens are the range icon_first .. icon_first + icon_count - 1 that patina-flat holds for icon
  * slots icon_slot ..: depth >= 6 pens 32..47 (slots 0..15), depth 4 pens 8..11 (slots 8..11), depth 5 pens 8..15 (slots 8..15), depth 2 and 3 none. The
  * range never overlaps button, backdrop or the eight role pens 0..7. */
 typedef struct desk_pen_plan {
@@ -160,6 +160,9 @@ int desk_backdrop_pen(int light);
 int desk_backdrop_pen_at(int light, int depth);
 /* FLAT-VIS-1: the screen pen the backdrop tile pen is drawn in (tile pens 4-7 land on 2^depth-8+pen: 255 on 8 planes, = the tile pen at depth <= 3) */
 int desk_backdrop_screen_pen(int light, int depth);
+/* DEEP-BACKDROP: the colour flat-system-look alone gives the backdrop screen pen: the theme dark on a pen of its own, above 8 planes the
+ * shared pen's own colour (pen 1 or 2 also draws the bevels) */
+uc_u32 desk_backdrop_own_rgb(const gtheme *t, int depth);
 long desk_palette_rgb(const unsigned char *cur, long curlen, int pen, int depth);
 /* PATINA-EASYREQ-PENS: src[i] = the file pen whose colour goes on live pen i (0-3) so TEXT/BACKGROUND/FILL follow the DrawInfo pens in
  * force (live[DK_SLOTS order]); 1 when not identity. */
@@ -186,7 +189,7 @@ int desk_flat_start_refresh(int flat, const unsigned char *cur, long curlen, con
  * the stock roles); else 0. depth = bitplanes of the live screen, see desk_pens_reset. */
 int desk_pens_sync(int light, int flat, const unsigned short *live, int nlive, unsigned char pens[DK_SLOTS], int depth);
 
-/* R1.3, R1.20: the wbpattern.prefs (ROOT, DRAWER, SCREEN chunks). depth = the screen depth (capped at 3); the root is
+/* R1.3, R1.20: the wbpattern.prefs (ROOT, DRAWER, SCREEN chunks). depth = the real screen depth (it picks the root pen; the tile itself has at most 3 planes); the root is
  * one solid darker tone, no dots. prev/prevlen = the file now on disk (or 0): its SCREEN chunk is kept.
  * Returns the size, 0 when cap is too small. */
 long desk_wbpattern(const gtheme *t, int depth, const unsigned char *prev, long prevlen,
