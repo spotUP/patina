@@ -17,12 +17,12 @@ The window manager that used to live here (the Super-key menu, window tiling, st
 
 ## Install
 
-1. Download `up-flat.lha` from the [latest Patina release](../../releases/latest) and unpack it on the Amiga.
+1. Download `upkg-patina.lha` from the [latest Patina release](../../releases/latest) and unpack it on the Amiga.
 2. Double-click `Install` and pick a drawer (default `SYS:Flat`).
 
 The installer copies everything into that drawer and assigns it as `Flat:`. It adds a guarded `Flat` block before `IPrefs` in `S:Startup-Sequence` (it assigns `Flat:` and starts `Flat:patina-flat BOOT`) and a `Flat-Pens` block to `S:User-Startup`.
 
-Package manager users take the `up-flat` `.ipk` file instead.
+Package manager users take the `upkg-patina` `.ipk` file instead.
 
 ## Uninstall
 

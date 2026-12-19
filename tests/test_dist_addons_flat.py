@@ -21,7 +21,7 @@ class FlatPackage(unittest.TestCase):
     def test_rows(self):
         rows = {r['id']: r for r in pkgs.rows()}
         flat = rows['flat']
-        self.assertEqual((flat['archive'], flat['needs-base'], flat['record']), ('up-flat', '-', 'ENVARC:upkg/up-flat'))
+        self.assertEqual((flat['archive'], flat['needs-base'], flat['record']), ('upkg-patina', '-', 'ENVARC:upkg/upkg-patina'))
         self.assertEqual(pkgs.table_depends().get('flat', []), [])
 
     def test_templates_resolve_and_stay_off_up_term(self):

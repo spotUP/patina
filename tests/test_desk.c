@@ -2338,14 +2338,14 @@ static void test_desk_prog_path(void)
     CHECK_STR(desk_prog_path(tiny, (int)sizeof tiny, "patina-flat", prog_in_flat), "");   /* no room: empty, never cut */
 }
 
-/* PFP-15: patina-gui moved to the up-flat package; the commodity and patina-menu run it from their own drawer only when it is there */
+/* PFP-15: patina-gui moved to the upkg-patina package; the commodity and patina-menu run it from their own drawer only when it is there */
 static int gui_beside(const char *path) { return !strcmp(path, "UP-Term:bin/patina-gui") || !strcmp(path, "Flat:patina-gui"); }
 static int gui_in_flat(const char *path) { return !strcmp(path, "Flat:patina-gui"); }
 
 static void test_desk_gui_dir(void)
 {
     char buf[64], tiny[4];
-    CHECK_STR(desk_gui_dir(buf, (int)sizeof buf, "UP-Term:bin", gui_beside), "UP-Term:bin");   /* an install from before up-flat */
+    CHECK_STR(desk_gui_dir(buf, (int)sizeof buf, "UP-Term:bin", gui_beside), "UP-Term:bin");   /* an install from before upkg-patina */
     CHECK_STR(desk_gui_dir(buf, (int)sizeof buf, "SYS:Flat", gui_beside), "Flat:");            /* SYS:Flat/patina-gui absent here */
     CHECK_STR(desk_gui_dir(buf, (int)sizeof buf, "UP-Term:bin", gui_in_flat), "Flat:");
     CHECK_STR(desk_gui_dir(buf, (int)sizeof buf, "Work:", gui_in_flat), "Flat:");

@@ -7,7 +7,7 @@
     "\n\n\nF L A T\n\n"
     "Flat gives the Workbench a flat, modern look: window\n"
     "frames, gadgets and icons, with colour themes and two\n"
-    "icon sets. It needs no UP-Term. Patina (up-patina),\n"
+    "icon sets. It needs no UP-Term. Winner (upkg-winner),\n"
     "the full desktop layer, builds on it.\n"
     (all))
 ; where the drawer goes: SYS:Flat unless the user picks another (a volume alone gets a Flat drawer in it)

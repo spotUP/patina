@@ -4,7 +4,7 @@
 #
 #   make amiga      the 3 look programs (needs vbcc + NDK, see CLAUDE.md)
 #   make test       host suite, ONLY=<name> runs one case
-#   make dist-flat  release kit build/dist/up-flat.lha
+#   make dist-flat  release kit build/dist/upkg-patina.lha
 #
 # The window manager (Patina, patina-menu, patina-index, amnotify, AmTile) moved to winner.
 
@@ -210,7 +210,7 @@ clean:
 	rm -rf $(BUILD)
 
 # --- release kit: make dist-flat ---------------------------------------------
-# Ported from the vtcon dist-patina rule. Builds build/dist/up-flat.lha with
+# Ported from the vtcon dist-patina rule. Builds build/dist/upkg-patina.lha with
 # tools/mkkit.py from dist/package.txt and dist/addons/flat.
 #
 # Every addon kit ships upupdate (the installer's Update runs Files/upupdate).
@@ -226,7 +226,7 @@ $(BUILD)/amiga/obj/cpuchk-%.o: $(UPCORE)/tty/cpucheck.c $(UPCORE)/tty/bmsg.h $(U
 $(BUILD)/amiga/upupdate: $(UPCORE)/install/upupdate.c $(UPCORE)/install/updiff.c $(UPCORE)/install/updiff.h $(UPCORE)/tty/qmark.h $(BUILD)/amiga/obj/cpuchk-upupdate.o
 	@mkdir -p $(@D)
 	$(VC) -Dmain=up_main -dontwarn=153,65 -o $@ $(UPCORE)/install/upupdate.c $(UPCORE)/install/updiff.c $(BUILD)/amiga/obj/cpuchk-upupdate.o
-KIT_flat := $(BUILD)/dist/up-flat
+KIT_flat := $(BUILD)/dist/upkg-patina
 
 # Patched host lha (the -lh5- prestart fix the Amiga side needs), built from
 # the pinned jca02266/lha revision.
@@ -305,7 +305,7 @@ dist-flat: $(addprefix $(BUILD)/amiga/,$(FLAT_KIT_PROGS)) $(UPUPDATE) $(LUCIDE_D
 	mkdir -p $(KIT_flat)/Files/lucide $(KIT_flat)/Files/phosphor && cp $(LUCIDE_DAT) $(OUTLINE_DAT) dist/lucide/LICENSE dist/lucide/SOURCE.txt $(KIT_flat)/Files/lucide/ && cp dist/phosphor/LICENSE dist/phosphor/SOURCE.txt $(KIT_flat)/Files/phosphor/
 	$(call kit-pack,flat)
 
-# the release assets: build/up-flat.lha and build/ipk/up-flat_<version>_<arch>.ipk (the window manager's
+# the release assets: build/upkg-patina.lha and build/ipk/upkg-patina_<version>_<arch>.ipk (the window manager's
 # up-patina kit moved to winner)
 .PHONY: release-assets
 release-assets: dist-flat

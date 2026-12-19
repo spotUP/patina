@@ -18,8 +18,8 @@ From the S6 cut, Patina code is edited here only. `patina/`, `render/` Patina fi
 ## Release flow (D7)
 
 1. Bump `VERSION`, commit, tag `vX.Y`.
-2. `make release-assets` (runs `dist-flat`, then `tools/pkgs.py ipk`): writes `build/up-flat.lha` and `build/ipk/up-flat_*.ipk`.
-3. `gh release create vX.Y -R spotUP/patina --draft`; attach `build/up-flat.lha` and `build/ipk/up-flat_*.ipk`; check both are attached.
+2. `make release-assets` (runs `dist-flat`, then `tools/pkgs.py ipk`): writes `build/upkg-patina.lha` and `build/ipk/upkg-patina_*.ipk`.
+3. `gh release create vX.Y -R spotUP/patina --draft`; attach `build/upkg-patina.lha` and `build/ipk/upkg-patina_*.ipk`; check both are attached.
 4. `gh release edit vX.Y -R spotUP/patina --draft=false --latest`.
 5. vtcon pins it through `tools/patina.rev`.
 Each release needs its own owner go.
