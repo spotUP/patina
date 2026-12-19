@@ -55,10 +55,10 @@ int mn_kind_needs_terminal(int kind);
 #define MN_COND_TERM 1
 #define MN_COND_DOPUS 2
 #define MN_COND_WB 4
-/* PFP-3c: a Flat-only install (the stand-alone Flat package, no up-winner commodity binary MN_PATINA_BIN). patina-gui sets it when
+/* PFP-3c: a Flat-only install (the stand-alone Flat package, no upkg-winner commodity binary MN_PATINA_BIN). patina-gui sets it when
  * the binary is absent; then only the rows mn_flat_row keeps are shown: Flat Look, the Theme Editor, the Patina theme picker and Help. */
 #define MN_COND_FLAT 8
-#ifndef MN_PATINA_BIN   /* the window manager's binary (package up-winner) */
+#ifndef MN_PATINA_BIN   /* the window manager's binary (package upkg-winner) */
 #define MN_PATINA_BIN "UP-Term:bin/Winner"
 #endif
 #define MN_COND_ALL (MN_COND_TERM | MN_COND_DOPUS | MN_COND_WB)

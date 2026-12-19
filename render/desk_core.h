@@ -62,7 +62,7 @@ int desk_icons_state(int on, int outline);
 #define DESK_UPTERM_BIN "UP-Term:bin/"
 const char *desk_prog_path(char *buf, int cap, const char *prog, int (*exists)(const char *path));
 /* PFP-15: the directory patina-gui runs from. The commodity and patina-menu stay in up-patina (UP-Term:bin); patina-gui moved to the
- * up-flat package (SYS:Flat, assigned Flat:). buf = own when exists says own/patina-gui is there (an install from before up-flat,
+ * upkg-patina package (SYS:Flat, assigned Flat:). buf = own when exists says own/patina-gui is there (an install from before up-flat,
  * or patina-gui itself), else "Flat:" when Flat:patina-gui exists, else "SYS:Flat/" (Flat: unassigned). exists must open no "insert
  * volume" requester. Returns buf ("" when own or the dir does not fit). */
 #define DESK_GUI_PROG "patina-gui"

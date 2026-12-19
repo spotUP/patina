@@ -50,8 +50,19 @@ def renames(path=RENAMES):
 
 
 def rename_old_versions(path=RENAMES):
-    """{new: last version shipped under the old name} for the renames that record it (column 3)."""
-    return {n: v for _, n, v in _rename_rows(path) if v}
+    """{new: highest version shipped under an old name} for the renames that record it (column 3); a package renamed
+    twice has two lines, in any order."""
+    out = {}
+    for _, n, v in _rename_rows(path):
+        if v and (n not in out or version_key(v) > version_key(out[n])):
+            out[n] = v
+    return out
+
+
+def version_key(v):
+    """Sort key of "1.10" or "1.10-r2": the numbers of the upstream version, then the revision (as opkg orders them)."""
+    up, _, rev = v.partition('-r')
+    return [int(x) for x in re.findall(r'[0-9]+', up)], int(rev or 1)
 
 
 def _rename_rows(path):
@@ -160,16 +171,16 @@ SUMMARY = {
     'dopus': 'Directory Opus 5 5.104 (the 68k build for the CPU), through its own installer',
     'uhc': 'the UHC tools (aget, UHCSearch and the get/search scripts) in SYS:UHC',
     'patina': 'Patina, the look programs: flat gadgets and window frames, colour themes and icon sets',
-    'flat': 'Flat, the flat Workbench look: window frames, gadgets, icon sets and colour themes (needs no UP-Term)',
+    'flat': 'Patina, the flat Workbench look: window frames, gadgets, icon sets and colour themes (needs no UP-Term)',
 }
 # Packages that never had another name (born as up-<x>, 2026-10-25 up-bitchx): they have no line in
 # dist/package-renames.txt and no old record to migrate. tests/test_dist_packages.py holds both facts.
 # Derived: the archive (committed dist/package.txt, not UPTERM_PACKAGES_TXT: a test's fixture table has no slim ids;
 # an archive is not always up-<id>: hexedit ships as up-hexed) of every slim package (dist/slim.txt) with no old name.
 # up-dopus is no slim package: born as up-dopus (2026-10-26), the one hand-written package without an old record (up-uhc, 2026-10-26, the second;
-# up-patina; Flat was born 2026-12-08 and renamed up-flat the same day, so it has an old record).
+# upkg-patina and upkg-winner had other names, so they are in dist/package-renames.txt).
 NEW_PACKAGES = tuple(r['archive'] for r in rows(ROOT / 'dist/package.txt')
-                    if r['id'] in slim.ids() and not old_names(r['archive'])) + ('up-dopus', 'up-uhc', 'up-patina')
+                    if r['id'] in slim.ids() and not old_names(r['archive'])) + ('up-dopus', 'up-uhc')
 EPOCH = 0
 
 
@@ -224,7 +235,7 @@ def depends(pkg_id):
 
 def table_depends(path=DEPENDS):
     """{id: [opkg names]} of dist/package-depends.txt ("id name..." a line, # comments): the runtime packages a
-    package of this repo needs that has no ports recipe (up-patina needs up-flat, PFP-4)."""
+    package of this repo needs that has no ports recipe (upkg-winner needs upkg-patina, PFP-4)."""
     if not pathlib.Path(path).is_file():
         return {}
     out = {}
@@ -385,8 +396,9 @@ def stage_dir(build, archive, variant='020'):
 
 
 def ipk_name(r, variant='020'):
-    """No revision in the file name: <archive>_<version>_<arch>.ipk is held to 30 characters (tests/test_dist_name_len.py); Packages carries the revision and the SHA256."""
-    return '%s_%s_%s.ipk' % (r['archive'], r['version'], variant_arch(variant))
+    """<archive>_<version>_m68k.ipk or _m68k-fpu.ipk, held to 30 characters (tests/test_dist_name_len.py). The full arch is the
+    control's Architecture, which opkg reads (never the file name); Packages carries the revision and the SHA256."""
+    return '%s_%s_%s.ipk' % (r['archive'], r['version'], variant_arch(variant).replace(ARCH, 'm68k'))
 
 
 def question_keys(kit):
@@ -546,8 +558,8 @@ def ext_control(text, where='control'):
     miss = [k for k in EXT_REQUIRED if not c.get(k)]
     if bad or miss:
         raise SystemExit('pkgs: %s: unknown fields %s, missing %s' % (where, bad, miss))
-    if not re.fullmatch(r'[a-z0-9][a-z0-9+.-]{0,19}', c['Package']) or c['Package'].startswith('up-'):
-        raise SystemExit('pkgs: %s: Package %r: want [a-z0-9][a-z0-9+.-]*, at most 20 characters, no up- prefix' % (where, c['Package']))
+    if not re.fullmatch(r'[a-z0-9][a-z0-9+.-]{0,19}', c['Package']) or c['Package'].startswith(('up-', 'upkg-')):
+        raise SystemExit('pkgs: %s: Package %r: want [a-z0-9][a-z0-9+.-]*, at most 20 characters, no up- or upkg- prefix' % (where, c['Package']))
     if not re.fullmatch(r'[0-9][0-9A-Za-z.+~]*-r[1-9][0-9]*', c['Version']):
         raise SystemExit('pkgs: %s: Version %r: want <upstream>-r<revision>, e.g. 1.2-r1' % (where, c['Version']))
     if c['Architecture'] not in EXT_ARCHES:

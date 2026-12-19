@@ -7,7 +7,7 @@ Architecture: m68k-amigaos >= 3.0.0
 Distribution: Aminet
 
 Flat: a flat, modern look for the AmigaOS 3 Workbench. Window frames, gadgets and icons drawn flat, with colour
-themes and two icon sets (Phosphor and Lucide). It needs no other package; Patina (up-patina.lha), the full desktop
+themes and two icon sets (Phosphor and Lucide). It needs no other package; Winner (upkg-winner.lha), the full desktop
 layer, builds on it.
 
 Install: unpack, double-click Install. It asks for one drawer (SYS:Flat by default), assigns it as Flat: and adds a
