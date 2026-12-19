@@ -748,7 +748,9 @@ void flat_gh_frame(flat_gh *g, const void *surf, const void *task, int pressed, 
 
 void flat_gh_text(flat_gh *g, const void *surf, const void *task, int cx, int cy, const char *str, int count)
 {
-    int i;
+    int i = g->tnext;
+    g->tnext = (i + 1) % FLAT_GH_TEXTS;
+    g->text[i].surf = surf; g->text[i].x = (short)cx; g->text[i].y = (short)cy;
     for (i = 0; i < FLAT_GH_N; i++) {
         flat_gbox *b = &g->box[i];
         if (b->surf && b->surf == surf && b->task == task && cx >= b->x0 && cx <= b->x1 && cy >= b->y0 && cy <= b->y1) {
@@ -756,6 +758,22 @@ void flat_gh_text(flat_gh *g, const void *surf, const void *task, int cx, int cy
             return;
         }
     }
+}
+
+int flat_gh_text_in(const flat_gh *g, const void *surf, int x0, int y0, int x1, int y1)
+{
+    int i;
+    for (i = 0; i < FLAT_GH_TEXTS; i++)
+        if (surf && g->text[i].surf == surf && g->text[i].x >= x0 && g->text[i].x <= x1 && g->text[i].y >= y0 && g->text[i].y <= y1)
+            return 1;
+    return 0;
+}
+
+void flat_keep_row(unsigned char *row, int n, int back, int pen)
+{
+    for (; n > 0; n--, row++)
+        if (*row == back)
+            *row = (unsigned char)pen;
 }
 
 int flat_checker_fill(int ptsz, unsigned p0, unsigned p1)
