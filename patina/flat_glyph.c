@@ -792,6 +792,18 @@ int flat_scroller_cuts_box(int kx, int ky, int kw, int kh, int x0, int y0, int x
     return m;
 }
 
+/* EASYREQ-RING-CORNERS (was S56-LOCALE-CANCEL-CORNER, lost in 72f6ba2): a tall cut takes three pixels per corner, which opens
+ * the secondary ring's 1 px line (top row starts two in, side column two down); the inner diagonal pixel closes it rounded.
+ * Its own function: inline it took flat_frame_draw_round over the frame limit of tests/test_flat_budget.py */
+static void ring_corners(int ox, int oy, int w, int h, int pen, flat_fill_fn fn, void *ctx)
+{
+    int i;
+    for (i = 0; i < 4; i++) {
+        int x = (i & 1) ? ox + w - 2 : ox + 1, y = (i & 2) ? oy + h - 2 : oy + 1;
+        fn(ctx, x, y, x, y, pen);
+    }
+}
+
 int flat_frame_draw_round(const flat_state *s, int ids, int ox, int oy, int w, int h, int fill, int role, flat_fill_fn fn,
                           flat_read_fn rd, void *ctx)
 {
@@ -814,13 +826,8 @@ int flat_frame_draw_round(const flat_state *s, int ids, int ox, int oy, int w, i
     for (i = 0; i < n; i++)
         if ((got & (1u << i)) && flat_button_corner(w, h, i, cut))
             fn(ctx, ox + cut[0], oy + cut[1], ox + cut[0], oy + cut[1], pen[i]);
-    /* EASYREQ-RING-CORNERS (was S56-LOCALE-CANCEL-CORNER, lost in 72f6ba2): a tall cut takes three pixels per corner, which opens
-     * the secondary ring's 1 px line (top row starts two in, side column two down); the inner diagonal pixel closes it rounded */
     if (n > 4 && flat_secondary_ring(s, ids, fill, role))
-        for (i = 0; i < 4; i++) {
-            int x = (i & 1) ? ox + w - 2 : ox + 1, y = (i & 2) ? oy + h - 2 : oy + 1;
-            fn(ctx, x, y, x, y, s->pen_line);
-        }
+        ring_corners(ox, oy, w, h, s->pen_line, fn, ctx);
     return 1;
 }
 
