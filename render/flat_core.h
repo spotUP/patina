@@ -535,15 +535,23 @@ typedef struct flat_gbox {
     const char *str;            /* the label: pointer, length and pen position of its Text call; str 0 = none seen */
     int count, lx, ly;
 } flat_gbox;
+#define FLAT_GH_TEXTS 16        /* FRAME-KEEPS-TEXT: the pen positions of the last Text calls, any task */
 typedef struct flat_gh {
     flat_gbox box[FLAT_GH_N];
     int next;
+    struct { const void *surf; short x, y; } text[FLAT_GH_TEXTS];
+    int tnext;
 } flat_gh;
 /* A filled frame was drawn: pressed or unfilled frames drop a record for the box, a filled
  * primary non-pressed frame records it (a ring of FLAT_GH_N, the same box replaces its record). */
 void flat_gh_frame(flat_gh *g, const void *surf, const void *task, int pressed, int fill, int x0, int y0, int x1, int y1);
 /* A Text call at pen position (cx, cy): stored as the label of the record whose box holds the position. */
 void flat_gh_text(flat_gh *g, const void *surf, const void *task, int cx, int cy, const char *str, int count);
+/* FRAME-KEEPS-TEXT: 1 when one of the last FLAT_GH_TEXTS Text calls on this surface started inside the box. Only a hint that the
+ * box may hold content: an old entry costs the caller a slower fill, never a wrong pixel. */
+int flat_gh_text_in(const flat_gh *g, const void *surf, int x0, int y0, int x1, int y1);
+/* FRAME-KEEPS-TEXT: fill n pixels of a row in pen, but keep the content: only a pixel in the window ground (back) changes. */
+void flat_keep_row(unsigned char *row, int n, int back, int pen);
 /* The dim fill pen of a button on a screen of this depth: pen_dim when it is a pen of the depth (depth >= 3 and 0 < pen_dim < 1 << depth),
  * else (a screen under 8 colours cannot hold a third tone, or no dim pen) the plain button pen flat_button_pen. */
 int flat_dim_pen(const flat_state *s, int depth);

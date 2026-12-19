@@ -652,6 +652,29 @@ static void test_round_aa(void)
     free(cv);
 }
 
+/* FRAME-KEEPS-TEXT (owner 2026-12-19): ReqTools draws the body text, then an edges-only frame; the ground box must keep the text */
+static void test_frame_keeps_text(void)
+{
+    flat_gh g;
+    int s1, s2, i;
+    unsigned char row[6] = { 0, 1, 0, 7, 5, 0 };
+    memset(&g, 0, sizeof g);
+    CHECK_INT(flat_gh_text_in(&g, &s1, 0, 0, 100, 100), 0);          /* nothing drawn yet */
+    CHECK_INT(flat_gh_text_in(&g, 0, 0, 0, 100, 100), 0);            /* empty entries never match */
+    flat_gh_text(&g, &s1, &s2, 20, 30, "Text", 4);
+    CHECK_INT(flat_gh_text_in(&g, &s1, 8, 14, 471, 58), 1);
+    CHECK_INT(flat_gh_text_in(&g, &s2, 8, 14, 471, 58), 0);          /* another window */
+    CHECK_INT(flat_gh_text_in(&g, &s1, 21, 14, 471, 58), 0);         /* beside the box */
+    CHECK_INT(flat_gh_text_in(&g, &s1, 20, 30, 20, 30), 1);          /* edges count */
+    for (i = 0; i < FLAT_GH_TEXTS - 1; i++)
+        flat_gh_text(&g, &s2, &s2, 1, 1, "x", 1);
+    CHECK_INT(flat_gh_text_in(&g, &s1, 8, 14, 471, 58), 1);
+    flat_gh_text(&g, &s2, &s2, 1, 1, "x", 1);
+    CHECK_INT(flat_gh_text_in(&g, &s1, 8, 14, 471, 58), 0);          /* the ring is full: the oldest is gone */
+    flat_keep_row(row, 5, 0, 5);
+    CHECK_INT(row[0] == 5 && row[1] == 1 && row[2] == 5 && row[3] == 7 && row[4] == 5 && row[5] == 0, 1);
+}
+
 static void test_glyph_route(void)
 {
     flat_state st;
@@ -2890,6 +2913,7 @@ void suite_flat_core_patina(void)
     test_glyph_states();
     test_close_stroke_width();
     test_glyph_frame_bg();
+    test_frame_keeps_text();
     test_glyph_route();
     test_round_aa();
     test_round_cut_at();
