@@ -120,15 +120,20 @@ static void dk_snapshot_theme(void)
 
 static unsigned long dk_iprefs_idle_mask(void);
 static void dk_wait_iprefs(unsigned long idle_mask);
+static void dk_env_fix(const char *src, const char *env);
 unsigned long desk_dos_editor_waits;
 
 /* run one stock editor on a prefs file, USE: ENV: only, no window left behind. RL15 PATINA-WBPREFS-INUSE: a Workbench or WBPattern
  * USE is followed by the IPrefs idle wait here, the one place every editor run goes through: IPrefs opens ENV:Sys/Workbench.prefs
- * about 6.7 s later in its Workbench reset, and a second Workbench write in that window failed "object is in use" (Error 202). */
+ * about 6.7 s later in its Workbench reset, and a second Workbench write in that window failed "object is in use" (Error 202).
+ * DEEP-BACKDROP: WBPattern is not run at all. Every Patina process reads ENV:Sys/wbpattern.prefs when it loads a theme (gt_tile_pen), so a
+ * reader can hold the file at any moment of a pick; the stock editor then raises a Program Error that stops the pick until OK, and the old
+ * tile stays. dk_env_fix writes the same bytes and tries again while the file is in use. */
 static void dk_editor(const char *editor, const char *file)
 {
     char cmd[160], prog[80];
     unsigned long idle = 0;
+    int tile = !strcmp(editor, "WBPattern");
     BPTR in, out, sys = Lock((STRPTR)"ENV:Sys", ACCESS_READ);
     /* S92d gate R: a missing ENV:Sys (damaged boot ENV:) makes the editor raise a Program Error that blocks the ARexx port
      * until OK; recreate it, and when that fails skip the editor (the ENVARC copy was already written) */
@@ -138,8 +143,8 @@ static void dk_editor(const char *editor, const char *file)
         UnLock(sys);
     else
         return;
-    in = Open((STRPTR)"NIL:", MODE_OLDFILE);
-    out = Open((STRPTR)"NIL:", MODE_NEWFILE);
+    in = tile ? 0 : Open((STRPTR)"NIL:", MODE_OLDFILE);
+    out = tile ? 0 : Open((STRPTR)"NIL:", MODE_NEWFILE);
     strcpy(prog, "SYS:Prefs/");
     strcat(prog, editor);
     strcpy(cmd, prog);
@@ -149,7 +154,10 @@ static void dk_editor(const char *editor, const char *file)
     /* its $STACK cookie, floor 32768 (rule 6): under WBStartup the child gets 4096 otherwise */
     if (desk_editor_waits_iprefs(editor))
         idle = dk_iprefs_idle_mask(); /* before the editor: the Wait() IPrefs returns to when done */
-    SystemTags((STRPTR)cmd, SYS_Input, in, SYS_Output, out, NP_StackSize, pl_stack(prog, 32768), TAG_DONE);
+    if (tile)
+        dk_env_fix(file, "ENV:Sys/wbpattern.prefs");
+    else
+        SystemTags((STRPTR)cmd, SYS_Input, in, SYS_Output, out, NP_StackSize, pl_stack(prog, 32768), TAG_DONE);
     if (in)
         Close(in);
     if (out)
@@ -1842,18 +1850,25 @@ static void dk_fix_del(void *ud) { DeleteFile((STRPTR)((struct dk_fix *)ud)->env
 static void dk_fix_pause(void *ud) { (void)ud; Delay(DESK_IPREFS_POLL_TICKS); }
 
 /* checked and retried (desk_env_fix_run): IPrefs reading the file after the editor's USE refuses the open, which left the editor's rewrite */
-static void dk_env_fix_file(const char *dir, const char *env)
+static void dk_env_fix(const char *src, const char *env)
 {
     static const desk_fix_ops ops = { dk_fix_want, dk_fix_got, dk_fix_equal, dk_fix_copy, dk_fix_del, dk_fix_pause };
     struct dk_fix f;
     int r;
     f.env = env;
-    desk_copy_name(dir, env, f.name, sizeof f.name);
+    strcpy(f.name, src);
     r = desk_env_fix_run(&ops, &f, DK_RESET_SECS * 50 / DESK_IPREFS_POLL_TICKS);
     if (r < 0)
         desk_dos_env_fix_fails++;
     else if (r > 1)
         desk_dos_env_fix_retries += (unsigned long)(r - 1);
+}
+
+static void dk_env_fix_file(const char *dir, const char *env)
+{
+    char name[96];
+    desk_copy_name(dir, env, name, sizeof name);
+    dk_env_fix(name, env);
 }
 
 /* put the files of mask back from the copies in dir (T:patina-revert for Revert, the originals for "off"): each target's ENV: file is fed from

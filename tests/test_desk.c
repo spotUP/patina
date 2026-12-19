@@ -629,6 +629,10 @@ static void test_desk_editor_waits_iprefs(void)
         runs++;
     CHECK_INT(runs, 2);                                   /* mask before the run, wait after it */
     CHECK_INT(strstr(e, "dk_wait_iprefs(idle)") != 0, 1);
+    /* DEEP-BACKDROP: a theme load in another Patina process holds ENV:Sys/wbpattern.prefs open; the stock editor answers that with a
+     * Program Error, so the tile is written by the retrying copy and the editor runs only for the other files */
+    CHECK_INT(strstr(e, "int tile = !strcmp(editor, \"WBPattern\");") != 0, 1);
+    CHECK_INT(strstr(e, "if (tile)\n        dk_env_fix(file, \"ENV:Sys/wbpattern.prefs\");\n    else\n        SystemTags(") != 0, 1);
     *end = '\n';
     CHECK_INT(strstr(end, "SYS:Prefs/\"") == 0, 1);        /* no second editor-run path past dk_editor */
 }
