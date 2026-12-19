@@ -724,8 +724,8 @@ int flat_secondary_face(const flat_state *st);
  * its label in the stock text pen (no pen_ptext arm). Pressed stays the pen_text fill. 1 = draw the ring; 0 without a state. */
 int flat_secondary_ring(const flat_state *st, int ids, int fill, int role);
 /* LV-ROW-PENS (owner 2026-11-27: "the content in the dropdown should have the same text colors like the buttons"): a listview
- * draws its selected row in FILLPEN (the accent, pen_line) with FILLTEXTPEN text. Inside a recorded ground box that fill and the
- * row text's background take the secondary push button face (flat_secondary_face), the text pen_ptext, like a button label.
+ * draws its selected row in FILLPEN (the accent, pen_line) with FILLTEXTPEN text. Inside a recorded ground box the fill stays the
+ * accent and the text takes pen_ptext, the label of a primary button. Not the secondary face: the ground has that colour.
  * The face for a fill / text background in pen, or -1 (pen is not the accent: stock). */
 int flat_gr_row_face(const flat_state *st, int pen);
 /* EYECHECK-SELECT-FAIL (owner 2026-11-27, FLAT-BUTTON-NO-RING): the ground pen of a 3.1 cycle gadget on a flat screen: the face a

@@ -3085,7 +3085,7 @@ static int rf_gbox(flatshared *r, struct RastPort *rp, const LONG *b)
      * ground is this erase: the mask is lifted for good, the row text and scrolls after it need all planes too. */
     rp->Mask = (UBYTE)flat_gr_writemask(&r->st, &r->gr, gb->surf, rp->Mask);
     fg = rp->FgPen;
-    if (row >= 0) {                             /* LV-ROW-PENS: the selected row bar inside the ground, in the button face */
+    if (row >= 0) {                             /* LV-ROW-PENS: the selected row bar inside the ground, in the accent */
         SetAPen(rp, (UBYTE)row);
         for (k = 0; k < 3; k++)
             rf_gband(r, rp, gb, b, k);

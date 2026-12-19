@@ -1202,7 +1202,7 @@ int flat_secondary_ring(const flat_state *st, int ids, int fill, int role)
 
 int flat_gr_row_face(const flat_state *st, int pen)
 {
-    return st && st->pen_line && pen == st->pen_line ? flat_secondary_face(st) : -1;
+    return st && st->pen_line && pen == st->pen_line ? pen : -1;   /* LIST-ROW-PEN-DRIFT: the button face is the list ground's own colour */
 }
 
 int flat_cycle_pen(const flat_state *st)

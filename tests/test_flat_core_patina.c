@@ -2651,7 +2651,7 @@ static void test_no_outlines(void)
                                 { 290, 46, 18, 76, FLAT_GK_OTHER }, { 12, 46, 296, 76, FLAT_GK_OTHER } };
         CHECK_INT(flat_frame_class(315, 32, 274, 100, pal_g, 7), FLAT_FC_BORDERED);
         CHECK_INT(flat_frame_class(12, 46, 278, 76, sm_g, 6), FLAT_FC_BORDERED);
-        CHECK_INT(flat_gr_row_face(&s, 3), 4);         /* LV-ROW-PENS: the accent row bar takes the secondary button face */
+        CHECK_INT(flat_gr_row_face(&s, 3), 3);         /* LIST-ROW-PEN-DRIFT: the row bar stays the accent; the button face (4) is the ground's colour */
         CHECK_INT(flat_gr_row_face(&s, 0), -1);        /* any other pen: stock */
         CHECK_INT(flat_gr_row_face(0, 3), -1);
     }
