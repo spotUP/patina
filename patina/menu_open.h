@@ -53,8 +53,8 @@ extern struct MsgPort *mo_srv_port;
 int mo_srv_quit_queued(void);
 
 /* The menu program, first thing in main: clear a stale Ctrl-C, add the port (unless one exists),
- * remove it again at exit (atexit). */
-void mo_register(void);
+ * remove it again at exit (atexit). Returns 0 when another task's port holds MO_PORT (a menu opened first), else 1. */
+int mo_register(void);
 /* RemPort (in Forbid) and free; safe to call twice. */
 void mo_unregister(void);
 /* The commodity: if a menu is open, tell it to close. 1 if one was found. */

@@ -189,6 +189,7 @@ PATINA_PY_TESTS := \
   tests/test_flat_prefs_notify.py \
   tests/test_flat_single_instance.py \
   tests/test_flat_unload_inflight.py \
+  tests/test_gui_await_keys.py \
   tests/test_gui_chip_pens.py \
   tests/test_gui_wbr_drop.py \
   tests/test_ibase_lock_guard.py \
