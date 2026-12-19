@@ -1059,6 +1059,23 @@ const flat_grbox *flat_gr_match(const flat_state *s, const flat_gr *g, const voi
     return 0;
 }
 
+int flat_gr_maxpen(const flat_state *s, const flat_gr *g, const void *surf, int maxpen)
+{
+    int i;
+    if (s->enabled && !s->held && surf)
+        for (i = 0; i < FLAT_GR_N; i++)
+            if (g->box[i].surf == surf)
+                return 255;
+    return maxpen;
+}
+
+unsigned long flat_gr_writemask(const flat_state *s, const flat_gr *g, const void *surf, unsigned long mask)
+{
+    if (mask < 3 || mask > 255 || (mask & (mask + 1)))
+        return mask;
+    return (unsigned long)flat_gr_maxpen(s, g, surf, (int)mask);
+}
+
 int flat_gr_clip(const flat_grbox *b, int rad, int x0, int y0, int x1, int y1, int k, int out[4])
 {
     int ty1 = b->iy0 + rad - 1, by0 = b->iy1 - rad + 1;
@@ -1185,7 +1202,7 @@ int flat_secondary_ring(const flat_state *st, int ids, int fill, int role)
 
 int flat_gr_row_face(const flat_state *st, int pen)
 {
-    return st && st->pen_line && pen == st->pen_line ? flat_secondary_face(st) : -1;
+    return st && st->pen_line && pen == st->pen_line ? pen : -1;   /* LIST-ROW-PEN-DRIFT: the button face is the list ground's own colour */
 }
 
 int flat_cycle_pen(const flat_state *st)
@@ -1563,25 +1580,33 @@ static void pens_forget(flat_pens *p, flat_state *s)
     }
 }
 
+static void pens_drop(const flat_pens *p, const flat_pen_ops *o)
+{
+    if (p->inbar >= 0)
+        o->release(o->ctx, p->inbar);
+    if (p->dim >= 0)
+        o->release(o->ctx, p->dim);
+    if (p->knob >= 0)
+        o->release(o->ctx, p->knob);
+    if (p->sel >= 0)
+        o->release(o->ctx, p->sel);
+}
+
 void flat_pens_release(flat_pens *p, const flat_pen_ops *o, flat_state *s, const void *screen, unsigned epoch)
 {
-    if (pens_here(p, screen, epoch)) {
-        if (p->inbar >= 0)
-            o->release(o->ctx, p->inbar);
-        if (p->dim >= 0)
-            o->release(o->ctx, p->dim);
-        if (p->knob >= 0)
-            o->release(o->ctx, p->knob);
-        if (p->sel >= 0)
-            o->release(o->ctx, p->sel);
-    }
+    if (pens_here(p, screen, epoch))
+        pens_drop(p, o);
     pens_forget(p, s);
 }
 
 void flat_pens_refresh_on(flat_pens *p, const flat_pen_ops *o, const flat_state *s, flat_state *store, const void *screen, unsigned epoch,
                           int depth)
 {
-    flat_pens_release(p, o, store, screen, epoch);
+    /* LIST-ROW-PEN-DRIFT: obtain before release, so an unchanged colour keeps its pen. Released first, the pens come back from
+     * the LIFO free list in another order, and what is already drawn with them changes colour. */
+    flat_pens old = *p;
+    int held = pens_here(p, screen, epoch);
+    pens_forget(p, store);
     if (!screen)
         return;
     p->screen = screen;
@@ -1613,6 +1638,8 @@ void flat_pens_refresh_on(flat_pens *p, const flat_pen_ops *o, const flat_state 
         if (p->dim >= 0 && store)
             store->pen_dim = (uint8_t)p->dim;
     }
+    if (held)
+        pens_drop(&old, o);
     p->palsig = flat_pens_palsig(o, depth);         /* after the obtains: a pen an obtain wrote is part of the signature */
 }
 

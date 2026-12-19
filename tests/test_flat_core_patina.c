@@ -2651,7 +2651,7 @@ static void test_no_outlines(void)
                                 { 290, 46, 18, 76, FLAT_GK_OTHER }, { 12, 46, 296, 76, FLAT_GK_OTHER } };
         CHECK_INT(flat_frame_class(315, 32, 274, 100, pal_g, 7), FLAT_FC_BORDERED);
         CHECK_INT(flat_frame_class(12, 46, 278, 76, sm_g, 6), FLAT_FC_BORDERED);
-        CHECK_INT(flat_gr_row_face(&s, 3), 4);         /* LV-ROW-PENS: the accent row bar takes the secondary button face */
+        CHECK_INT(flat_gr_row_face(&s, 3), 3);         /* LIST-ROW-PEN-DRIFT: the row bar stays the accent; the button face (4) is the ground's colour */
         CHECK_INT(flat_gr_row_face(&s, 0), -1);        /* any other pen: stock */
         CHECK_INT(flat_gr_row_face(0, 3), -1);
     }
@@ -2881,8 +2881,72 @@ static void test_flat_spacing(void)
     CHECK_INT(flat_gr_match(&fs, &gr, &t2, 12, 180, 319, 193) != 0, 0);                      /* a fill on another surface misses */
 }
 
+/* LIST-ROW-PEN-DRIFT: list text on a high ground pen was drawn into planes 0-1 only and took the ground's high bits (pen 249) */
+static void test_list_text_writes_all_planes_on_our_ground(void)
+{
+    flat_state s;
+    flat_gr gr;
+    int a, other;
+    flat_init(&s);
+    s.enabled = 1;
+    memset(&gr, 0, sizeof gr);
+    CHECK_INT(flat_gr_maxpen(&s, &gr, &a, 3), 3);               /* no ground of ours */
+    flat_gr_add(&gr, &a, 1, 12, 180, 319, 193, 248);
+    CHECK_INT(flat_gr_maxpen(&s, &gr, &a, 3), 255);
+    CHECK_INT(flat_gr_maxpen(&s, &gr, &other, 3), 3);
+    CHECK_INT(flat_gr_maxpen(&s, &gr, 0, 3), 3);                /* an empty record is no surface */
+    CHECK_INT((int)flat_gr_writemask(&s, &gr, &a, 3), 255);     /* the file requester sets the mask itself */
+    CHECK_INT((int)flat_gr_writemask(&s, &gr, &other, 3), 3);
+    CHECK_INT((int)flat_gr_writemask(&s, &gr, &a, 1), 1);       /* one plane, or a pattern: the caller means planes */
+    CHECK_INT((int)flat_gr_writemask(&s, &gr, &a, 0xfc), 0xfc);
+    s.held = 1;
+    CHECK_INT(flat_gr_maxpen(&s, &gr, &a, 3), 3);               /* held: stock */
+}
+
+/* LIST-ROW-PEN-DRIFT: a ColorMap hands free pens out last in, first out */
+typedef struct { unsigned long col[256]; int freep[8], n; } lifoscr;
+static int lifo_obtain(void *c, unsigned long rgb)
+{
+    lifoscr *w = c;
+    int p = w->n ? w->freep[--w->n] : -1;
+    if (p >= 0)
+        w->col[p] = rgb;
+    return p;
+}
+static void lifo_release(void *c, int pen) { lifoscr *w = c; w->freep[w->n++] = pen; }
+static unsigned long lifo_rgb(void *c, int pen) { return ((lifoscr *)c)->col[pen]; }
+
+static void test_refresh_never_recolours_a_drawn_pen(void)
+{
+    lifoscr w;
+    flat_pens p;
+    flat_pen_ops o;
+    flat_state s;
+    unsigned long before[4];
+    int scr, i, pen[4];
+    memset(&w, 0, sizeof w);
+    w.col[0] = 0x1a1b26UL; w.col[2] = 0xa9b1d6UL; w.col[5] = 0x7aa2f7UL; w.col[6] = 0x414868UL;
+    for (i = 0; i < 8; i++)
+        w.freep[w.n++] = 240 + i;
+    flat_init(&s);
+    s.pen_back = 0; s.pen_text = 2; s.pen_button = 5; s.pen_dimtext = 6;
+    s.sel_rgb[0] = 0x3e; s.sel_rgb[1] = 0x42; s.sel_rgb[2] = 0x54;
+    flat_pens_init(&p);
+    o.ctx = &w; o.obtain = lifo_obtain; o.release = lifo_release; o.rgb = lifo_rgb;
+    flat_pens_refresh(&p, &o, &s, &scr, 1, 8);
+    pen[0] = p.inbar; pen[1] = p.knob; pen[2] = p.sel; pen[3] = p.dim;
+    for (i = 0; i < 4; i++)
+        before[i] = w.col[pen[i]];
+    flat_pens_refresh(&p, &o, &s, &scr, 1, 8);
+    for (i = 0; i < 4; i++)
+        CHECK_INT(w.col[pen[i]] == before[i], 1);               /* what is on screen keeps its colour */
+    CHECK_INT(w.n, 4);                                          /* the old pens went back */
+}
+
 void suite_flat_core_patina(void)
 {
+    test_list_text_writes_all_planes_on_our_ground();
+    test_refresh_never_recolours_a_drawn_pen();
     test_arrow_glyph_pens();
     test_arrow_knob_colour();
     test_arrow_spacing();

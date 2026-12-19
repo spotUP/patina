@@ -2477,7 +2477,7 @@ static int tx_remove(flatshared *r)
  * has a border, the rect is exactly one outer strip of the window (flat_outer_edge_match) and the caller lies in
  * Intuition's ROM code. Anything else runs the stock RectFill untouched. ---- */
 extern void flat_rf_tpl(void), flat_rf_tpl_end(void);
-extern void flat_sr_tpl(void), flat_sr_tpl_end(void), flat_dr_tpl(void), flat_dr_tpl_end(void), flat_bb_tpl(void), flat_bb_tpl_end(void);
+extern void flat_sr_tpl(void), flat_sr_tpl_end(void), flat_dr_tpl(void), flat_dr_tpl_end(void), flat_bb_tpl(void), flat_bb_tpl_end(void), flat_sm_tpl(void), flat_sm_tpl_end(void);
 
 /* S32-KNOB-NONE-FRESH: XCON's scroller is a boopsi gadget (GadgetType GTYP_CUSTOMGADGET) of propgclass or a subclass. Walk OCLASS(g)
  * and cl_Super comparing cl_ID with PROPGCLASS: plain memory reads, no Intuition call (this runs inside graphics.library), depth bounded. */
@@ -3081,8 +3081,11 @@ static int rf_gbox(flatshared *r, struct RastPort *rp, const LONG *b)
     gb = flat_gr_match(&r->st, &r->gr, flat_tx_surface(rp->Layer, rp->BitMap), (int)b[0], (int)b[1], (int)b[2], (int)b[3]);
     if (!gb)
         return 0;
+    /* LIST-ROW-PEN-DRIFT: asl sets mask 3 once, on a RastPort that has no layer yet, so flat_sm_c cannot see it. Its first call on our
+     * ground is this erase: the mask is lifted for good, the row text and scrolls after it need all planes too. */
+    rp->Mask = (UBYTE)flat_gr_writemask(&r->st, &r->gr, gb->surf, rp->Mask);
     fg = rp->FgPen;
-    if (row >= 0) {                             /* LV-ROW-PENS: the selected row bar inside the ground, in the button face */
+    if (row >= 0) {                             /* LV-ROW-PENS: the selected row bar inside the ground, in the accent */
         SetAPen(rp, (UBYTE)row);
         for (k = 0; k < 3; k++)
             rf_gband(r, rp, gb, b, k);
@@ -3434,6 +3437,15 @@ void flat_bb_c(struct BitMap *src, LONG xs, LONG ys, struct RastPort *rp, LONG x
     r->mnhits++;
 }
 
+/* LIST-ROW-PEN-DRIFT: gadtools limits a list to pens 0-3 (SetMaxPen) while our ground under it is a high pen. */
+typedef void (*maxpenfn)(__reg("a0") struct RastPort *, __reg("d0") ULONG, __reg("a6") struct Library *);
+void flat_sm_c(struct RastPort *rp, ULONG maxpen)
+{
+    flatshared *r = g_r;
+    maxpen = (ULONG)flat_gr_maxpen(&r->st, &r->gr, flat_tx_surface(rp->Layer, rp->BitMap), (int)maxpen);
+    ((maxpenfn)r->psw.saved)(rp, maxpen, (struct Library *)GfxBase);
+}
+
 /* One graphics.library vector swap through a gate (as rf_install); after rf_install, which sets irom_lo/irom_hi and g_r. */
 static int mn_patch(flat_swap *sw, uintptr_t **slot, struct flat_gate **gate, int lvo, void *tpl, void *tpl_end)
 {
@@ -3486,12 +3498,18 @@ static int mn_install(flatshared *r)
         return -102;
     if (mn_patch(&r->nsw, &r->nslot, &r->ngate, FLAT_LVO_DRAW, (void *)flat_dr_tpl, (void *)flat_dr_tpl_end) != FLAT_OK)
         return -103;
-    return mn_patch(&r->bsw, &r->bslot, &r->bgate, FLAT_LVO_BLTBITMAPRASTPORT, (void *)flat_bb_tpl, (void *)flat_bb_tpl_end);
+    if (mn_patch(&r->bsw, &r->bslot, &r->bgate, FLAT_LVO_BLTBITMAPRASTPORT, (void *)flat_bb_tpl, (void *)flat_bb_tpl_end) != FLAT_OK)
+        return -104;
+    if (((struct Library *)GfxBase)->lib_Version < 39)                  /* no SetMaxPen there, and no list that calls it */
+        return FLAT_OK;
+    return mn_patch(&r->psw, &r->pslot, &r->pgate, FLAT_LVO_SETMAXPEN, (void *)flat_sm_tpl, (void *)flat_sm_tpl_end);
 }
 
 /* FLAT_STILL_CHAINED when either vector has another patch on top of ours (unload is refused, as for RectFill). */
 static int mn_remove(flatshared *r)
 {
+    if (mn_unpatch(r, &r->psw, &r->pslot, r->pgate) == FLAT_STILL_CHAINED)
+        return FLAT_STILL_CHAINED;
     if (mn_unpatch(r, &r->bsw, &r->bslot, r->bgate) == FLAT_STILL_CHAINED)
         return FLAT_STILL_CHAINED;
     if (mn_unpatch(r, &r->nsw, &r->nslot, r->ngate) == FLAT_STILL_CHAINED)
@@ -4093,7 +4111,7 @@ static void print_status(void)
         cginst = r->cgsw.installed; cgcalls = r->cgcalls; trows = r->trow.rows; twhy = r->trow.why;
         muinst = r->munsw.installed; munew = r->munew; mumake = r->mumake; muiredir = r->muiredir;
         CopyMem(r->trow_raw, traw, sizeof traw);
-        rinst = r->rsw.installed; rcalls = r->rcalls; rhits = r->rhits; shits = r->shits; mhits = r->mhits; mnhits = r->mnhits; mninst = r->msw.installed && r->nsw.installed && r->bsw.installed; bhits = r->bhits; gbhits = r->gbhits;
+        rinst = r->rsw.installed; rcalls = r->rcalls; rhits = r->rhits; shits = r->shits; mhits = r->mhits; mnhits = r->mnhits; mninst = r->msw.installed && r->nsw.installed && r->bsw.installed && (r->psw.installed || ((struct Library *)GfxBase)->lib_Version < 39); bhits = r->bhits; gbhits = r->gbhits;
         tinst = r->tsw.installed; tcalls = r->tcalls; thits = r->thits; labels = r->labels; lskip = r->lskip;
         scmin = r->cmin; schw = r->chw; scstk = r->cstk; scno = r->cnostk; memcpy(sctask, r->ctask, 16); sctask[15] = 0;
         scb256 = r->cb256; scb8a = r->cb8a; scb8b = r->cb8b; schdr = r->chdr; scguard = r->cguard; scdeep = r->cdeep;

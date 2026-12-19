@@ -69,6 +69,9 @@ struct Screen *ipd_pub_screen_in(struct List *pl, const char *name);
  * (ask again later). NEVER call LockPubScreen("Workbench") elsewhere: Intuition reopens a Workbench it does not find, and
  * that deadlocks against IPrefs closing it (BOOT-31-WB-DEADLOCK) or LoadWB opening it (S57-FREEZE-2IN9). */
 struct Screen *ipd_lock_wb_screen(void);
+/* Put the pen map of palette.prefs bytes into scr's DrawInfo pens, then fill src[i] = the file pen whose colour live pen i takes
+ * (identity once the map is in). scr stays valid through the caller's lock. Returns desk_live_pen_map's count, 0 without a DrawInfo. */
+int ipd_live_pen_map(struct Screen *scr, const unsigned char *pal, long len, int depth, int src[4]);
 /* ipd_lock_default_pub_screen() lives in handler/pubscr.h (included above). */
 
 /* Add (on 1) or drop (on 0) `owner`, then bring the held pens in line with the owners and the Workbench screen as it is now.

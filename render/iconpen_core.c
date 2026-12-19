@@ -333,6 +333,25 @@ int ip_sync_new_identity(const void *old_screen, const void *new_screen, int act
     return act == IP_SYNC_OBTAIN && lost;
 }
 
+/* LIST-ROW-PEN-DRIFT: a role colour belongs on the pen the live DrawInfo names for the role. A screen opened with no palette.prefs has
+ * TEXT = pen 1, the theme TEXT = pen 2. Same order as dk_live_palette: the theme's map goes live, src covers a map that cannot. */
+static void ip_pen_map(const ip_ops *o, const gtheme *th, int flat, int depth, int src[4])
+{
+    static unsigned char pal[DK_PALETTE_SIZE], safe[DK_PALETTE_SIZE];   /* not on the caller's stack */
+    unsigned char pens[DK_SLOTS];
+    long len, n;
+    int i;
+    for (i = 0; i < 4; i++)
+        src[i] = i;
+    if (!o->pen_map)
+        return;
+    desk_start_file_pens(th->light, flat, !o->pens31, pens);
+    len = desk_palette(th, flat, depth >= 3 ? 8 : 4, pens, pal, sizeof pal);
+    n = o->pens31 ? desk_palette_31safe(pal, len, safe, sizeof safe) : 0;
+    if (len > 0)
+        o->pen_map(o->ctx, n > 0 ? safe : pal, n > 0 ? n : len, depth, src);
+}
+
 int ip_sync(ip_holder *h, const ip_ops *o, int hold, const void *screen, int depth, int planes)
 {
     int act, lost;
@@ -351,7 +370,7 @@ int ip_sync(ip_holder *h, const ip_ops *o, int hold, const void *screen, int dep
     } else if (act == IP_SYNC_OBTAIN) {
         gtheme th;
         uint8_t rgb[IP_PENS][3];
-        int flat = 0, lp[4], fp[8], k, n;
+        int flat = 0, lp[4], fp[8], src[4], k, n;
         unsigned mask = 0;
         uc_u32 lc[4], fc[8];
         memset(&th, 0, sizeof th);
@@ -369,8 +388,10 @@ int ip_sync(ip_holder *h, const ip_ops *o, int hold, const void *screen, int dep
             h->rrefused[k] = (uint8_t)(!h->rhave[k] && o->is_shared && o->is_shared(o->ctx, lp[k]));
         }
         n = desk_live_file_pens(&th, flat, mask, planes, fp, fc);   /* PREFS-RESET-THEME: 0-3 came back in the file's (stock) colours */
+        if (n > 0)
+            ip_pen_map(o, &th, flat, planes, src);
         for (k = 0; k < n && o->set_rgb; k++)
-            o->set_rgb(o->ctx, fp[k], fc[k]);
+            o->set_rgb(o->ctx, fp[k], fp[k] < 4 ? desk_pen_colour(&th, src[fp[k]], flat) : fc[k]);
     }
     h->new_identity = ip_sync_new_identity(old, screen, act, lost);
     return act;

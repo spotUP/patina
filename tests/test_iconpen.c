@@ -466,6 +466,50 @@ static void test_palette_reset_reopen_keeps_theme_pens03(void)
     rcm_flat_off = 0;
 }
 
+/* LIST-ROW-PEN-DRIFT: a screen opened with no palette.prefs has Intuition's pens (TEXT 1); the theme has TEXT 2. Colours written by
+ * number put a dark one on TEXTPEN (Locale, ScreenMode 1.93:1). Each role must show its colour through the pen the live DrawInfo names. */
+static unsigned short rcm_live[DK_SLOTS];
+static int rcm_map_fixed;        /* 1: the map cannot be written, only the colours can move */
+static void rcm_map(void *ctx, const unsigned char *pal, long len, int depth, int src[4])
+{
+    (void)ctx;
+    if (!rcm_map_fixed)
+        desk_live_pen_map(pal, len, depth, rcm_live, DK_SLOTS);
+    desk_live_pen_src(pal, len, depth, rcm_live, DK_SLOTS, src);
+}
+static void test_sync_colours_follow_live_pens(void)
+{
+    static const unsigned short stock[DK_SLOTS] = { 0, 1, 1, 2, 1, 3, 1, 0, 2, 1, 2, 1, 0 };
+    static const int role[3] = { DK_TEXT, DK_BACKGROUND, DK_FILL };
+    static rcm c;
+    unsigned char pens[DK_SLOTS];
+    ip_holder h;
+    ip_ops o;
+    gtheme t;
+    int scr, i, k;
+    theme(&t);
+    desk_start_file_pens(t.light, 1, 1, pens);
+    for (k = 0; k < 3; k++) {                   /* stock map, stock map that cannot change, map already the theme's */
+        memset(&o, 0, sizeof o);
+        o.obtain = rcm_obtain; o.release = rcm_release; o.is_free = rcm_is_free; o.theme = rcm_theme; o.set_rgb = rcm_set;
+        o.pen_map = rcm_map;
+        o.ctx = &c;
+        memset(&c, 0, sizeof c);
+        ip_holder_init(&h);
+        rcm_open(&c);
+        rcm_map_fixed = k == 1;
+        for (i = 0; i < DK_SLOTS; i++)
+            rcm_live[i] = k == 2 ? pens[i] : stock[i];
+        CHECK_INT(ip_sync(&h, &o, 1, &scr, 8, 8), IP_SYNC_OBTAIN);
+        for (i = 0; i < 3; i++)
+            CHECK_INT((long)c.rgb[rcm_live[role[i]]], (long)desk_pen_colour(&t, pens[role[i]], 1));
+        CHECK(gt_contrast((uc_u32)c.rgb[rcm_live[DK_TEXT]], (uc_u32)c.rgb[rcm_live[DK_BACKGROUND]]) >= 450);
+        if (k != 1)
+            CHECK_INT(rcm_live[DK_TEXT], pens[DK_TEXT]);
+    }
+    rcm_map_fixed = 0;
+}
+
 static void test_reopen_same_address(void)
 {
     static rcm c;
@@ -1839,6 +1883,7 @@ void suite_iconpen(void)
     test_plan_busy_pen_not_asked();
     test_pens47_owned();
     test_palette_reset_reopen_keeps_theme_pens03();
+    test_sync_colours_follow_live_pens();
     test_holder_owns_roles();
     test_plan_pens_held_by_the_screen_holder();
     test_theme_switch_recolour();
