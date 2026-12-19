@@ -148,6 +148,7 @@ enum { FLAT_EL_DRAWBOX = 0, FLAT_EL_FIELDBOX = 1, FLAT_EL_BEVEL = 2, FLAT_EL_REN
 #define FLAT_LVO_SETRAST (-234)     /* graphics.library SetRast (FLAT-MENU-PANEL: the pull-down panel ground) */
 #define FLAT_LVO_DRAW (-246)        /* graphics.library Draw (FLAT-MENU-PANEL: the pull-down panel outline) */
 #define FLAT_LVO_BLTBITMAPRASTPORT (-606) /* graphics.library BltBitMapRastPort (FLAT-MENU-PANEL: item images in the panel) */
+#define FLAT_LVO_SETMAXPEN (-990)   /* graphics.library V39 SetMaxPen (LIST-ROW-PEN-DRIFT: the write mask of a list on our ground) */
 #define FLAT_LVO_RECTFILL (-306)    /* graphics.library RectFill (the outer-edge patch) */
 #define FLAT_LVO_CREATEGADGETA (-30) /* gadtools.library CreateGadgetA (S74-TIME-ROW: the Time preferences top row) */
 #define FLAT_LVO_DRAWBOX (-696)
@@ -661,6 +662,12 @@ void flat_gr_drop(flat_gr *g, const void *surf, int x0, int y0, int x1, int y1);
 void flat_gr_add(flat_gr *g, const void *surf, int side, int x0, int y0, int x1, int y1, int pen);
 /* The record of this surface whose box holds the rect, or 0 (not enabled, held, no record). */
 const flat_grbox *flat_gr_match(const flat_state *s, const flat_gr *g, const void *surf, int x0, int y0, int x1, int y1);
+/* LIST-ROW-PEN-DRIFT: the pen for a SetMaxPen on this surface. gadtools says "no pen above 3 here" before it draws list rows, and
+ * graphics then writes planes 0-1 only. On a ground of ours (a held pen, e.g. 248) the high planes would stay set and pen 1 text would
+ * come out as 249: a surface with a recorded ground takes all planes (255), any other keeps maxpen. */
+int flat_gr_maxpen(const flat_state *s, const flat_gr *g, const void *surf, int maxpen);
+/* The same for a RastPort write mask (asl sets it itself): only a mask of the low planes (3, 7, 15 ...) means "no pen above"; one plane or a pattern is kept. */
+unsigned long flat_gr_writemask(const flat_state *s, const flat_gr *g, const void *surf, unsigned long mask);
 /* Band k (0 top corner rows, 1 middle rows, 2 bottom corner rows) of the rect inside record b's inset box minus its four rounded
  * corner squares (rad x rad, drawn by the frame and kept): 1 and the band in out (x0,y0,x1,y1), 0 when the band is empty. The part of
  * the rect between program box and inset box is window ground (flat_inset_band). */

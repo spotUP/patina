@@ -2881,6 +2881,28 @@ static void test_flat_spacing(void)
     CHECK_INT(flat_gr_match(&fs, &gr, &t2, 12, 180, 319, 193) != 0, 0);                      /* a fill on another surface misses */
 }
 
+/* LIST-ROW-PEN-DRIFT: list text on a high ground pen was drawn into planes 0-1 only and took the ground's high bits (pen 249) */
+static void test_list_text_writes_all_planes_on_our_ground(void)
+{
+    flat_state s;
+    flat_gr gr;
+    int a, other;
+    flat_init(&s);
+    s.enabled = 1;
+    memset(&gr, 0, sizeof gr);
+    CHECK_INT(flat_gr_maxpen(&s, &gr, &a, 3), 3);               /* no ground of ours */
+    flat_gr_add(&gr, &a, 1, 12, 180, 319, 193, 248);
+    CHECK_INT(flat_gr_maxpen(&s, &gr, &a, 3), 255);
+    CHECK_INT(flat_gr_maxpen(&s, &gr, &other, 3), 3);
+    CHECK_INT(flat_gr_maxpen(&s, &gr, 0, 3), 3);                /* an empty record is no surface */
+    CHECK_INT((int)flat_gr_writemask(&s, &gr, &a, 3), 255);     /* the file requester sets the mask itself */
+    CHECK_INT((int)flat_gr_writemask(&s, &gr, &other, 3), 3);
+    CHECK_INT((int)flat_gr_writemask(&s, &gr, &a, 1), 1);       /* one plane, or a pattern: the caller means planes */
+    CHECK_INT((int)flat_gr_writemask(&s, &gr, &a, 0xfc), 0xfc);
+    s.held = 1;
+    CHECK_INT(flat_gr_maxpen(&s, &gr, &a, 3), 3);               /* held: stock */
+}
+
 /* LIST-ROW-PEN-DRIFT: a ColorMap hands free pens out last in, first out */
 typedef struct { unsigned long col[256]; int freep[8], n; } lifoscr;
 static int lifo_obtain(void *c, unsigned long rgb)
@@ -2923,6 +2945,7 @@ static void test_refresh_never_recolours_a_drawn_pen(void)
 
 void suite_flat_core_patina(void)
 {
+    test_list_text_writes_all_planes_on_our_ground();
     test_refresh_never_recolours_a_drawn_pen();
     test_arrow_glyph_pens();
     test_arrow_knob_colour();

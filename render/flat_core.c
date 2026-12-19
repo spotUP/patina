@@ -1059,6 +1059,23 @@ const flat_grbox *flat_gr_match(const flat_state *s, const flat_gr *g, const voi
     return 0;
 }
 
+int flat_gr_maxpen(const flat_state *s, const flat_gr *g, const void *surf, int maxpen)
+{
+    int i;
+    if (s->enabled && !s->held && surf)
+        for (i = 0; i < FLAT_GR_N; i++)
+            if (g->box[i].surf == surf)
+                return 255;
+    return maxpen;
+}
+
+unsigned long flat_gr_writemask(const flat_state *s, const flat_gr *g, const void *surf, unsigned long mask)
+{
+    if (mask < 3 || mask > 255 || (mask & (mask + 1)))
+        return mask;
+    return (unsigned long)flat_gr_maxpen(s, g, surf, (int)mask);
+}
+
 int flat_gr_clip(const flat_grbox *b, int rad, int x0, int y0, int x1, int y1, int k, int out[4])
 {
     int ty1 = b->iy0 + rad - 1, by0 = b->iy1 - rad + 1;

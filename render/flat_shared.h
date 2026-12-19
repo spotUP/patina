@@ -140,6 +140,9 @@ typedef struct flatshared {
     struct flat_gate *gsgate;   /* FLAT-UNLOAD-INFLIGHT: its never-freed gate */
     struct Library *gslib;      /* the class library, open while the swap is in */
     ULONG gsrings;              /* sentinel: bevel rings repainted flat */
+    flat_swap psw;              /* LIST-ROW-PEN-DRIFT: the graphics.library SetMaxPen patch (V39 and up) */
+    uintptr_t *pslot;
+    struct flat_gate *pgate;    /* never freed, as mgate */
 } flatshared;
 
 #endif

@@ -9,6 +9,9 @@
 	xdef	_flat_dr_tpl_end
 	xdef	_flat_bb_tpl
 	xdef	_flat_bb_tpl_end
+	xdef	_flat_sm_tpl
+	xdef	_flat_sm_tpl_end
+	xref	_flat_sm_c
 	xref	_flat_sr_c
 	xref	_flat_dr_c
 	xref	_flat_bb_c
@@ -70,3 +73,19 @@ _flat_bb_tpl_pass:
 	move.l	($33333333).l,-(a7)
 	rts
 _flat_bb_tpl_end:
+; SetMaxPen(rp a0, maxpen d0): flat_sm_c(rp, maxpen) lets a list on our ground write every plane.
+_flat_sm_tpl:
+	addq.l	#1,($11111111).l
+	tst.l	($22222222).l
+	bne.s	_flat_sm_tpl_pass
+	move.l	d0,-(a7)
+	move.l	a0,-(a7)
+	jsr	(_flat_sm_c).l
+	lea	8(a7),a7
+	subq.l	#1,($11111111).l
+	rts
+_flat_sm_tpl_pass:
+	subq.l	#1,($11111111).l
+	move.l	($33333333).l,-(a7)
+	rts
+_flat_sm_tpl_end:
