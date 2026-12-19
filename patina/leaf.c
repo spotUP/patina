@@ -188,7 +188,7 @@ static int net_names(char names[][KM_LABEL], int max)
 {
     char ans[256], *p = ans;
     int n = 0;
-    if (rexx_send("PATINA", "BAR NET", ans, sizeof ans) != 0)
+    if (rexx_send(APP_PORT, "BAR NET", ans, sizeof ans) != 0)
         return 0;
     while (*p && n < max) {
         char *e = strchr(p, '|');
@@ -640,17 +640,17 @@ static int run_viewer(const km_menu *m, const lf_ui *ui)
 }
 
 /* win:<verb>: the commodity does it (patina-gui's own window is the active one, the owner's target is the
- * commodity's ticket): send "WIN <verb>" to the ARexx port PATINA and wait for the reply. -1 and a line through
+ * commodity's ticket): send "WIN <verb>" to the ARexx port WINNER and wait for the reply. -1 and a line through
  * ui->refused when the port is absent or the verb is refused. */
 static int send_win(const km_menu *m, const lf_ui *ui)
 {
     char line[KM_ID + 16];
     long rc;
     snprintf(line, sizeof line, "WIN %s", m->arg);
-    rc = rexx_send("PATINA", line, 0, 0);
+    rc = rexx_send(APP_PORT, line, 0, 0);
     if (rc != 0 && ui && ui->refused)
         ui->refused(ui->ctx, m->label, UPREQ_FAILED,
-                    rc < 0 ? "the Patina commodity is not running" : "the window command was refused");
+                    rc < 0 ? "Winner is not running" : "the window command was refused");
     return rc == 0 ? 0 : -1;
 }
 
@@ -660,10 +660,10 @@ static int send_cap(const km_menu *m, const lf_ui *ui)
     char line[KM_ID + 16];
     long rc;
     snprintf(line, sizeof line, "CAP %s", m->arg);
-    rc = rexx_send("PATINA", line, 0, 0);
+    rc = rexx_send(APP_PORT, line, 0, 0);
     if (rc != 0 && ui && ui->refused)
         ui->refused(ui->ctx, m->label, UPREQ_FAILED,
-                    rc < 0 ? "the Patina commodity is not running" : "the capture was refused");
+                    rc < 0 ? "Winner is not running" : "the capture was refused");
     return rc == 0 ? 0 : -1;
 }
 
@@ -792,9 +792,9 @@ int lf_run(const km_menu *m, const lf_ui *ui)
     case LF_GUI:                        /* patina-gui help | welcome: the same launch with the row's mode word */
         return run_viewer(m, ui);
     case LF_QUIT: {                     /* patina:quit: the commodity's ARexx QUIT, its normal exit path */
-        long rc = rexx_send("PATINA", "QUIT", 0, 0);
+        long rc = rexx_send(APP_PORT, "QUIT", 0, 0);
         if (rc != 0 && ui && ui->refused)
-            ui->refused(ui->ctx, m->label, UPREQ_FAILED, "the Patina commodity is not running");
+            ui->refused(ui->ctx, m->label, UPREQ_FAILED, "Winner is not running");
         return rc == 0 ? 0 : -1;
     }
     case LF_REXX: {

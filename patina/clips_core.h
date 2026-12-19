@@ -20,7 +20,7 @@
 #define CLIPS_MAX     20
 #define CLIPS_TEXT    2047          /* most bytes of one entry */
 #define CLIPS_LABEL   40            /* most characters of a row label */
-#define CLIPS_PATH    APP_ENV "/clips"
+#define CLIPS_PATH    APP_WM_ENV "/clips"
 
 typedef struct clip_ring {
     int   n;                        /* entries in use, 0..CLIPS_MAX */

@@ -85,7 +85,7 @@ int mg_focus_inactive(mg_focus *f, int needs_ask);      /* IDCMP_INACTIVEWINDOW:
 int mg_width_t(const keymap *k, const char *node, const mg_font *f, int icon_w, int chev_w,
              mg_text_fn text, void *ctx, const mg_screen *s, int cond);
 
-/* The header a level shows: "Patina" at the root, else the node's last segment with a capital. */
+/* The header a level shows: "Winner" at the root, else the node's last segment with a capital. */
 void mg_header(const char *node, char *out, int n);
 
 /* One level laid out, window-relative except x, y (the window's place on the screen). */

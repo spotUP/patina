@@ -239,7 +239,7 @@ static void test_gui_welcome_wired(void)
     CHECK(strstr(gui, "hc_check_w(s, side)") != 0 && strstr(gui, "flat_side_px(g->ms.rx, g->ms.ry)") != 0);
     CHECK(strstr(gui, "mg_strip_hit(&g->g, mx, my)") != 0 && strstr(gui, "mg_strip_y(q, r)") != 0);
     CHECK(strstr(gui, "amconf_save_with(gt_dos_io(), p, 1, &failed)") != 0);
-    CHECK(strstr(gui, "\"Welcome to Patina\"") != 0 && strstr(gui, "\"Patina Help\"") != 0);
+    CHECK(strstr(gui, "\"Welcome to Winner\"") != 0 && strstr(gui, "\"Winner Help\"") != 0);
     /* WELCOME-BORDER: no Intuition title at open (a titled borderless window gets a repainted title strip) */
     CHECK(strstr(gui, "WA_Title") == 0 && strstr(gui, "w->Title = (UBYTE *)title_of[") != 0);
 }

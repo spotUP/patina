@@ -830,6 +830,7 @@ static void test_desk_window_foreign(void)
 {
     CHECK_INT(desk_window_foreign(0, 0, "Patina bar"), 0);   /* our bar is not foreign: a theme pick on an empty desktop resets */
     CHECK_INT(desk_window_foreign(0, 0, "Patina"), 0);
+    CHECK_INT(desk_window_foreign(0, 0, "Winner bar"), 0);
     CHECK_INT(desk_window_foreign(1, 0, "Workbench"), 0);    /* backdrop */
     /* rig 6 probe 4ef9dc06: the non-backdrop Workbench root window (flags 0x2220307f) deferred every pick */
     CHECK_INT(desk_window_foreign(0, 1, "Workbench"), 0);

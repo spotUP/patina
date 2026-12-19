@@ -58,7 +58,7 @@ void mg_header(const char *node, char *out, int n)
     const char *seg = strrchr(node, '.');
     seg = seg ? seg + 1 : node;
     if (!*seg)
-        seg = APP_NAME;
+        seg = APP_WM_DIR;   /* the menu is the window manager's, whichever product builds it */
     strncpy(out, seg, n - 1);
     out[n - 1] = 0;
     if (out[0] >= 'a' && out[0] <= 'z')

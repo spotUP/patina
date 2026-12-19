@@ -2,13 +2,13 @@
 .Dt PATINA 1
 .Os UP-Term
 .Sh NAME
-.Nm Patina ,
+.Nm Winner ,
 .Nm patina-menu ,
 .Nm patina-gui ,
 .Nm amnotify
 .Nd Super-key shortcuts for the whole Amiga
 .Sh SYNOPSIS
-.Nm Patina
+.Nm Winner
 .Op Cm CX_PRIORITY Ar n
 .Nm patina-menu
 .Cm menu Ar node
@@ -29,7 +29,7 @@
 .Op Ar body
 .Sh DESCRIPTION
 .Nm
-is a commodity, listed in Exchange as PATINA, that binds the Left Amiga key
+is a commodity, listed in Exchange as Winner, that binds the Left Amiga key
 (called Super) plus a letter, digit or function key to an action: a menu
 command or slash command of an UP-Term window, a new tab, a program to
 start.
@@ -92,7 +92,7 @@ and Super plus Ctrl plus Shift plus T floats or tiles the focused window (AmTile
 Super plus Left and Right no longer switch tabs; Super plus comma and period still do.
 .\" BEGIN GENERATED patina.help: do not edit, run tools/gen_patina_help.py --man
 .Sh GETTING STARTED
-Patina puts the whole Amiga under one key, called Super.
+Winner puts the whole Amiga under one key, called Super.
 Super is the Left Amiga key.
 .Pp
 .Bd -literal -offset indent
@@ -101,7 +101,7 @@ Snap a window left: Super+Ctrl+Shift+Left
 Take a screenshot:  Super+Help
 Change the theme:   Style > Patina theme
 Open this help:     Super+Shift+Slash
-Quit Patina:       Super+Ctrl+Shift+Q
+Quit Winner:       Super+Ctrl+Shift+Q
 .Ed
 .Pp
 The menu lists every program, setting and action.
@@ -135,11 +135,12 @@ RAM:Shots as an IFF file and also placed on the clipboard.
 .Pp
 .Ss The status bar
 The bar at the top of the screen shows the clock, memory and other
-segments. Its rows are set in ENVARC:Patina/bar.conf.
+segments. Its rows are set in ENVARC:Winner/bar.conf.
 .Pp
 .Ss Preferences
-Patina settings are in the menu under Settings. They are kept in
-ENV:Patina and ENVARC:Patina.
+Winner settings are in the menu under Settings. The settings of
+the window manager are kept in ENVARC:Winner, the ones it shares
+with the Patina look in ENVARC:Patina.
 .Pp
 .Ss The keymap file
 Every key is a line in ENVARC:up-term/keymap. Put your own lines
@@ -148,11 +149,11 @@ them. Then reload the keys from the menu or with the ARexx
 command RELOAD.
 .Pp
 .Ss ARexx
-The port PATINA takes STATUS, RELOAD, RUN, SHOW and QUIT. The
-manual page lists every command: read it with man patina.
+The port WINNER takes STATUS, RELOAD, RUN, SHOW and QUIT. The
+manual page lists every command: read it with man winner.
 .Pp
 .Ss Quitting
-Quit Patina with Super+Ctrl+Shift+Q. Its keys stop working until you
+Quit Winner with Super+Ctrl+Shift+Q. Its keys stop working until you
 start it again.
 .\" END GENERATED patina.help
 .Sh FILES
@@ -162,7 +163,7 @@ The shipped key file (a copy is in ENV:up-term/keymap, read first).
 Every Install replaces it; a different old file is first saved as keymap.bak.
 .It Pa ENVARC:up-term/keymap.user
 Your own rows; it survives a reboot and an upgrade.
-Patina watches the ENV: copies, so an edit here applies after
+Winner watches the ENV: copies, so an edit here applies after
 .Ql Copy ENVARC:up-term/keymap.user ENV:up-term/keymap.user
 or after a reboot; the ARexx command
 .Ql RELOAD
@@ -170,8 +171,13 @@ rereads the files at once.
 A row replaces the row for the same key;
 .Ql super+t = none
 unbinds one.
+.It Pa ENVARC:Winner/prefs
+The settings of the window manager: the
+.Ql tile-
+keys, the app index keys and
+.Ql shot-dir .
 .It Pa ENVARC:Patina/prefs
-Patina's settings. The key
+The settings Winner shares with the Patina look. The key
 .Ql welcome-shown
 is
 .Ql on
@@ -204,7 +210,7 @@ fullwidth, fullscreen, save, restore, move, size, focus, closedrawers, screen
 and title.
 Lines starting with a semicolon are comments.
 .Sh STATUS BAR
-Patina draws a status bar along the top of the front screen.
+Winner draws a status bar along the top of the front screen.
 Left Amiga + B
 .Pq Ql super+b
 switches it on and off, the same as the ARexx command BAR TOGGLE.
@@ -249,11 +255,11 @@ marker (N screens hidden); only when the clock and System alone fill the bar is 
 so no two segments overlap at any width.
 .Pp
 The settings file is
-.Pa ENVARC:Patina/bar.conf
+.Pa ENVARC:Winner/bar.conf
 (a copy in
-.Pa ENV:Patina/bar.conf
+.Pa ENV:Winner/bar.conf
 is read first).
-Install lays down a commented default only when ENVARC:Patina/bar.conf does not exist, and Uninstall leaves yours.
+Install lays down a commented default only when ENVARC:Winner/bar.conf does not exist, and Uninstall leaves yours.
 A missing file means the defaults; a row that is not understood is ignored.
 One row a line; a line starting with ; or # is a comment.
 .Bl -tag -width Ds
@@ -277,11 +283,11 @@ a tray entry (label one word up to 15 characters, command up to 95; at most 8 ro
 .El
 .Pp
 .Sh ARexx
-The port PATINA takes STATUS (hits, rows, enabled and active), RELOAD (read
+The port WINNER takes STATUS (hits, rows, enabled and active), RELOAD (read
 the key files again), RUN
 .Ar n
 (do row n of the table), SHOW (the key viewer) and QUIT.
-.Dl rx \(dqaddress PATINA RELOAD\(dq
+.Dl rx \(dqaddress WINNER RELOAD\(dq
 .Pp
 The command BAR takes STATUS, ON, OFF, TOGGLE, TEXT and PENS (any other word returns 10) and answers
 .Ql bar=N draws=N panels=N launches=N raises=N ticks=N ;
@@ -299,15 +305,15 @@ and
 save a screenshot of the front screen, the active window or a dragged region as an IFF ILBM file in RAM:Shots
 and put it on the clipboard.
 .Sh NOTICES
-A notice is a short message from Patina.
-The port PATINA.NOTIFY takes
+A notice is a short message from Winner.
+The port WINNER.NOTIFY takes
 .Cm NOTIFY Ar title|body|seconds
 (body and seconds may be left out; a literal | is written \\|; seconds 0 stays until dismissed),
 .Cm COUNT
 (notices shown now) and
 .Cm CLEAR
 (remove them all).
-The command NOTES on the port PATINA answers the counts and the title of the last notice; STATUS ends with
+The command NOTES on the port WINNER answers the counts and the title of the last notice; STATUS ends with
 .Ql shots=N notes=N .
 .Pp
 .Nm amnotify
@@ -315,7 +321,7 @@ sends one from a script.
 The title is required;
 .Ar seconds
 is 0 to 3600.
-Return code 0 means sent, 5 Patina is not running, 10 bad arguments.
+Return code 0 means sent, 5 Winner is not running, 10 bad arguments.
 .Dl amnotify -t 3 Done \(dqbuild ok\(dq
 .Pp
 .Pa UP-Term:S/safe-off

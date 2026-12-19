@@ -543,9 +543,9 @@ static int dk_windows_close(void)
         desk_dos_own_close();
     if (desk_dos_wb_close)
         return desk_dos_wb_close();
-    if (rexx_send("PATINA", "BAR STATUS", res, sizeof res) != 0 || strncmp(res, "bar=1", 5) != 0)
+    if (rexx_send(APP_PORT, "BAR STATUS", res, sizeof res) != 0 || strncmp(res, "bar=1", 5) != 0)
         return 0;
-    rexx_send("PATINA", "BAR OFF", res, sizeof res);
+    rexx_send(APP_PORT, "BAR OFF", res, sizeof res);
     return 1;
 }
 
@@ -559,7 +559,7 @@ static void dk_windows_open(int was)
     if (desk_dos_wb_open)
         desk_dos_wb_open(was);
     else
-        rexx_send("PATINA", "BAR ON", res, sizeof res);
+        rexx_send(APP_PORT, "BAR ON", res, sizeof res);
 }
 
 /* Windows of ours back once IPrefs applied the palette: the live pens equal the desk pens (3.2 resets in place, the screen
@@ -1784,7 +1784,7 @@ static void dk_confirm_ask(unsigned mask)
     dk_write(DK_PENDING, out, n);
     /* PFP-13: no commodity to ask (Flat-only install: patina-gui without Patina) means no Keep, Revert or marker recovery ever comes: the
      * pick is kept now, as the DOpus path does, instead of leaving ENVARC:Patina/pending-revert(.d) that nothing would clear */
-    if (!desk_dos_confirm_begin && !rexx_port_exists("PATINA")) {
+    if (!desk_dos_confirm_begin && !rexx_port_exists(APP_PORT)) {
         desk_dos_confirmed();
         return;
     }
@@ -1796,7 +1796,7 @@ static void dk_confirm_ask(unsigned mask)
     }
     strcpy(num, "DESK CONFIRM ");
     strcat(num, (const char *)out);
-    rexx_send("PATINA", num, res, sizeof res);
+    rexx_send(APP_PORT, num, res, sizeof res);
 }
 
 /* Keep: the prefs the apply wrote to ENV: are persisted to ENVARC: now, not before (R1.10). Workbench.prefs is outside the target mask (WBPENDING). */

@@ -4,7 +4,7 @@
 ; A line may not start with an opening square bracket (that starts a section). Keep lines under 72 characters.
 
 [welcome]
-Patina puts the whole Amiga under one key, called Super.
+Winner puts the whole Amiga under one key, called Super.
 Super is the Left Amiga key.
 
 Open the menu:      {key:menu:root}
@@ -12,7 +12,7 @@ Snap a window left: {key:win:snap left}
 Take a screenshot:  {key:cap:region}
 Change the theme:   {menu:style.theme}
 Open this help:     {key:gui:help}
-Quit Patina:       {key:patina:quit}
+Quit Winner:       {key:patina:quit}
 
 The menu lists every program, setting and action.
 Press Escape to close it.
@@ -46,11 +46,12 @@ RAM:Shots as an IFF file and also placed on the clipboard.
 
 THE STATUS BAR
 The bar at the top of the screen shows the clock, memory and other
-segments. Its rows are set in ENVARC:Patina/bar.conf.
+segments. Its rows are set in ENVARC:Winner/bar.conf.
 
 PREFERENCES
-Patina settings are in the menu under Settings. They are kept in
-ENV:Patina and ENVARC:Patina.
+Winner settings are in the menu under Settings. The settings of
+the window manager are kept in ENVARC:Winner, the ones it shares
+with the Patina look in ENVARC:Patina.
 
 THE KEYMAP FILE
 Every key is a line in ENVARC:up-term/keymap. Put your own lines
@@ -59,9 +60,9 @@ them. Then reload the keys from the menu or with the ARexx
 command RELOAD.
 
 AREXX
-The port PATINA takes STATUS, RELOAD, RUN, SHOW and QUIT. The
-manual page lists every command: read it with man patina.
+The port WINNER takes STATUS, RELOAD, RUN, SHOW and QUIT. The
+manual page lists every command: read it with man winner.
 
 QUITTING
-Quit Patina with {key:patina:quit}. Its keys stop working until you
+Quit Winner with {key:patina:quit}. Its keys stop working until you
 start it again.

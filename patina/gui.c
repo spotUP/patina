@@ -1887,7 +1887,7 @@ static void theme_live(gui *g, const char *name)
  * the rig tools and the demo still find it by title. */
 static struct Window *window_open(gui *g)
 {
-    static const char *const title_of[] = { "Patina", "Welcome to Patina", "Patina Help" };
+    static const char *const title_of[] = { "Winner", "Welcome to Winner", "Winner Help" };
     struct Window *w;
     struct TagItem tags[] = {
         { WA_Left, g->g.x }, { WA_Top, g->g.y }, { WA_Width, g->g.w }, { WA_Height, g->g.h },
@@ -2070,7 +2070,7 @@ static void gui_refused(void *ctx, const char *label, long rc, const char *answe
     strcpy(msg_text, label);
     strcat(msg_text, ": ");
     strncat(msg_text, why, UPREQ_ANSWER);
-    g->head = "Patina";
+    g->head = "Winner";
     g->mode = M_MSG;
     g->stop = 0;
     g->top = 0;
@@ -2220,7 +2220,7 @@ static void welcome_finish(gui *g, const lf_ui *ui)
         km_menu m;
         memset(&m, 0, sizeof m);
         m.kind = KA_GUI;
-        m.label = "Patina Help";
+        m.label = "Winner Help";
         m.arg = "help";
         (void)lf_run(&m, ui);
     }
@@ -2283,7 +2283,7 @@ static int gui_open(int viewer, const char *node, int anchored, int ax, int ay)
         if (viewer >= 2) {
             hc_expand(&km, viewer == 2 ? amhelp_welcome : amhelp_help, view_text, (int)sizeof view_text);
             g->welcome = viewer == 2 ? 1 : 2;
-            g->head = viewer == 2 ? "Welcome to Patina" : "Patina Help";
+            g->head = viewer == 2 ? "Welcome to Winner" : "Winner Help";
         } else {
             mn_viewer_text(&km, view_text, sizeof view_text);
             g->head = "Key bindings";

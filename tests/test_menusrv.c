@@ -205,10 +205,10 @@ static void test_server_names(void)
 {
     const char *port, *task;
     ms_server_names(1, &port, &task);
-    CHECK_STR(port, "PATINA.MENUSRV");
+    CHECK_STR(port, "WINNER.MENUSRV");
     CHECK_STR(task, "patina-menu");
     ms_server_names(0, &port, &task);
-    CHECK_STR(port, "PATINA.GUISRV");
+    CHECK_STR(port, "WINNER.GUISRV");
     CHECK_STR(task, "patina-gui");
 }
 
