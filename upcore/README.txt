@@ -11,3 +11,5 @@ config/upconf.h, config/upconf_rows.c, handler/menu_ids.h, handler/slash.c, pref
 prefs/prefs_ui.h, prefs/settings_def.[ch] re-copied from vtcon main at 65d19a6b (PFP-8, scroll-mode setting).
 Still older than vtcon main (non-contract, left as is): copper/piccopper.[ch], engine/vtengine.h,
 render/amiga_render.h.
+config/amconf_dos.c (reads with requesters off, PFP-18) and install/updiff.c (pattern characters escaped,
+files kept when another copy part delivers them) re-copied from UP-Term main at 2282a6a9.
