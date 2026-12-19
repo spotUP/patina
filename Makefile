@@ -6,7 +6,7 @@
 #   make test       host suite, ONLY=<name> runs one case
 #   make dist-flat  release kit build/dist/up-flat.lha
 #
-# The window manager (Patina, patina-menu, patina-index, amnotify, AmTile) moved to dovetail.
+# The window manager (Patina, patina-menu, patina-index, amnotify, AmTile) moved to winner.
 
 BUILD := build
 PATINA := $(CURDIR)
@@ -305,7 +305,7 @@ dist-flat: $(addprefix $(BUILD)/amiga/,$(FLAT_KIT_PROGS)) $(UPUPDATE) $(LUCIDE_D
 	$(call kit-pack,flat)
 
 # the release assets: build/up-flat.lha and build/ipk/up-flat_<version>_<arch>.ipk (the window manager's
-# up-patina kit moved to dovetail)
+# up-patina kit moved to winner)
 .PHONY: release-assets
 release-assets: dist-flat
 	python3 tools/pkgs.py ipk $(BUILD)

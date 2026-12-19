@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """PATINA-ENVARC-OVERRIDE: upcore/config/app_names.h defaults to Patina's names, and -DAPP_NAME/-DAPP_ENV_DIR/-DAPP_PORT
-on the compiler line move the ENV/ENVARC paths, message ports and window titles (Dovetail builds this core that way);
+on the compiler line move the ENV/ENVARC paths, message ports and window titles (Winner builds this core that way);
 the look's theme drawer (APP_LOOK_DIR) stays Patina, and -DMN_PATINA_BIN moves the WM binary patina-gui probes.
 Compiles a probe against clips_core.h, menusrv_core.h and upcore/config/win_core.c twice: plain and overridden."""
 import os, subprocess, sys, tempfile
@@ -25,11 +25,11 @@ int main(int argc, char **argv)
 CASES = [
     ([], 'Patina', 'ENV:Patina/clips|PATINA.MENUSRV|PATINA.GUISRV|ENVARC:Patina/apps|1|1|'
      'ENVARC:Patina/themes|ENV:Patina/themes|UP-Term:bin/Patina'),
-    (['-DAPP_NAME="Dovetail"', '-DAPP_ENV_DIR="Dovetail"', '-DAPP_PORT="DOVETAIL"',
-      '-DMN_PATINA_BIN="UP-Term:bin/Dovetail"'], 'Dovetail bar',
-     'ENV:Dovetail/clips|DOVETAIL.MENUSRV|DOVETAIL.GUISRV|ENVARC:Dovetail/apps|1|0|'
+    (['-DAPP_NAME="Winner"', '-DAPP_ENV_DIR="Winner"', '-DAPP_PORT="WINNER"',
+      '-DMN_PATINA_BIN="UP-Term:bin/Winner"'], 'Winner bar',
+     'ENV:Winner/clips|WINNER.MENUSRV|WINNER.GUISRV|ENVARC:Winner/apps|1|0|'
      # the look's theme drawer stays Patina's whatever APP_ENV_DIR says
-     'ENVARC:Patina/themes|ENV:Patina/themes|UP-Term:bin/Dovetail'),
+     'ENVARC:Patina/themes|ENV:Patina/themes|UP-Term:bin/Winner'),
 ]
 
 

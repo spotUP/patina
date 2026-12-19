@@ -1,4 +1,4 @@
-# The archive `make dist-flat` writes (the up-patina row moved to dovetail), in the format of vtcon dist/packages.txt (tools/pkgs.py reads it).
+# The archive `make dist-flat` writes (the up-patina row moved to winner), in the format of vtcon dist/packages.txt (tools/pkgs.py reads it).
 # Patina is the authority of this row: vtcon's packages.txt row equals it (split plan S8).
 #   id          short name used by the Makefile, the tests and the rig scripts
 #   archive     the lha archive and the drawer in it

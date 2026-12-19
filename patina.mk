@@ -9,7 +9,7 @@
 BUILD ?= build
 PATINA ?= $(CURDIR)
 UPCORE ?= $(PATINA)/upcore
-PATINA_INC := -I$(PATINA) -I$(UPCORE) -DAMCONF_OWN=5 # amconf writes the look and shared keys only (AM_OWN_LOOK|AM_OWN_SHARED); the WM keys are Dovetail's
+PATINA_INC := -I$(PATINA) -I$(UPCORE) -DAMCONF_OWN=5 # amconf writes the look and shared keys only (AM_OWN_LOOK|AM_OWN_SHARED); the WM keys are Winner's
 
 # Toolchain: vbcc with the NDK 3.2r4 headers (installed by hand into vendor/, gitignored).
 ifndef VC

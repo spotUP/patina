@@ -2,7 +2,7 @@
 
 Patina is the look of an AmigaOS 3 desktop: flat gadgets and window frames, colour themes and icon sets. It runs on a plain Workbench and needs no other package.
 
-The window manager that used to live here (the Super-key menu, window tiling, status bar, screen capture, app index, notifier and AmTile) moved to [Dovetail](https://github.com/spotUP/dovetail), with its user manual. Patina 2.0 keeps the look programs only.
+The window manager that used to live here (the Super-key menu, window tiling, status bar, screen capture, app index, notifier and AmTile) moved to [Winner](https://github.com/spotUP/winner), with its user manual. Patina 2.0 keeps the look programs only.
 
 ## What it does
 

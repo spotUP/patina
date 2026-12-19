@@ -1,6 +1,6 @@
 # Patina
 
-Patina 2.0 is the look/theme layer for AmigaOS 3.x Workbench: the GUI/prefs and theme server (`patina-gui`), the flat gadget patch (`patina-flat`) and icon tools (`patina-icons`). The window manager moved to Dovetail (/Users/spot/Code/dovetail, spotUP/dovetail). Written in C89, cross-built with vbcc for m68k. Split out of UP-Term/vtcon on 2026-12-01 (step S6, history kept via git filter-repo); shared UP-Term sources it compiles are copied under `upcore/` (see `upcore/README.txt`). GitHub: spotUP/patina. Personal repo: act as GitHub user `spotUP`; never push or release without a separate owner go (D5). No AI attribution lines in commits. No emojis anywhere.
+Patina 2.0 is the look/theme layer for AmigaOS 3.x Workbench: the GUI/prefs and theme server (`patina-gui`), the flat gadget patch (`patina-flat`) and icon tools (`patina-icons`). The window manager moved to Winner (/Users/spot/Code/winner, spotUP/winner). Written in C89, cross-built with vbcc for m68k. Split out of UP-Term/vtcon on 2026-12-01 (step S6, history kept via git filter-repo); shared UP-Term sources it compiles are copied under `upcore/` (see `upcore/README.txt`). GitHub: spotUP/patina. Personal repo: act as GitHub user `spotUP`; never push or release without a separate owner go (D5). No AI attribution lines in commits. No emojis anywhere.
 
 ## Commands
 

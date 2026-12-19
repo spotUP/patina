@@ -4,7 +4,7 @@
 open:uterm and the rich UI's UP-Term row ran `NewShell "XCON:..."` with no FROM: the window was the AmigaDOS
 Shell, not vsh (no banner, no logo). The Claude row with no terminal open first opened that shell and then asked
 it for a Claude tab, so two tabs opened. patina/leaf.c is Amiga-only, so the host checks the wiring in its text
-(patina/act.c moved to dovetail with the window manager), as tests/test_agent_wiring.py does for the handler. The lines themselves (the vsh FROM
+(patina/act.c moved to winner with the window manager), as tests/test_agent_wiring.py does for the handler. The lines themselves (the vsh FROM
 script, CELLS, the menu item's program) are run by tests/test_tabprog.c and tests/test_keymap.c.
 """
 import re

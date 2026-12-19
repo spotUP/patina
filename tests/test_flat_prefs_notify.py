@@ -1,5 +1,5 @@
 """FLAT-PREFS-NOT-NOTIFIED: a flat switch written to ENV:Patina/prefs by any writer (not only a desk apply) must reach
-patina-flat. The window manager's prefs-file notify (now in Dovetail) ends in reload(), which must call
+patina-flat. The window manager's prefs-file notify (now in Winner) ends in reload(), which must call
 desk_dos_flat_sync(); this test checks that function, still in patina/desk_dos.c: it writes the running block only on a
 change, else starts patina-flat BOOT when a flat switch is on.
 Rig 10 (3.2, 2026-11-01): a direct prefs write with both flat keys on left patina-flat absent (flat=absent after 6 s)."""

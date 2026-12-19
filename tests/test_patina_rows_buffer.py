@@ -3,7 +3,7 @@
 
   python3 -I tests/test_patina_rows_buffer.py
 
-PATINA_ROWS was cut at 255 characters because patina/gui.c (and the old patina/menu.c, now in dovetail) each joined into a stack
+PATINA_ROWS was cut at 255 characters because patina/gui.c (and the old patina/menu.c, now in winner) each joined into a stack
 `char x[256]`. The buffer must be MN_ROWS_MAX (menu_core.h) and static (no big Amiga stack frame). Exit 1 otherwise."""
 import pathlib, re, sys
 

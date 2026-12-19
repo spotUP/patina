@@ -2,7 +2,7 @@
 """Flat, the stand-alone flat-look package (PFP-4): its package row and its addon drawer.
 
 Flat installs on a plain Workbench (needs-base "-": no UP-Term, so no vsh and no ENVARC:up-term in its scripts),
-into one drawer assigned as Flat: (SYS:Flat by default). The up-patina window-manager kit moved to dovetail."""
+into one drawer assigned as Flat: (SYS:Flat by default). The up-patina window-manager kit moved to winner."""
 import pathlib, re, sys, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
