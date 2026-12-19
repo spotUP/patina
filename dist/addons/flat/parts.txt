@@ -1,5 +1,5 @@
 # Which part of Files/install.dos installs each file of this archive (see dist/parts.txt).
-# Flat owns these paths alone: up-patina's parts.txt names none of them (tests/test_dist_addons_flat.py).
+# Flat owns these paths alone: upkg-winner's parts.txt names none of them (tests/test_dist_addons_flat.py).
 -               Install
 -               Install.info
 -               Uninstall

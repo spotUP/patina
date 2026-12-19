@@ -9,7 +9,7 @@ Needs no UP-Term: it installs on a plain Workbench. Install asks for one drawer 
 another), copies everything there and assigns it as Flat:. It adds a Flat block to S:Startup-Sequence before IPrefs
 (Assign Flat: to the drawer, then Flat:patina-flat BOOT; guarded: it runs only while the drawer holds patina-flat)
 and a Flat-Pens block to S:User-Startup (Flat:patina-flat PENS before LoadWB). It takes out the Patina-Flat and
-Patina-Pens blocks an up-patina 1.2 install left. up-winner (the Winner window manager) needs Flat and installs on top.
+Patina-Pens blocks an up-patina 1.2 install left. upkg-winner (the Winner window manager) needs Flat and installs on top.
 
 Uninstall (beside Install) stops patina-flat, takes both blocks out and deletes the files it copied. Your settings
 (ENVARC:Patina/prefs and your own themes in ENVARC:Patina/themes) stay.

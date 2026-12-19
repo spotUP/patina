@@ -42,7 +42,7 @@ int cx_menu_style(int general, int term_setting, int in_terminal, int fullscreen
  * (patina-menu). args is "menu <node>" (node empty =
  * root) or "viewer". *text is set to 1 when the program is the text one (it needs an XCON: window),
  * 0 for the graphical one (it opens its own). 0 when the kind is neither or it does not fit. patina-menu runs from dir,
- * patina-gui from gui_dir (PFP-15: desk_gui_dir, it lives in the up-flat package). */
+ * patina-gui from gui_dir (PFP-15: desk_gui_dir, it lives in the upkg-patina package). */
 int cx_menu_cmd(char *out, int cap, const char *dir, const char *gui_dir, int kind, const char *node, int style, int *text);
 
 /* 1 when the commodity installs a hotkey filter for this row. The terminal's own

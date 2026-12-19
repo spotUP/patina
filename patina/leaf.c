@@ -625,7 +625,7 @@ static int run_detached(const km_menu *m, const lf_ui *ui)
 }
 
 /* viewer: patina-gui by its full path, no shell and no PATH: from the directory this program was loaded from when
- * patina-gui is there, else from the up-flat package (Flat:, SYS:Flat), as the commodity does (desk_dos_gui_dir, PFP-15). */
+ * patina-gui is there, else from the upkg-patina package (Flat:, SYS:Flat), as the commodity does (desk_dos_gui_dir, PFP-15). */
 static int run_viewer(const km_menu *m, const lf_ui *ui)
 {
     char dir[128], gd[128], line[256];
