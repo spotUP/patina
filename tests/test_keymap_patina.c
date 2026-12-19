@@ -226,7 +226,7 @@ static void gui_quit_actions_parse(void)
             if (km.menu[i].kind == KA_GUI && !strcmp(km.menu[i].arg, "help") && !strcmp(km.menu[i].label, "Help"))
                 help_row++;
             if (km.menu[i].kind == KA_PATINA && !strcmp(km.menu[i].arg, "quit") &&
-                !strcmp(km.menu[i].label, "Quit Patina"))
+                !strcmp(km.menu[i].label, "Quit Winner"))
                 quit_row++;
         }
         CHECK_INT(help_bind, 1);
@@ -438,7 +438,7 @@ static void the_shipped_menu_has_learn_system_and_install_groups(void)
     check_row("learn.tutorial", KA_MENUID, "MENU_TUTORIAL");
     check_row("learn.help", KA_MENUID, "MENU_HELP_SLASH");
     check_row("learn.demo", KA_SLASH, "/demo");
-    check_row("learn.patinademo", KA_REXX, "address PATINA DEMO");
+    check_row("learn.patinademo", KA_REXX, "address WINNER DEMO");
     check_row("system.reboot", KA_DETACH, "Reboot");  /* run:Reboot opened an UP-Term window (A1200 2026-10-26) */
     CHECK_INT((int)lf_plan(KA_DETACH), (int)LF_DETACH);  /* detach: NIL: in and out, no window */
     check_row("system.workbench", KA_SLASH, "/screen workbench");
@@ -476,7 +476,7 @@ static void the_shipped_menu_has_learn_system_and_install_groups(void)
         for (i = 0; i < nn; i++) {
             keys += !strcmp(it[i].label, "Key bindings");
             demo += !strcmp(it[i].label, "Demo tour");
-            amdemo += !strcmp(it[i].label, "Patina demo");
+            amdemo += !strcmp(it[i].label, "Winner demo");
         }
         CHECK_INT(amdemo, 1);
         CHECK_INT(keys, 1);
@@ -1414,7 +1414,7 @@ static void drawn_menu_geometry_follows_the_font_and_screen(void)
     CHECK_INT(g.m.margin_y, 12);
 
     mg_header("", head, sizeof head);
-    CHECK_STR(head, "Patina");
+    CHECK_STR(head, "Winner");
     mg_header("apps", head, sizeof head);
     CHECK_STR(head, "Apps");
     mg_header("apps.tools", head, sizeof head);
@@ -1861,7 +1861,7 @@ static void flat_only_menu_keeps_the_flat_rows(void)
     CHECK(!mn_flat_row("settings.flatx") && !mn_flat_row("settings.general") && !mn_flat_row("style.terminal.theme") && !mn_flat_row("quit"));
     CHECK_INT(mn_row_needs(KA_SETTINGS, "settings.flat"), 0);
     CHECK(node_has("", "Settings", flat) && node_has("", "Help", flat) && node_has("", "Style", flat));
-    CHECK(!node_has("", "Apps", flat) && !node_has("", "Workbench", flat) && !node_has("", "Screens", flat) && !node_has("", "Quit Patina", flat));
+    CHECK(!node_has("", "Apps", flat) && !node_has("", "Workbench", flat) && !node_has("", "Screens", flat) && !node_has("", "Quit Winner", flat));
     CHECK(node_has("settings", "Flat Look", flat) && node_has("settings", "Theme Editor", flat));
     CHECK(!node_has("settings", "General", flat) && !node_has("settings", "Patina", flat));
     CHECK(node_has("style", "Patina theme", flat) && !node_has("style", "Terminal", flat));
@@ -2016,12 +2016,12 @@ static void a_failed_cache_write_is_its_own_stage_and_not_reported_as_died(void)
     ix_prog p = {0};
     char buf[1024];
     ix_prog_begin(&p);
-    ix_prog_note(&p, IX_ST_WRITE, "ENVARC:Patina/apps");
+    ix_prog_note(&p, IX_ST_WRITE, "ENVARC:Winner/apps");
     ix_prog_write_failed(&p);
     CHECK_INT(p.stage, IX_ST_WRITE_FAILED);
     CHECK(ix_prog_text(&p, 0, 0, buf, sizeof buf) > 0);
     CHECK(strstr(buf, "cache write failed") && strstr(buf, "stage: write failed") &&
-          strstr(buf, "path: ENVARC:Patina/apps") && !strstr(buf, "died"));
+          strstr(buf, "path: ENVARC:Winner/apps") && !strstr(buf, "died"));
 }
 
 static void ixw_poll(ix_watch *w, const ix_prog *p, int have, int alive, int want, const char *text)
@@ -2150,7 +2150,7 @@ static void stopped_and_write_failed_each_name_the_failure(void)
     ix_prog_stopped(&p);
     ixw_poll(&w, &p, 1, 0, IXW_FAILED, "Scan stopped at Work:Apps");
     ix_prog_begin(&p);
-    ix_prog_note(&p, IX_ST_WRITE, "ENVARC:Patina/apps");
+    ix_prog_note(&p, IX_ST_WRITE, "ENVARC:Winner/apps");
     ix_prog_write_failed(&p);
     ixw_poll(&w, &p, 1, 0, IXW_FAILED, "Scan could not save the list");
 }
