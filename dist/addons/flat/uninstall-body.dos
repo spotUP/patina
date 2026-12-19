@@ -12,10 +12,7 @@ EndIf
 If EXISTS "$flatdir/patina-flat"
   Delete >NIL: T:Startup-Sequence.up-term T:User-Startup.up-term QUIET
   "$flatdir/patina-flat" SSBLOCK DEL Flat S:Startup-Sequence
-  If EXISTS T:Startup-Sequence.up-term
-    Copy T:Startup-Sequence.up-term S:Startup-Sequence CLONE QUIET
-    Delete >NIL: T:Startup-Sequence.up-term QUIET
-  EndIf
+; @include dist/common/copy-startup-sequence.dos
   If EXISTS S:User-Startup
     "$flatdir/patina-flat" SSBLOCK DEL Flat-Pens S:User-Startup
     If EXISTS T:User-Startup.up-term
