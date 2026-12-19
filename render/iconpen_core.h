@@ -59,6 +59,10 @@ typedef struct ip_ops {
      * pen is not retried: the pen is marked refused and ip_holder_verify no longer probes it (no failed exclusive ObtainPen per tick)
      * until the holder is forgotten or released (screen reopen, new depth, hold off). */
     int (*is_shared)(void *ctx, int pen);
+    /* LIST-ROW-PEN-DRIFT: optional, 0 = absent (pens 0-3 by number). Puts the pen map of the palette.prefs bytes into the current
+     * screen's DrawInfo and fills src[i] = the file pen whose colour live pen i takes (ipd_live_pen_map). */
+    void (*pen_map)(void *ctx, const unsigned char *pal, long len, int depth, int src[4]);
+    int pens31;     /* 1 = below 3.2: the map is the 3.1-safe desktop one the palette file holds there (desk_start_file_pens) */
 } ip_ops;
 
 typedef struct ip_holder {
@@ -139,7 +143,8 @@ int ip_sync_decide(const ip_holder *h, int hold, const void *screen, int depth);
 /* One sync of the screen follow path (patina/iconpen_dos.c pens_sync; the caller holds the public screen list):
  * ip_holder_verify, ip_sync_decide, then RELEASE: ip_holder_release; OBTAIN (a new Workbench screen or depth): o->theme,
  * ip_colours + ip_holder_obtain, then the live role pens the new screen needs (desk_live_follow at `planes`, FLAT-PENS47-RESET
- * cause 1: a reopened screen starts with graphics-default pens 4-7) through o->set_rgb. Returns the action taken. */
+ * cause 1: a reopened screen starts with graphics-default pens 4-7) through o->set_rgb. Pens 0-3 go with the theme's pen map
+ * (o->pen_map), so each role colour sits on the pen the live DrawInfo names for the role. Returns the action taken. */
 /* S32-PEN-EPOCH-LEAK: whether a sync changed the identity of the screen the pens live on (the epoch other clients compare).
  * old_screen = the holder's screen before the sync, new_screen = the Workbench screen now, act = the ip_sync result, lost = 1
  * when ip_holder_verify found our exclusive pens freed on the same address (a reopen: the ColorMap was rebuilt). 1 when the

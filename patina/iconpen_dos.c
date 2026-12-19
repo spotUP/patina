@@ -132,6 +132,27 @@ static void pen_set_rgb(void *ctx, int pen, uc_u32 rgb)
         SetRGB32(c->vp, (ULONG)pen, ip_scale32((unsigned)(rgb >> 16)), ip_scale32((unsigned)(rgb >> 8)), ip_scale32((unsigned)rgb));
 }
 
+int ipd_live_pen_map(struct Screen *scr, const unsigned char *pal, long len, int depth, int src[4])
+{
+    struct DrawInfo *dri = GetScreenDrawInfo(scr);
+    int mapped;
+    if (!dri)
+        return 0;
+    Forbid();
+    mapped = desk_live_pen_map(pal, len, depth, dri->dri_Pens, (int)dri->dri_NumPens);
+    Permit();
+    desk_live_pen_src(pal, len, depth, dri->dri_Pens, (int)dri->dri_NumPens, src);
+    FreeScreenDrawInfo(scr, dri);
+    return mapped;
+}
+
+static void pen_map(void *ctx, const unsigned char *pal, long len, int depth, int src[4])
+{
+    pen_ctx *c = (pen_ctx *)ctx;
+    if (c->sc)
+        ipd_live_pen_map(c->sc, pal, len, depth, src);
+}
+
 static long pen_theme_read(void *ctx, const char *path, char *buf, long cap)
 {
     BPTR f = Open((STRPTR)path, MODE_OLDFILE);
@@ -386,6 +407,8 @@ static void pens_sync(ipd_rec *r)
     o.theme = pens_theme_cached;
     o.set_rgb = pen_set_rgb;
     o.theme_ready = pens_theme_ready;
+    o.pen_map = pen_map;
+    o.pens31 = IntuitionBase->LibNode.lib_Version < 47;
     o.ctx = &c;
     memset(&c, 0, sizeof c);
     c.r = r;
