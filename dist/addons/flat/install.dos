@@ -64,12 +64,9 @@ If NOT EXISTS S:Startup-Sequence.before-Flat
   EndIf
 EndIf
 Flat:patina-flat SSBLOCK DEL Patina-Flat S:Startup-Sequence
+; @include dist/common/copy-startup-sequence.dos
 If EXISTS T:Startup-Sequence.up-term
-  Copy T:Startup-Sequence.up-term S:Startup-Sequence CLONE QUIET
-  If WARN
-    Quit 20
-  EndIf
-  Delete >NIL: T:Startup-Sequence.up-term QUIET
+  Quit 20
 EndIf
 If EXISTS S:User-Startup
   Flat:patina-flat SSBLOCK DEL Patina-Pens S:User-Startup
@@ -91,12 +88,9 @@ If ERROR
   Echo "Flat: S:Startup-Sequence has no IPrefs line: the Flat block was NOT added."
   Echo >ENV:UPTSSFAILFLAT ""
 EndIf
+; @include dist/common/copy-startup-sequence.dos
 If EXISTS T:Startup-Sequence.up-term
-  Copy T:Startup-Sequence.up-term S:Startup-Sequence CLONE QUIET
-  If WARN
-    Quit 20
-  EndIf
-  Delete >NIL: T:Startup-Sequence.up-term QUIET
+  Quit 20
 EndIf
 ; PENS-BEFORE-LISTER (S92e): a marked block at the end of S:User-Startup (after IPrefs, before LoadWB) runs
 ; "patina-flat PENS": it opens the Workbench screen and lets the running patina-flat's icon pen holder take its

@@ -34,6 +34,124 @@ EndIf
 Delete >NIL: UPTREAL:bin/patina-flat UPTREAL:bin/patina-icons UPTREAL:bin/patina-gui QUIET
 Delete >NIL: UPTREAL:Patina/Themes UPTREAL:Patina/Icons ALL QUIET FORCE
 Delete >NIL: UPTREAL:Patina QUIET
+; HAND-OVER from Amarchy, Patina's name up to UP-Term 1.1: its programs, icons, data and startup blocks go, or both
+; would run and answer the same keys. The running one first, by ARexx only: its command line knows no QUIT and
+; would start it instead. No port or no RexxMast: rx fails, nothing to stop.
+If EXISTS UPTREAL:bin/Amarchy
+  If EXISTS SYS:Rexxc/rx
+    SYS:Rexxc/rx >NIL: "ADDRESS AMARCHY 'QUIT'"
+  EndIf
+EndIf
+; the blocks, by the base's unstartup.sh (it knows both the ";BEGIN UP-Term <name>" and the ";BEGIN <name>" form)
+If EXISTS ENVARC:up-term/unstartup.sh
+  Search >NIL: S:User-Startup "Amarchy"
+  If NOT WARN
+    Delete >NIL: T:User-Startup.up-term QUIET
+    UP-Term:bin/vsh ENVARC:up-term/unstartup.sh "Amarchy" S:User-Startup
+    If EXISTS T:User-Startup.up-term
+      Copy T:User-Startup.up-term S:User-Startup CLONE QUIET
+      If WARN
+        Quit 20
+      EndIf
+      Delete >NIL: T:User-Startup.up-term QUIET
+    EndIf
+  EndIf
+  Search >NIL: S:User-Startup "Amarchy index"
+  If NOT WARN
+    Delete >NIL: T:User-Startup.up-term QUIET
+    UP-Term:bin/vsh ENVARC:up-term/unstartup.sh "Amarchy index" S:User-Startup
+    If EXISTS T:User-Startup.up-term
+      Copy T:User-Startup.up-term S:User-Startup CLONE QUIET
+      If WARN
+        Quit 20
+      EndIf
+      Delete >NIL: T:User-Startup.up-term QUIET
+    EndIf
+  EndIf
+  Search >NIL: S:User-Startup "Amarchy-Flat"
+  If NOT WARN
+    Delete >NIL: T:User-Startup.up-term QUIET
+    UP-Term:bin/vsh ENVARC:up-term/unstartup.sh "Amarchy-Flat" S:User-Startup
+    If EXISTS T:User-Startup.up-term
+      Copy T:User-Startup.up-term S:User-Startup CLONE QUIET
+      If WARN
+        Quit 20
+      EndIf
+      Delete >NIL: T:User-Startup.up-term QUIET
+    EndIf
+  EndIf
+  Search >NIL: S:User-Startup "Amarchy-Pens"
+  If NOT WARN
+    Delete >NIL: T:User-Startup.up-term QUIET
+    UP-Term:bin/vsh ENVARC:up-term/unstartup.sh "Amarchy-Pens" S:User-Startup
+    If EXISTS T:User-Startup.up-term
+      Copy T:User-Startup.up-term S:User-Startup CLONE QUIET
+      If WARN
+        Quit 20
+      EndIf
+      Delete >NIL: T:User-Startup.up-term QUIET
+    EndIf
+  EndIf
+  Search >NIL: S:Startup-Sequence "Amarchy-Flat"
+  If NOT WARN
+    Delete >NIL: T:Startup-Sequence.up-term QUIET
+    UP-Term:bin/vsh ENVARC:up-term/unstartup.sh "Amarchy-Flat" S:Startup-Sequence
+; @include dist/common/copy-startup-sequence.dos
+    If EXISTS T:Startup-Sequence.up-term
+      Quit 20
+    EndIf
+  EndIf
+EndIf
+Delete >NIL: SYS:WBStartup/Amarchy.info SYS:WBStartup/amarchy-index.info QUIET
+Delete >NIL: UPTREAL:bin/Amarchy UPTREAL:bin/amarchy-menu UPTREAL:bin/amarchy-gui UPTREAL:bin/amarchy-index QUIET
+Delete >NIL: UPTREAL:bin/amarchy-flat UPTREAL:bin/amarchy-icons QUIET
+Delete >NIL: UPTREAL:Amarchy/Themes UPTREAL:Amarchy/Icons ALL QUIET FORCE
+Delete >NIL: UPTREAL:Amarchy QUIET
+; its settings move to Patina's drawer, unless Patina already has settings of its own (then the old drawer stays). The
+; keys of prefs carry the program's name. Caches and crash markers are left behind: Patina writes its own.
+If EXISTS ENVARC:Amarchy
+  If NOT EXISTS ENVARC:Patina/prefs
+    If NOT EXISTS ENVARC:Patina/bar.conf
+      If EXISTS UPTREAL:bin/sed
+        ; sed (ixemul) goes about 20000 bytes deep here: on the 16384-byte default it wrote below its stack,
+        ; into ixemul.library when that lay there (the reset loop after the old program quit)
+        Stack 262144
+        MakeDir >NIL: ENVARC:Patina ENV:Patina
+        Copy ENVARC:Amarchy ENVARC:Patina ALL CLONE QUIET
+        If WARN
+          Quit 20
+        EndIf
+        Delete >NIL: ENVARC:Patina/apps ENVARC:Patina/apps.tmp ENVARC:Patina/icons ENVARC:Patina/icons.tmp QUIET
+        Delete >NIL: ENVARC:Patina/flat-starting ENVARC:Patina/pending-revert ENVARC:Patina/pending-revert.d ALL QUIET FORCE
+        If EXISTS ENVARC:Amarchy/prefs
+          UPTREAL:bin/sed >ENVARC:Patina/prefs -e "s/amarchy/patina/g" -e "s/Amarchy/Patina/g" ENVARC:Amarchy/prefs
+          ; sed's own error code is below WARN: an empty result is what tells
+          Search >NIL: ENVARC:Patina/prefs "a"
+          If WARN
+            Delete >NIL: ENVARC:Patina/prefs QUIET
+            Echo "Patina: ENVARC:Amarchy/prefs could not be read."
+            Quit 20
+          EndIf
+        EndIf
+        If EXISTS ENVARC:Amarchy/bar.conf
+          UPTREAL:bin/sed >ENVARC:Patina/bar.conf -e "s/amarchy/patina/g" -e "s/Amarchy/Patina/g" ENVARC:Amarchy/bar.conf
+          ; sed's own error code is below WARN: an empty result is what tells
+          Search >NIL: ENVARC:Patina/bar.conf "a"
+          If WARN
+            Delete >NIL: ENVARC:Patina/bar.conf QUIET
+            Echo "Patina: ENVARC:Amarchy/bar.conf could not be read."
+            Quit 20
+          EndIf
+        EndIf
+        Copy ENVARC:Patina ENV:Patina ALL CLONE QUIET
+        If WARN
+          Quit 20
+        EndIf
+        Delete >NIL: ENVARC:Amarchy ENV:Amarchy ALL QUIET FORCE
+      EndIf
+    EndIf
+  EndIf
+EndIf
 ; Patina (the Super-key commodity), patina-menu (the quick menu its keys start), the app index, the notifier and
 ; AmTile. patina-gui, patina-flat and patina-icons come with Flat.
 ; man patina (the base ships no Patina page since the split)
