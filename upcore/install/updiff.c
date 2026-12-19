@@ -111,6 +111,8 @@ typedef struct {
     int nh;
 } ud_out;
 
+#define UD_PATTERN "#?()[]|~%'"   /* what Copy and Delete read as a pattern in a name */
+
 /* buf = a b c ... joined (0 for the ones not used); 0 when they do not fit */
 static int join(char *buf, size_t n, const char *a, const char *b, const char *c, const char *d,
                 const char *e, const char *f, const char *g, const char *h)
@@ -126,6 +128,19 @@ static int join(char *buf, size_t n, const char *a, const char *b, const char *c
         k += m;
     }
     buf[k] = 0;
+    return 1;
+}
+
+/* s onto o->line, AmigaDOS pattern characters escaped with '; 0 when it does not fit */
+static int add_escaped(ud_out *o, const char *s)
+{
+    size_t k = strlen(o->line);
+    for (; *s; s++) {
+        if (k + 3 > sizeof(o->line)) return 0;
+        if (strchr(UD_PATTERN, *s)) o->line[k++] = '\'';
+        o->line[k++] = *s;
+    }
+    o->line[k] = 0;
     return 1;
 }
 
@@ -159,7 +174,21 @@ static void emit_copy(ud_out *o, ud_result *r, ud_part *p, const char *kit, cons
         memcpy(o->madedir[pi], rest, (size_t)(s - rest));
         o->madedir[pi][s - rest] = 0;
     }
-    if (join(line, sizeof(o->line), "Copy \"", kit, (k && kit[k - 1] != ':' && kit[k - 1] != '/') ? "/" : "",
+    if (strpbrk(rest, UD_PATTERN)) {
+        /* Copy refuses a destination name with a pattern in it ("Wildcard destination invalid",
+         * A1200 2026-12-19: bin/[): escape the source and copy into the drawer */
+        if (!join(line, sizeof(o->line), "Copy \"", kit, (k && kit[k - 1] != ':' && kit[k - 1] != '/') ? "/" : "",
+                  0, 0, 0, 0, 0) ||
+            !add_escaped(o, path) || strlen(line) + strlen(p->drawer) + strlen(rest) + 32 > sizeof(o->line))
+            return;
+        strcat(line, "\" \"UP-Term:");
+        strcat(line, p->drawer);
+        if (s) {
+            strcat(line, "/");
+            strncat(line, rest, (size_t)(s - rest));
+        }
+        strcat(line, "\" CLONE QUIET");
+    } else if (join(line, sizeof(o->line), "Copy \"", kit, (k && kit[k - 1] != ':' && kit[k - 1] != '/') ? "/" : "",
              path, "\" \"UP-Term:", p->drawer, "/", 0) &&
         strlen(line) + strlen(rest) + 16 < sizeof(o->line)) {
         strcat(line, rest);
@@ -174,9 +203,30 @@ static void emit_delete(ud_out *o, ud_part *p, const char *rest)
     char *line = o->line;
     if (!join(line, sizeof(o->line), "If EXISTS \"UP-Term:", p->drawer, "/", rest, "\"", 0, 0, 0)) return;
     say(o, p, line);
-    join(line, sizeof(o->line), "  Delete \"UP-Term:", p->drawer, "/", rest, "\" QUIET", 0, 0, 0);
-    say(o, p, line);
+    /* the name is escaped for Delete only: If EXISTS takes it as it is */
+    if (join(line, sizeof(o->line), "  Delete \"UP-Term:", p->drawer, "/", 0, 0, 0, 0, 0) && add_escaped(o, rest) &&
+        strlen(line) + 8 < sizeof(o->line)) {
+        strcat(line, "\" QUIET");
+        say(o, p, line);
+    }
     say(o, p, "EndIf");
+}
+
+/* does a copy part of the new kit still put rest into this UP-Term: drawer? Two parts may
+ * deliver the same file (coreutils and userland both did): when one stops, the file stays.
+ * shortcut: the installed copy may be the dropped part's version, recopy it if two parts ever
+ * carry different builds of one file. */
+static int still_delivered(ud_out *o, const ud_result *r, const ud_list *b, const char *drawer, const char *rest)
+{
+    int i, k;
+    for (k = 0; k < r->nparts; k++) {
+        const ud_part *p = &r->part[k];
+        if (!p->copy || strcmp(p->drawer, drawer)) continue;
+        if (!join(o->line, sizeof(o->line), p->from, "/", rest, 0, 0, 0, 0, 0)) continue;
+        for (i = 0; i < b->n; i++)
+            if (!strcmp(b->l[i].path, o->line)) return 1;
+    }
+    return 0;
 }
 
 /* the handed path (index) that path is or is below, -1 for none */
@@ -302,7 +352,7 @@ int ud_compare(char *oldtext, char *newtext, const char *kit, ud_result *r, ud_e
                 const char *rest = below(l->path, o->oldfrom[k]);
                 ud_part q = *p;
                 strcpy(q.drawer, o->olddrawer[k]);
-                if (rest) emit_delete(o, &q, rest);
+                if (rest && !still_delivered(o, r, &b, q.drawer, rest)) emit_delete(o, &q, rest);
                 p->run = 1;
             } else
                 p->run = 1;      /* a step part: its input set changed */

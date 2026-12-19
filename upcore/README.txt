@@ -14,3 +14,5 @@ render/amiga_render.h.
 config/app_names.h, config/amconf_core.[ch], config/amconf_keys.c, prefs/prefs_core.[ch],
 prefs/settings_def.[ch] re-copied from UP-Term split/prefs-keys (prefs split: owner tag per key, merge-save,
 WM keys in ENV(ARC):Winner/prefs). Patina builds -DAMCONF_OWN=5 (look and shared keys only).
+config/amconf_dos.c (reads with requesters off, PFP-18) and install/updiff.c (pattern characters escaped,
+files kept when another copy part delivers them) re-copied from UP-Term main at 2282a6a9.
