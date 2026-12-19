@@ -5,6 +5,7 @@
 #include "config/amconf_core.h"
 #include "../patina/leaf.h"
 #include "prefs/settings_def.h"
+#include "../render/gthemes_core.h"
 #include "prefs/prefs_ui.h"
 #include "harness.h"
 #include "memfs.h"
@@ -189,8 +190,15 @@ static void test_lf_setting_term_theme(void)
     CHECK_INT(lf_setting_set_colour(&io, pal, 5, "#aa11BB", &failed), LF_SET_OK);
     lf_palette_hex(&io, 5, hex);
     CHECK_STR(hex, "AA11BB");
-    CHECK(strstr(mf_get(&m, "ENVARC:Patina/themes/nord.theme"), "term_palette") != 0);
+    CHECK(strstr(mf_get(&m, "ENVARC:Patina/themes/nord.theme"), "term_palette = 05,AA11BB\n") != 0);
     CHECK(strstr(mf_get(&m, "ENV:up-term/theme-active"), "5,AA11BB") != 0);
+    /* a shorter list than the one before it: the rest of the old text must not follow it */
+    CHECK_INT(lf_setting_set_colour(&io, pal, 4, "0011ee", &failed), LF_SET_OK);
+    CHECK(strstr(mf_get(&m, "ENVARC:Patina/themes/nord.theme"), "term_palette = 04,0011EE,05,AA11BB\n") != 0);
+    CHECK_INT(gt_term_set(io.read, io.fs, "nord", "term_palette", 5, ""), GT_TERM_OK);
+    CHECK(strstr(mf_get(&m, "ENVARC:Patina/themes/nord.theme"), "term_palette = 04,0011EE\n") != 0);
+    CHECK_INT(gt_term_set(io.read, io.fs, "nord", "term_palette", 5, "aa11bb"), GT_TERM_OK);
+    CHECK_INT(gt_term_set(io.read, io.fs, "nord", "term_palette", 4, ""), GT_TERM_OK);
     CHECK_INT(lf_setting_set_colour(&io, cur, SD_PICK_CUSTOM, "ff0000", &failed), LF_SET_OK);
     CHECK(strstr(mf_get(&m, "ENV:up-term/theme-active"), "cursor-color = FF0000") != 0);
     CHECK_STR(mf_get(&m, UP), before);

@@ -3829,11 +3829,14 @@ int gt_term_set(gt_read_fn rd, const prefs_fs *fs, const char *gtheme, const cha
     if (entry >= 0) {
         uc_u32 pal[16];
         uc_u32 rgb;
+        long n;
         gt_model_term_get(&gt_tmodel, key, val, sizeof val);
         upconf_palette_parse(val, pal);
         pal[entry] = *hex && prefs_hex_parse(hex, &rgb) ? 0x01000000UL | rgb : 0;
-        if (upconf_palette_str(pal, val, sizeof val) < 0)
+        n = upconf_palette_str(pal, val, sizeof val - 1);
+        if (n < 0)
             return GT_TERM_FAIL;
+        val[n] = 0;     /* upconf_palette_str does not end the string */
     } else {
         snprintf(val, sizeof val, "%s", hex);
     }
