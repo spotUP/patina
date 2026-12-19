@@ -31,6 +31,13 @@ class PatinaAddOn(unittest.TestCase):
             code = line.strip()
             if not re.match(r'(Copy\s|Echo\s*>)', code) or 'ENV:UPTCHECK' in code:
                 continue
+            if code == 'Copy T:Startup-Sequence.up-term S:Startup-Sequence CLONE QUIET':
+                # dist/common/copy-startup-sequence.dos: a failed write leaves the T: file, and that is what the caller checks
+                end = next(j for j in range(i, len(lines)) if lines[j].strip() == 'UnSet upssheld')
+                self.assertEqual([l.strip() for l in lines[end + 1:end + 5]],
+                                 ['EndIf', 'If EXISTS T:Startup-Sequence.up-term', 'Quit 20', 'EndIf'])
+                writes += 1
+                continue
             writes += 1
             ind = line[:len(line) - len(line.lstrip())]
             after = [l for l in lines[i + 1:i + 9] if not re.match(r'\s*(Assign >NIL: \w+:|;.*)$', l)]

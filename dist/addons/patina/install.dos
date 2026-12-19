@@ -96,12 +96,9 @@ If EXISTS ENVARC:up-term/unstartup.sh
   If NOT WARN
     Delete >NIL: T:Startup-Sequence.up-term QUIET
     UP-Term:bin/vsh ENVARC:up-term/unstartup.sh "Amarchy-Flat" S:Startup-Sequence
+; @include dist/common/copy-startup-sequence.dos
     If EXISTS T:Startup-Sequence.up-term
-      Copy T:Startup-Sequence.up-term S:Startup-Sequence CLONE QUIET
-      If WARN
-        Quit 20
-      EndIf
-      Delete >NIL: T:Startup-Sequence.up-term QUIET
+      Quit 20
     EndIf
   EndIf
 EndIf

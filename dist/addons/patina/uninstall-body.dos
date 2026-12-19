@@ -8,10 +8,7 @@ If EXISTS ENVARC:up-term/unstartup.sh
   If EXISTS S:Startup-Sequence
     Delete >NIL: T:Startup-Sequence.up-term QUIET
     UP-Term:bin/vsh ENVARC:up-term/unstartup.sh Patina-Flat S:Startup-Sequence
-    If EXISTS T:Startup-Sequence.up-term
-      Copy T:Startup-Sequence.up-term S:Startup-Sequence CLONE QUIET
-      Delete >NIL: T:Startup-Sequence.up-term QUIET
-    EndIf
+; @include dist/common/copy-startup-sequence.dos
   EndIf
   ; the Patina-Pens block of S:User-Startup (patina-flat PENS before LoadWB, S92e)
   If EXISTS S:User-Startup
