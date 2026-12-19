@@ -1384,6 +1384,29 @@ static double wcag(uc_u32 a, uc_u32 b)
     return x > y ? (x + 0.05) / (y + 0.05) : (y + 0.05) / (x + 0.05);
 }
 
+/* DEEP-BACKDROP wiring (desk_dos.c is Amiga-only): Picasso96 keeps 4, the bytes per pixel, in BitMap.Depth of a 24 bit screen, so every
+ * tile write (a pick, the own backdrop, Patina start) asks dk_tile_depth, which reads GetBitMapAttr */
+static void test_backdrop_tile_depth_wired(void)
+{
+    static unsigned char src[400000];
+    long n = slurp("patina/desk_dos.c", src, sizeof src - 1);
+    char *f, *p;
+    int picks = 0;
+    CHECK_INT(n > 0, 1);
+    if (n <= 0)
+        return;
+    src[n] = 0;
+    f = strstr((char *)src, "static int dk_tile_depth(void)\n{");
+    CHECK_INT(f != 0 && (p = strstr(f, "BMA_DEPTH")) != 0 && p < strstr(f, "\n}\n"), 1);
+    for (p = (char *)src; (p = strstr(p, "desk_wbpattern_pick(th, ")) != 0; p++, picks++)
+        CHECK_INT(!strncmp(p, "desk_wbpattern_pick(th, dk_tile_depth(), ", 41), 1);
+    CHECK_INT(picks, 2);
+    f = strstr((char *)src, "int desk_dos_start_apply(void)\n{");
+    p = f ? strstr(f, "plan = desk_start_plan(") : 0;
+    f = f ? strstr(f, "depth = dk_tile_depth();") : 0;
+    CHECK_INT(f != 0 && p != 0 && f < p, 1);
+}
+
 /* DEEP-BACKDROP: the desktop was black in every theme on a 24 bit screen: tile pens 4-7 land behind the end of its 32 colour ColorMap */
 static void test_backdrop_not_black_on_deep_screens(void)
 {
@@ -2748,6 +2771,7 @@ void suite_desk(void)
     test_desk_wbpattern();
     test_desk_wbpattern_no_dots();
     test_backdrop_not_black_on_deep_screens();
+    test_backdrop_tile_depth_wired();
     test_desk_wbpattern_keeps_pictures();
     test_desk_wbpattern_ask();
     test_desk_dopus_picture_parse();

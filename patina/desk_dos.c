@@ -174,6 +174,25 @@ static int dk_screen_depth(void)
     return d;
 }
 
+/* DEEP-BACKDROP: the depth the backdrop tile's pen is chosen for. Picasso96 keeps the bytes per pixel in BitMap.Depth (4 on a 24 bit
+ * Workbench, measured), so only GetBitMapAttr tells a deep screen; up to 8 planes the depth stays dk_screen_depth's */
+static int dk_tile_depth(void)
+{
+    struct IntuitionBase *IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 39);
+    struct GfxBase *GfxBase = (struct GfxBase *)OpenLibrary((STRPTR)"graphics.library", 39);
+    struct Screen *scr = IntuitionBase && GfxBase ? ipd_lock_wb_screen() : 0;
+    int d = 0;
+    if (scr) {
+        d = (int)GetBitMapAttr(scr->RastPort.BitMap, BMA_DEPTH);
+        UnlockPubScreen(0, scr);
+    }
+    if (GfxBase)
+        CloseLibrary((struct Library *)GfxBase);
+    if (IntuitionBase)
+        CloseLibrary((struct Library *)IntuitionBase);
+    return d > 8 ? d : dk_screen_depth();
+}
+
 /* publish one part: a work copy for the editor, then the editor (its USE writes the ENV: file). Writing the ENV: file
  * here as well made IPrefs open it on the change notice while the editor wrote it: "Error accessing file
  * ENV:Sys/Pointer.prefs, object is in use" (Program Error of SYS:Prefs/Pointer). */
@@ -850,7 +869,7 @@ static int dk_apply(const gtheme *th, char *why, int cap)
     }
     if (mask & (1u << DT_WBPATTERN)) {
         plen = dk_read("ENV:Sys/wbpattern.prefs", prev, sizeof prev);
-        len = desk_wbpattern_pick(th, depth, plen > 0 ? prev : 0, plen > 0 ? plen : 0, dk_pic_keep(prev, plen), buf, sizeof buf);
+        len = desk_wbpattern_pick(th, dk_tile_depth(), plen > 0 ? prev : 0, plen > 0 ? plen : 0, dk_pic_keep(prev, plen), buf, sizeof buf);
         ok &= dk_put("WBPattern", DK_WORK "/wbpattern.prefs", buf, len); /* dk_editor waits for IPrefs */
     }
     if ((mask & (1u << DT_POINTER)) && !dk_pointer_editor_ok()) {
@@ -1230,9 +1249,10 @@ static int dk_flat_pens(const gtheme *th)
     len = dk_palette_base(restore, pens, depth, buf, sizeof buf);
     UnLock(CreateDir((STRPTR)DK_WORK));
     if ((own || theme) && len > 0) {
+        int tdepth = dk_tile_depth();
         dk_flat_backdrop_take(buf, len);
         wlen = theme ? desk_palette_theme(buf, len, th, depth, flat, out, sizeof out)
-                     : desk_palette_set_rgb(buf, len, desk_backdrop_screen_pen(th->light, depth), depth, desk_backdrop_own_rgb(th, depth), out, sizeof out);
+                     : desk_palette_set_rgb(buf, len, desk_backdrop_screen_pen(th->light, tdepth), depth, desk_backdrop_own_rgb(th, tdepth), out, sizeof out);
         if (wlen > 0) {
             if (wlen != len || memcmp(buf, out, wlen))
                 sync = 1;
@@ -1264,7 +1284,7 @@ static int dk_flat_pens(const gtheme *th)
         dk_live_want = -1;
     if (own) {
         plen = dk_read("ENV:Sys/wbpattern.prefs", prev, sizeof prev);
-        wlen = desk_wbpattern_pick(th, depth, plen > 0 ? prev : 0, plen > 0 ? plen : 0, dk_pic_keep(prev, plen), out, sizeof out);
+        wlen = desk_wbpattern_pick(th, dk_tile_depth(), plen > 0 ? prev : 0, plen > 0 ? plen : 0, dk_pic_keep(prev, plen), out, sizeof out);
         if (wlen > 0 && (wlen != plen || memcmp(out, prev, wlen)))
             dk_put("WBPattern", DK_WORK "/wbpattern.prefs", out, wlen);
     } else if (restore && taken) {
@@ -2260,9 +2280,7 @@ int desk_dos_start_apply(void)
     if (!mask && !flat)
         return 0;
     gt_dos_load_current(&th);
-    depth = dk_screen_depth();
-    if (depth > 3)
-        depth = 3;
+    depth = dk_tile_depth();   /* the tile's pen only; desk_wbpattern limits the tile itself to 3 planes */
     if (dk_read(DK_WBB_PREV, sv, 2) == 1)
         saved = sv[0] - '0';
     if (dk_read(DK_WBG_PREV, sv, 2) == 1)
