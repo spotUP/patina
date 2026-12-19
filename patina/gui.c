@@ -1689,6 +1689,28 @@ static void term_flush_now(void)
     lf_term_flush(gt_dos_io());
 }
 
+/* The next message event_loop may act on, unlinked when take is set; 0 when there is none. While a resize is pending the
+ * keys stay in the port: the rows on screen are not yet the ones they act on. They are read in order after its
+ * IDCMP_CHANGEWINDOW, by whichever mode runs then; closing the window discards them. */
+static struct IntuiMessage *msg_next(gui *g, int take)
+{
+    struct MsgPort *mp = g->win->UserPort;
+    struct Node *n;
+    ULONG cls;
+    Disable();      /* as GetMsg does */
+    for (n = mp->mp_MsgList.lh_Head; n->ln_Succ; n = n->ln_Succ) {
+        cls = ((struct IntuiMessage *)n)->Class;
+        if (!g->await || (cls != IDCMP_VANILLAKEY && cls != IDCMP_RAWKEY))
+            break;
+    }
+    if (!n->ln_Succ)
+        n = 0;
+    else if (take)
+        Remove(n);
+    Enable();
+    return (struct IntuiMessage *)n;
+}
+
 /* Runs until g->stop (this mode is done) or g->quit (the window goes). */
 static void event_loop(gui *g)
 {
@@ -1700,7 +1722,9 @@ static void event_loop(gui *g)
         ULONG jm = job_on ? jb_sigmask() : 0;       /* every mode: a nested one must not starve the job */
         ULONG pm = mo_srv_port ? 1UL << mo_srv_port->mp_SigBit : 0;
         ULONG tm = term_deb_ok > 0 ? pt_sigmask(&term_deb) : 0;
-        ULONG got = Wait((1UL << g->win->UserPort->mp_SigBit) | SIGBREAKF_CTRL_C | SIGBREAKF_CTRL_F | jm | pm | tm);
+        ULONG mask = (1UL << g->win->UserPort->mp_SigBit) | SIGBREAKF_CTRL_C | SIGBREAKF_CTRL_F | jm | pm | tm;
+        /* messages another loop left in the port have no signal any more: never sleep on them */
+        ULONG got = msg_next(g, 0) ? SetSignal(0, mask) & mask : Wait(mask);
         if (tm && pt_fired(&term_deb, got))
             lf_term_flush(gt_dos_io());
         /* S87: Patina quits while a menu or editor is open: the server must end, whatever exit_ok would ask */
@@ -1715,7 +1739,7 @@ static void event_loop(gui *g)
             g->quit = g->stop = 1;
             break;
         }
-        while (!g->stop && (im = (struct IntuiMessage *)GetMsg(g->win->UserPort)) != 0) {
+        while (!g->stop && (im = msg_next(g, 1)) != 0) {
             ULONG cls = im->Class;
             UWORD code = im->Code, qual = im->Qualifier;
             WORD mx = im->MouseX, my = im->MouseY;
