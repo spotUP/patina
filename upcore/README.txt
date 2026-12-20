@@ -5,8 +5,7 @@ install/upupdate.c, install/updiff.[ch], tty/cpucheck.c, tty/bmsg.[ch] added fro
 main at 257e54e8 (the kit's upupdate).
 copper/, claude/util.[ch], install/fssm.h and install/hardvol.[ch] went with the window manager
 to winner (flat-repo split step 4); the copper bar band lives there now.
-tests/data/flat_glyph_golden.inc is newer here than in vtcon (Patina a746c2a, thin close cross);
-keep it on re-copy until vtcon takes it.
+tests/data/flat_glyph_golden.inc is Patina's own (tests/test_flat_core_patina.c); UP-Term has no copy.
 config/upconf.h, config/upconf_rows.c, handler/menu_ids.h, handler/slash.c, prefs/prefs_core.[ch],
 prefs/prefs_ui.h, prefs/settings_def.[ch] re-copied from vtcon main at 65d19a6b (PFP-8, scroll-mode setting).
 Still older than vtcon main (non-contract, left as is): engine/vtengine.h,
