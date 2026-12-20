@@ -159,18 +159,17 @@ void gt_dos_preview_model(const gt_model *m)
     long n = gt_model_save_text(m, buf, (long)sizeof buf);
     int t;
     gtheme th;
-    if (n > 0 && (t = gt_term_text(buf, n, m->name, text, (int)sizeof text)) > 0)
-        gt_dos_term_put(text, t);
     gt_model_to_v1(m, &th);
     th.model = (gt_model *)m;
     desk_preview_theme(&th);
     desk_dos_flat_preview(&th);
+    if (n > 0 && (t = gt_term_text(buf, n, m->name, text, (int)sizeof text)) > 0)
+        gt_dos_term_put(text, t);   /* after the pens, as in gt_dos_apply_saved */
 }
 
 void gt_dos_preview_send(const char *name)
 {
     char cur[GT_NAME];
-    gt_dos_term_send(name);
     gt_dos_current(cur, (int)sizeof cur);
     if (!strcmp(name, cur)) {           /* the saved theme again: the Workbench keeps (gets back) its own colours */
         gt_dos_desk_restore();
@@ -179,6 +178,7 @@ void gt_dos_preview_send(const char *name)
         gt_dos_load(name, &th);
         desk_preview_theme(&th);
     }
+    gt_dos_term_send(name);             /* after the pens, as in gt_dos_apply_saved */
 }
 
 void gt_dos_term_boot(void)
@@ -197,7 +197,6 @@ static int gt_dos_apply_saved(const char *name)
     int d;
     gt_dos_desk_restore();      /* the preview's colours go before the real apply */
     gt_dos_load(name, &th);
-    gt_dos_term_send(name);
     /* the native desktop theme (desk_dos.h) sets pens 0-3 through the Palette editor; the SetRGB32 mapping is the fallback when it is off or refused */
     d = desk_dos_apply(&th, 0, 0);
     if (d <= 0 || !(d & (1 << DT_PALETTE))) {
@@ -207,6 +206,9 @@ static int gt_dos_apply_saved(const char *name)
         wb_pens_apply(&th);
     }
     ipd_recolour();             /* ICON-AA-WRONG-BG: the held icon pens 32-47 follow the new theme live */
+    /* THEME-ENTER-OLD-COLOUR: last. A console picks its pens when it reads the theme, the nearest one when the screen has none free;
+     * with the old palette still loaded that is another role's pen, and its background stays wrong */
+    gt_dos_term_send(name);
     return 1;
 }
 

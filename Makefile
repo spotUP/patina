@@ -176,6 +176,7 @@ TEST_PY ?= python3.14
 PATINA_PY_TESTS := \
   tests/test_app_names.py \
   tests/test_ipd_no_dos_under_list.py \
+  tests/test_theme_text_after_pens.py \
   tests/test_help_man_sync.py \
   tests/test_make_link_lists.py \
   tests/test_dist_addons_flat.py \
