@@ -605,6 +605,14 @@ static void test_lf_profile_and_theme_lists(void)
     CHECK_INT(lf_profile_use(&io, "default"), LF_SET_OK);
 }
 
+/* AMCONF-NO-PROFILE-HEADER: keys before any [profile] header belong to the default profile */
+static void test_headerless_keys_are_default(void)
+{
+    am_prefs p;
+    amconf_parse("desktop-theme = off\n", 20, &p);
+    CHECK_INT(amconf_desk_master(&p), 0);
+}
+
 void suite_amconf_patina(void)
 {
     test_lf_setting_check_toggle();
@@ -616,4 +624,5 @@ void suite_amconf_patina(void)
     test_lf_theme_font_pick();
     test_lf_drawer_pick();
     test_lf_profile_and_theme_lists();
+    test_headerless_keys_are_default();
 }
