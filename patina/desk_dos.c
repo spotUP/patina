@@ -120,15 +120,20 @@ static void dk_snapshot_theme(void)
 
 static unsigned long dk_iprefs_idle_mask(void);
 static void dk_wait_iprefs(unsigned long idle_mask);
+static void dk_env_fix(const char *src, const char *env);
 unsigned long desk_dos_editor_waits;
 
 /* run one stock editor on a prefs file, USE: ENV: only, no window left behind. RL15 PATINA-WBPREFS-INUSE: a Workbench or WBPattern
  * USE is followed by the IPrefs idle wait here, the one place every editor run goes through: IPrefs opens ENV:Sys/Workbench.prefs
- * about 6.7 s later in its Workbench reset, and a second Workbench write in that window failed "object is in use" (Error 202). */
+ * about 6.7 s later in its Workbench reset, and a second Workbench write in that window failed "object is in use" (Error 202).
+ * DEEP-BACKDROP: WBPattern is not run at all. Every Patina process reads ENV:Sys/wbpattern.prefs when it loads a theme (gt_tile_pen), so a
+ * reader can hold the file at any moment of a pick; the stock editor then raises a Program Error that stops the pick until OK, and the old
+ * tile stays. dk_env_fix writes the same bytes and tries again while the file is in use. */
 static void dk_editor(const char *editor, const char *file)
 {
     char cmd[160], prog[80];
     unsigned long idle = 0;
+    int tile = !strcmp(editor, "WBPattern");
     BPTR in, out, sys = Lock((STRPTR)"ENV:Sys", ACCESS_READ);
     /* S92d gate R: a missing ENV:Sys (damaged boot ENV:) makes the editor raise a Program Error that blocks the ARexx port
      * until OK; recreate it, and when that fails skip the editor (the ENVARC copy was already written) */
@@ -138,8 +143,8 @@ static void dk_editor(const char *editor, const char *file)
         UnLock(sys);
     else
         return;
-    in = Open((STRPTR)"NIL:", MODE_OLDFILE);
-    out = Open((STRPTR)"NIL:", MODE_NEWFILE);
+    in = tile ? 0 : Open((STRPTR)"NIL:", MODE_OLDFILE);
+    out = tile ? 0 : Open((STRPTR)"NIL:", MODE_NEWFILE);
     strcpy(prog, "SYS:Prefs/");
     strcat(prog, editor);
     strcpy(cmd, prog);
@@ -149,7 +154,10 @@ static void dk_editor(const char *editor, const char *file)
     /* its $STACK cookie, floor 32768 (rule 6): under WBStartup the child gets 4096 otherwise */
     if (desk_editor_waits_iprefs(editor))
         idle = dk_iprefs_idle_mask(); /* before the editor: the Wait() IPrefs returns to when done */
-    SystemTags((STRPTR)cmd, SYS_Input, in, SYS_Output, out, NP_StackSize, pl_stack(prog, 32768), TAG_DONE);
+    if (tile)
+        dk_env_fix(file, "ENV:Sys/wbpattern.prefs");
+    else
+        SystemTags((STRPTR)cmd, SYS_Input, in, SYS_Output, out, NP_StackSize, pl_stack(prog, 32768), TAG_DONE);
     if (in)
         Close(in);
     if (out)
@@ -172,6 +180,25 @@ static int dk_screen_depth(void)
     if (IntuitionBase)
         CloseLibrary((struct Library *)IntuitionBase);
     return d;
+}
+
+/* DEEP-BACKDROP: the depth the backdrop tile's pen is chosen for. Picasso96 keeps the bytes per pixel in BitMap.Depth (4 on a 24 bit
+ * Workbench, measured), so only GetBitMapAttr tells a deep screen; up to 8 planes the depth stays dk_screen_depth's */
+static int dk_tile_depth(void)
+{
+    struct IntuitionBase *IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 39);
+    struct GfxBase *GfxBase = (struct GfxBase *)OpenLibrary((STRPTR)"graphics.library", 39);
+    struct Screen *scr = IntuitionBase && GfxBase ? ipd_lock_wb_screen() : 0;
+    int d = 0;
+    if (scr) {
+        d = (int)GetBitMapAttr(scr->RastPort.BitMap, BMA_DEPTH);
+        UnlockPubScreen(0, scr);
+    }
+    if (GfxBase)
+        CloseLibrary((struct Library *)GfxBase);
+    if (IntuitionBase)
+        CloseLibrary((struct Library *)IntuitionBase);
+    return d > 8 ? d : dk_screen_depth();
 }
 
 /* publish one part: a work copy for the editor, then the editor (its USE writes the ENV: file). Writing the ENV: file
@@ -850,7 +877,7 @@ static int dk_apply(const gtheme *th, char *why, int cap)
     }
     if (mask & (1u << DT_WBPATTERN)) {
         plen = dk_read("ENV:Sys/wbpattern.prefs", prev, sizeof prev);
-        len = desk_wbpattern_pick(th, depth > 3 ? 3 : depth, plen > 0 ? prev : 0, plen > 0 ? plen : 0, dk_pic_keep(prev, plen), buf, sizeof buf);
+        len = desk_wbpattern_pick(th, dk_tile_depth(), plen > 0 ? prev : 0, plen > 0 ? plen : 0, dk_pic_keep(prev, plen), buf, sizeof buf);
         ok &= dk_put("WBPattern", DK_WORK "/wbpattern.prefs", buf, len); /* dk_editor waits for IPrefs */
     }
     if ((mask & (1u << DT_POINTER)) && !dk_pointer_editor_ok()) {
@@ -1230,9 +1257,10 @@ static int dk_flat_pens(const gtheme *th)
     len = dk_palette_base(restore, pens, depth, buf, sizeof buf);
     UnLock(CreateDir((STRPTR)DK_WORK));
     if ((own || theme) && len > 0) {
+        int tdepth = dk_tile_depth();
         dk_flat_backdrop_take(buf, len);
         wlen = theme ? desk_palette_theme(buf, len, th, depth, flat, out, sizeof out)
-                     : desk_palette_set_rgb(buf, len, desk_backdrop_screen_pen(th->light, depth), depth, gt_darker(th), out, sizeof out);
+                     : desk_palette_set_rgb(buf, len, desk_backdrop_screen_pen(th->light, tdepth), depth, desk_backdrop_own_rgb(th, tdepth), out, sizeof out);
         if (wlen > 0) {
             if (wlen != len || memcmp(buf, out, wlen))
                 sync = 1;
@@ -1264,7 +1292,7 @@ static int dk_flat_pens(const gtheme *th)
         dk_live_want = -1;
     if (own) {
         plen = dk_read("ENV:Sys/wbpattern.prefs", prev, sizeof prev);
-        wlen = desk_wbpattern_pick(th, depth > 3 ? 3 : depth, plen > 0 ? prev : 0, plen > 0 ? plen : 0, dk_pic_keep(prev, plen), out, sizeof out);
+        wlen = desk_wbpattern_pick(th, dk_tile_depth(), plen > 0 ? prev : 0, plen > 0 ? plen : 0, dk_pic_keep(prev, plen), out, sizeof out);
         if (wlen > 0 && (wlen != plen || memcmp(out, prev, wlen)))
             dk_put("WBPattern", DK_WORK "/wbpattern.prefs", out, wlen);
     } else if (restore && taken) {
@@ -1822,18 +1850,25 @@ static void dk_fix_del(void *ud) { DeleteFile((STRPTR)((struct dk_fix *)ud)->env
 static void dk_fix_pause(void *ud) { (void)ud; Delay(DESK_IPREFS_POLL_TICKS); }
 
 /* checked and retried (desk_env_fix_run): IPrefs reading the file after the editor's USE refuses the open, which left the editor's rewrite */
-static void dk_env_fix_file(const char *dir, const char *env)
+static void dk_env_fix(const char *src, const char *env)
 {
     static const desk_fix_ops ops = { dk_fix_want, dk_fix_got, dk_fix_equal, dk_fix_copy, dk_fix_del, dk_fix_pause };
     struct dk_fix f;
     int r;
     f.env = env;
-    desk_copy_name(dir, env, f.name, sizeof f.name);
+    strcpy(f.name, src);
     r = desk_env_fix_run(&ops, &f, DK_RESET_SECS * 50 / DESK_IPREFS_POLL_TICKS);
     if (r < 0)
         desk_dos_env_fix_fails++;
     else if (r > 1)
         desk_dos_env_fix_retries += (unsigned long)(r - 1);
+}
+
+static void dk_env_fix_file(const char *dir, const char *env)
+{
+    char name[96];
+    desk_copy_name(dir, env, name, sizeof name);
+    dk_env_fix(name, env);
 }
 
 /* put the files of mask back from the copies in dir (T:patina-revert for Revert, the originals for "off"): each target's ENV: file is fed from
@@ -2260,9 +2295,7 @@ int desk_dos_start_apply(void)
     if (!mask && !flat)
         return 0;
     gt_dos_load_current(&th);
-    depth = dk_screen_depth();
-    if (depth > 3)
-        depth = 3;
+    depth = dk_tile_depth();   /* the tile's pen only; desk_wbpattern limits the tile itself to 3 planes */
     if (dk_read(DK_WBB_PREV, sv, 2) == 1)
         saved = sv[0] - '0';
     if (dk_read(DK_WBG_PREV, sv, 2) == 1)

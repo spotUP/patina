@@ -245,7 +245,13 @@ void desk_start_file_pens(int light, int flat, int palette_ok, unsigned char pen
 void desk_pen_plan_for(int light, int depth, desk_pen_plan *p)
 {
     p->button = desk_role_pen(light, DK_SELECTION);
-    p->backdrop = depth >= PT_DEPTH_MAX ? desk_role_pen(light, DK_BACKDROP) : DK_BG; /* FLAT-COLOUR-OVERHAUL: the backdrop role has its own pen; FILENAME-PEN: below 3 planes the shared darker pen (5) is off the screen and folds to DK_BG, the same rule as the 4-colour pen map */
+    /* DEEP-BACKDROP: a Workbench deeper than 8 planes has a 32 colour ColorMap (measured, 24 bit), and tile pens 4-7 go to the pens
+     * 2^depth-8+pen behind its end, which draw black. Only tile pens 0-3 exist there: the pen darker than the face in a dark theme, the
+     * one lighter than the face in a light theme (the two that differ from the window tone and keep the icon labels readable) */
+    if (depth > 8)
+        p->backdrop = light ? 2 : 1;
+    else
+        p->backdrop = depth >= PT_DEPTH_MAX ? desk_role_pen(light, DK_BACKDROP) : DK_BG; /* FLAT-COLOUR-OVERHAUL: the backdrop role has its own pen; FILENAME-PEN: below 3 planes the shared darker pen (5) is off the screen and folds to DK_BG, the same rule as the 4-colour pen map */
     if (depth >= 6) {
         p->icon_first = 32; p->icon_count = 16; p->icon_slot = 0;
     } else if (depth == 4) {
@@ -594,12 +600,17 @@ int desk_backdrop_pen_at(int light, int depth)
 
 /* FLAT-VIS-1: the screen pen the Workbench draws the ROOT tile's backdrop pen in. A 3-plane WBPattern tile names pens 0-7, and
  * Workbench maps them the way IPrefs maps palette.prefs entries (desk_palette_pen): 0-3 as they are, 4-7 to the last four pens
- * 2^depth - 8 + pen. On a Workbench deeper than 3 planes the backdrop (tile pen 7) is screen pen 2^depth-8+7 (255 on 8 planes), the
- * pen palette.prefs entry 7 sets, not pen 7. Below 3 planes the backdrop is the darker pen itself. */
+ * 2^depth - 8 + pen. On a Workbench of 4 to 8 planes the backdrop (tile pen 7) is screen pen 2^depth-8+7 (255 on 8 planes), the
+ * pen palette.prefs entry 7 sets, not pen 7. Above 8 planes the backdrop is a tile pen 0-3 (desk_pen_plan_for), drawn as it is. */
 int desk_backdrop_screen_pen(int light, int depth)
 {
     int p = desk_palette_pen(desk_backdrop_pen_at(light, depth), depth);
     return p >= 0 ? p : desk_backdrop_pen_at(light, depth);
+}
+
+uc_u32 desk_backdrop_own_rgb(const gtheme *t, int depth)
+{
+    return depth > 8 ? desk_pen_colour(t, desk_backdrop_pen_at(t->light, depth), 1) : gt_darker(t);
 }
 
 int desk_backdrop_pen(int light)
@@ -924,8 +935,7 @@ long desk_wbpattern_pick(const gtheme *t, int depth, const unsigned char *prev, 
     unsigned char data[PT_DATA], *at;
     const unsigned char *pic[3], *keep;
     long piclen[3], total = DK_HDR, klen;
-    int w;
-    (void)t;
+    int w, root = desk_backdrop_pen_at(t->light, depth);   /* DEEP-BACKDROP: the screen's own depth, before the tile's 3 plane limit */
     for (w = 0; w < 3; w++) {
         pic[w] = keep_pics ? prev_chunk(prev, prevlen, w, 0, &piclen[w]) : 0;
         total += pic[w] ? piclen[w] : PT_CHUNK;
@@ -945,7 +955,7 @@ long desk_wbpattern_pick(const gtheme *t, int depth, const unsigned char *prev, 
         }
         if (w == 0) {
             /* ROOT: one solid darker tone, no dots (dark_background is no pen under OD13) */
-            pattern_fill(data, depth, desk_backdrop_pen_at(t->light, depth));
+            pattern_fill(data, depth, root);
             pattern_chunk(at, 0, depth, data);
         } else if (w == 1) {
             /* DRAWER: the panel tone MT_BG, which is pen 0 (OD7) */
