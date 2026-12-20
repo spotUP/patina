@@ -19,6 +19,10 @@ root=${1:-${UPTERM_ROOT:-$(dirname "$here")}}
 parts="$*"
 [ -n "$parts" ] || parts="vtcon amiga-pi ixemul-vtcon upterm-ports neovim-amiga tmux-amiga cpython-amiga screen-amiga/src"
 
+pinned() {  # Patina and Winner are not in the workspace: the kit is built from the commit in tools/<name>.rev
+    echo "pinned $(awk '$1 == "commit" { print substr($2, 1, 7) }' "$here/tools/$1.rev")"
+}
+
 rev() {  # rev <dir>: "<branch> <commit>[+dirty]" or "none unknown"
     d=$1
     if ! c=$(git -C "$d" rev-parse --short HEAD 2>/dev/null); then
@@ -38,5 +42,6 @@ meta=$(rev "$root/upterm" | cut -d' ' -f2)
 echo "$head $vt $(date +%Y-%m-%d) (upterm $meta)"
 for p in $parts; do
     if [ "$p" = vtcon ]; then d=$here; else d=$root/$p; fi
-    echo "$p $(rev "$d")"
+    case $p in patina|winner) r=$(pinned "$p") ;; *) r=$(rev "$d") ;; esac
+    echo "$p $r"
 done
