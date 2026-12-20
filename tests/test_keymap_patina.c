@@ -107,7 +107,7 @@ static void the_shipped_keymap_loads_whole(void)
     }
     /* every shipped run: row is a line lf_shell_command can hand to `vsh -c "..."`: a double quote
      * in the row ends that argument, so the leaf refuses it ("the command line is not valid",
-     * Settings > Patina > Patina preferences shipped as run:"C:UP-Term-Prefs" PATINA); vsh
+     * Settings > Winner > Winner preferences shipped as run:"C:UP-Term-Prefs" PATINA); vsh
      * takes single quotes for a path with a space */
     for (i = 0; i < km.nbind; i++) {
         char line[512];
@@ -3859,16 +3859,16 @@ static void the_shipped_settings_patina_group_holds_rescan_preferences_font_and_
     CHECK(level_has(it, n, "Settings"));
     CHECK(root_has_group("Settings", 1));
     n = ix_level(&km, &x, "settings", "", it, TEST_LEVEL_MAX);
-    CHECK(level_has(it, n, "Patina") && level_has(it, n, "Palette"));
+    CHECK(level_has(it, n, "Winner") && level_has(it, n, "Palette"));
     for (g = 0; g < n; g++)
-        if (!strcmp(it[g].label, "Patina"))
+        if (!strcmp(it[g].label, "Winner"))
             found = 1;
     CHECK(found);
     n = ix_level(&km, &x, "settings.patina", "", it, TEST_LEVEL_MAX);
     for (g = 0, i = 0; i < sd_nsettings; i++)
         g += sd_settings[i].page == PG_PAGE_PATINA;
     CHECK_INT(n, g + 6); /* the page's table rows plus the six static rows (rescan, preferences, font, edit, two AI agent picks) */
-    CHECK(level_has(it, n, "Rescan apps") && level_has(it, n, "Patina preferences") &&
+    CHECK(level_has(it, n, "Rescan apps") && level_has(it, n, "Winner preferences") &&
           level_has(it, n, "Menu font") && level_has(it, n, "Edit menu") &&
           level_has(it, n, "AI Agent: Claude") && level_has(it, n, "AI Agent: pi"));
     for (i = 0; i < n; i++)
