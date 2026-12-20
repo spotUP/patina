@@ -656,7 +656,7 @@ static void test_round_aa(void)
 static void test_frame_keeps_text(void)
 {
     flat_gh g;
-    int s1, s2, i;
+    int s1 = 0, s2 = 0, i;   /* only their addresses are used; gcc warns about unset ones */
     unsigned char row[6] = { 0, 1, 0, 7, 5, 0 };
     memset(&g, 0, sizeof g);
     CHECK_INT(flat_gh_text_in(&g, &s1, 0, 0, 100, 100), 0);          /* nothing drawn yet */
