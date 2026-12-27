@@ -1069,6 +1069,8 @@ static int plain_string_at(struct Window *win, const LONG *b, int o[4])     /* 1
     struct Gadget *g;
     int n;
     for (g = win->FirstGadget, n = 0; g && n < 64; g = g->NextGadget, n++) {
+        if ((g->GadgetType & GTYP_GTYPEMASK) != GTYP_STRGADGET)     /* flat_plain_string_fill refuses every other type: no box for it */
+            continue;
         o[0] = g->LeftEdge + ((g->Flags & GFLG_RELRIGHT) ? win->Width - 1 : 0);
         o[1] = g->TopEdge + ((g->Flags & GFLG_RELBOTTOM) ? win->Height - 1 : 0);
         o[2] = g->Width + ((g->Flags & GFLG_RELWIDTH) ? win->Width : 0);
@@ -1090,7 +1092,7 @@ static void rf_strfill(flatshared *r, struct RastPort *rp, const LONG *b)
     if (rp->AreaPtSz || rp->FgPen != r->st.pen_back || !win || (win->Flags & WFLG_GIMMEZEROZERO))
         return;
     surf = flat_tx_surface(rp->Layer, rp->BitMap);
-    if (flat_gr_match(&r->st, &r->gr, surf, (int)b[0], (int)b[1], (int)b[2], (int)b[3]) || !plain_string_at(win, b, o))
+    if (!plain_string_at(win, b, o) || flat_gr_match(&r->st, &r->gr, surf, (int)b[0], (int)b[1], (int)b[2], (int)b[3]))
         return;
     pen = flat_input_pen(st_scr(r, win->WScreen), rp->BitMap ? rp->BitMap->Depth : 0);
     if (pen < 0)
@@ -1173,7 +1175,14 @@ static struct Gadget *border_button_at(struct RastPort *rp, int x0, int y0, int 
     struct Window *win = lay ? (struct Window *)lay->Window : NULL;
     struct Gadget *g;
     int n = 0, i;
-    if (!win || (win->Flags & WFLG_GIMMEZEROZERO))
+    if (!win || (win->Flags & WFLG_GIMMEZEROZERO) || x1 - x0 < 2 || y1 - y0 < 2)     /* flat_border_button wants 3 by 3 */
+        return NULL;
+    /* Every RectFill in a window asks here and nearly none is a gadget's box: four compares a gadget settle that before any
+     * gadget is classified. */
+    for (g = win->FirstGadget, i = 0; g && i < 64; g = g->NextGadget, i++)
+        if (g->LeftEdge == x0 && g->TopEdge == y0 && g->Width == x1 - x0 + 1 && g->Height == y1 - y0 + 1)
+            break;
+    if (!g || i == 64)
         return NULL;
     for (g = win->FirstGadget, i = 0; g && i < 64 && n < 32; g = g->NextGadget, i++) {
         if (!border_box(g, &b))
@@ -2537,8 +2546,8 @@ static int knob_thin(flatshared *r, struct Window *w, struct PropInfo *pi, int *
 
 /* FLAT-WALK-CAP-BUDGET: scroller_pen_of is split in three so the knob look-up (prop_knob, the deepest RectFill chain) runs under a
  * small frame: the box test and the pen decision each have their own frame, beside the look-up and not above it. That pays for the
- * walk counter in scroller_pen (4 bytes on this chain; make flat-budget). scroller_hit: 1 when fill box lies inside prop gadget g;
- * c = the container's top-left corner. */
+ * walk counter in scroller_pen (4 bytes on this chain; make flat-budget). scroller_hit: 1 when g is a prop gadget and fill box lies
+ * inside it; c = the container's top-left corner. The box goes first: the class test compares class names up the chain. */
 static int scroller_hit(struct Window *w, struct Gadget *g, const LONG *box, int *c)
 {
     struct PropInfo *pi = (struct PropInfo *)g->SpecialInfo;
@@ -2547,7 +2556,7 @@ static int scroller_hit(struct Window *w, struct Gadget *g, const LONG *box, int
     gy = g->TopEdge + ((g->Flags & GFLG_RELBOTTOM) ? w->Height - 1 : 0);
     gw = g->Width + ((g->Flags & GFLG_RELWIDTH) ? w->Width : 0);
     gh = g->Height + ((g->Flags & GFLG_RELHEIGHT) ? w->Height : 0);
-    if (box[0] < gx || box[1] < gy || box[2] >= gx + gw || box[3] >= gy + gh)
+    if (box[0] < gx || box[1] < gy || box[2] >= gx + gw || box[3] >= gy + gh || !gadget_has_propinfo(g))
         return 0;
     c[0] = gx + pi->LeftBorder; c[1] = gy + pi->TopBorder;
     return 1;
@@ -2586,7 +2595,7 @@ static int scroller_pen(flatshared *r, struct RastPort *rp, struct Window *w, co
     struct Gadget *g;
     int pen, n;
     for (g = w->FirstGadget, n = 0; g && n < 64; g = g->NextGadget, n++)
-        if (gadget_has_propinfo(g) && (pen = scroller_pen_of(r, rp, w, g, box, k)) >= 0) {
+        if ((pen = scroller_pen_of(r, rp, w, g, box, k)) >= 0) {
             if (r->slider && prop_arrows(w, g))
                 r->slider = 0;          /* C8-SCROLLER here, not in slider_note: two frames shallower on flat_rf_c's chain (flat budget) */
             return pen;

@@ -1048,12 +1048,11 @@ void flat_gr_add(flat_gr *g, const void *surf, int side, int x0, int y0, int x1,
 
 const flat_grbox *flat_gr_match(const flat_state *s, const flat_gr *g, const void *surf, int x0, int y0, int x1, int y1)
 {
-    int i;
-    if (!s->enabled || s->held || x1 < x0 || y1 < y0)
+    const flat_grbox *b = g->box, *end = b + FLAT_GR_N;
+    if (!surf || !s->enabled || s->held || x1 < x0 || y1 < y0)
         return 0;
-    for (i = 0; i < FLAT_GR_N; i++) {
-        const flat_grbox *b = &g->box[i];
-        if (b->surf && b->surf == surf && x0 >= b->x0 && y0 >= b->y0 && x1 <= b->x1 && y1 <= b->y1)
+    for (; b < end; b++) {
+        if (b->surf == surf && x0 >= b->x0 && y0 >= b->y0 && x1 <= b->x1 && y1 <= b->y1)
             return b;
     }
     return 0;
