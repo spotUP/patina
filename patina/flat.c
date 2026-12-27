@@ -551,6 +551,14 @@ static void clone_stack_free(void)
     }
 }
 
+/* The high-water scans read the private stack's whole untouched part twice, about 30000 bytes, which cost more than the glyph they
+ * follow. The first draws, which make the private images and go deepest, are all scanned; after them one draw in STK_SCAN is. */
+#define STK_SCAN 64
+static int clone_stack_scan(const flatshared *r)
+{
+    return r->cdraws < STK_SCAN || r->cdraws % STK_SCAN == 0;
+}
+
 /* Diagnostics, under cl_ss: the drawing task's free stack before the swap (least seen, and whose), the private stack high-water. */
 static void clone_stack_note(flatshared *r, int after)
 {
@@ -686,7 +694,8 @@ static int c2_clone(struct Hook *hk, Object *obj, Msg msg, int reg, ULONG which,
         clone_stack_note(r, 0);
         cl_arg.st = st_rp(r, d->imp_RPort); cl_arg.env = &env; cl_arg.rp = d->imp_RPort; cl_arg.rc = FLAT_CLONE_FAIL;
         flat_on_stack(clone_on_private, &cl_arg, &cl_sss);
-        clone_stack_note(r, 1);
+        if (clone_stack_scan(r))
+            clone_stack_note(r, 1);
         rc = cl_arg.rc;
     }
     if (got && rc == FLAT_CLONE_FAIL && env.why == CLONE_WHY_NONE)
