@@ -220,8 +220,25 @@ int flat_clone_draw(const flat_state *s, unsigned long which, unsigned long meth
 /* The arguments of flat_clone_draw as one struct: the draw hook passes a pointer (7 arguments, not 18), because every argument is
  * pushed on the stack of whatever task draws the window, and the flat budget caps that frame. flat_clone_draw is the same call with
  * the fields spelled out (the unit tests' form). */
+/* CLONE-SHAPE-CACHE: the glyph of a clone depends only on the image (its own Which and Size), the flat glyph it maps to, the
+ * image state and the box size: the private images never change once made. So its rectangles are kept after the first render, and
+ * later draws of the same shape paint them without the offscreen render, the ReadPixel loop and flat_clone_map. Rows of the same
+ * span are one rectangle. The pens are not part of a shape: they are chosen for every draw as before. */
+#define FLAT_SHAPES 32
+#define FLAT_SHAPE_RECTS 40         /* a glyph of more rectangles is not kept: it is rendered on every draw */
+typedef struct flat_shape_rect { uint8_t x0, y0, x1, y1; } flat_shape_rect;
+typedef struct flat_shape {
+    unsigned long which, image, size, ids;
+    int w, h, glyph, n;             /* glyph: pixels of the glyph (flat_clone_map's count), n: rectangles in r */
+    flat_shape_rect r[FLAT_SHAPE_RECTS];
+} flat_shape;
+typedef struct flat_shapes { flat_shape s[FLAT_SHAPES]; int n, next; } flat_shapes;    /* zeroed = empty; full: the oldest goes */
+/* The rectangles of the glyph pixels of map (w x h) in r: their number, -1 when they are more than cap */
+int flat_shape_rects(const uint8_t *map, int w, int h, flat_shape_rect *r, int cap);
 typedef struct flat_clone_in {
     unsigned long which, method, ids;
+    unsigned long image, size;      /* the image's own SYSIA_Which and SYSIA_Size: the key of shapes, unused without it */
+    flat_shapes *shapes;            /* the kept shapes, guarded by the caller like scratch; NULL: render on every draw */
     int ox, oy, w, h, frame_pen, knob_pen, text_pen, band_rows, edge_pen;
     int dbg_glyph, dbg_gpen, dbg_bpen;     /* out, diagnostics (S91): glyph pixels of the clone map, the pens chosen */
 } flat_clone_in;

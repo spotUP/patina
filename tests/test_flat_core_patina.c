@@ -2943,6 +2943,83 @@ static void test_refresh_never_recolours_a_drawn_pen(void)
     CHECK_INT(w.n, 4);                                          /* the old pens went back */
 }
 
+/* CLONE-SHAPE-CACHE: a kept shape paints the same pixels as the render it came from, in the pens of its own draw, without another
+ * render; another size, state, image or SYSIA_Size is another shape; a full table drops the oldest. */
+static int shape_draw(const flat_state *st, flat_shapes *t, unsigned long which, unsigned long size, unsigned long ids, int w, int h, int text_pen,
+                      flat_render_fn render)
+{
+    flat_clone_in in;
+    memset(&in, 0, sizeof in);
+    in.which = in.image = which; in.size = size; in.shapes = t; in.method = FLAT_IM_DRAW; in.ids = ids;
+    in.ox = 2; in.oy = 3; in.w = w; in.h = h; in.frame_pen = 'B'; in.knob_pen = -1; in.text_pen = text_pen; in.band_rows = h - 2; in.edge_pen = 'E';
+    cv_clear();
+    return flat_clone_draw_in(st, &in, render, 0, cv_fill, 0, g_scr);
+}
+
+static void test_clone_shape_cache(void)
+{
+    static flat_shapes t;
+    static char want[CV][CV + 1];
+    static uint8_t map[32 * 32];
+    static const struct { unsigned long which, ids; int w, h; flat_render_fn render; } d[] = {
+        { FLAT_W_CLOSE, 0, 9, 9, fake_render }, { FLAT_W_CLOSE, 1, 9, 9, fake_render }, { FLAT_W_DEPTH, 0, 24, 11, clip_render },
+        { FLAT_W_DEPTH, 5, 24, 14, v40_render }, { FLAT_W_ZOOM, 0, 20, 12, fake_render } };
+    flat_shape_rect r[FLAT_SHAPE_RECTS];
+    flat_state st;
+    int i, n, x, y;
+    glyph_state(&st);
+    st.enabled = 1;
+    g_render_fail = 0; g_clip_le = -1; g_v40_n = 0;
+    memset(&t, 0, sizeof t);
+    for (i = 0; i < (int)(sizeof d / sizeof d[0]); i++) {
+        CHECK_INT(shape_draw(&st, 0, d[i].which, 0, d[i].ids, d[i].w, d[i].h, 'T', d[i].render), FLAT_CLONE_OK);
+        memcpy(want, cv, sizeof want);
+        CHECK_INT(shape_draw(&st, &t, d[i].which, 0, d[i].ids, d[i].w, d[i].h, 'T', d[i].render), FLAT_CLONE_OK);
+        CHECK_INT(memcmp(want, cv, sizeof want), 0);                    /* the draw that keeps the shape */
+        n = g_render_calls;
+        CHECK_INT(shape_draw(&st, &t, d[i].which, 0, d[i].ids, d[i].w, d[i].h, 'T', d[i].render), FLAT_CLONE_OK);
+        CHECK_INT(g_render_calls, n);                                   /* kept: no render */
+        CHECK_INT(memcmp(want, cv, sizeof want), 0);                    /* and the same pixels */
+        CHECK_INT(shape_draw(&st, 0, d[i].which, 0, d[i].ids, d[i].w, d[i].h, 'U', d[i].render), FLAT_CLONE_OK);
+        memcpy(want, cv, sizeof want);
+        n = g_render_calls;
+        CHECK_INT(shape_draw(&st, &t, d[i].which, 0, d[i].ids, d[i].w, d[i].h, 'U', d[i].render), FLAT_CLONE_OK);
+        CHECK_INT(g_render_calls, n);
+        CHECK_INT(memcmp(want, cv, sizeof want), 0);                    /* another text pen: the same shape in the new pen */
+    }
+    n = g_render_calls;
+    shape_draw(&st, &t, FLAT_W_CLOSE, 0, 0, 10, 9, 'T', fake_render);
+    CHECK_INT(g_render_calls, n + 1);                                   /* another width */
+    shape_draw(&st, &t, FLAT_W_CLOSE, 1, 0, 9, 9, 'T', fake_render);
+    CHECK_INT(g_render_calls, n + 2);                                   /* another SYSIA_Size */
+    shape_draw(&st, &t, FLAT_W_CLOSE, 0, 2, 9, 9, 'T', fake_render);
+    CHECK_INT(g_render_calls, n + 3);                                   /* another state */
+    g_render_fail = 1;
+    CHECK_INT(shape_draw(&st, &t, FLAT_W_CLOSE, 7, 0, 9, 9, 'T', fake_render), FLAT_CLONE_FAIL);
+    g_render_fail = 0;
+    CHECK_INT(shape_draw(&st, &t, FLAT_W_CLOSE, 7, 0, 9, 9, 'T', fake_render), FLAT_CLONE_OK);   /* a failed render is never kept */
+    for (i = 0; i < FLAT_SHAPES; i++)
+        shape_draw(&st, &t, FLAT_W_ZOOM, 100 + (unsigned long)i, 0, 9, 9, 'T', fake_render);
+    CHECK_INT(t.n, FLAT_SHAPES);
+    n = g_render_calls;
+    shape_draw(&st, &t, FLAT_W_ZOOM, 100, 0, 9, 9, 'T', fake_render);
+    CHECK_INT(g_render_calls, n);                                       /* the full table holds the last FLAT_SHAPES */
+    shape_draw(&st, &t, FLAT_W_CLOSE, 0, 0, 9, 9, 'T', fake_render);
+    CHECK_INT(g_render_calls, n + 1);                                   /* and has dropped the oldest */
+    /* rows of one span are one rectangle; more rectangles than the cap are refused */
+    memset(map, 0, sizeof map);
+    for (y = 1; y < 7; y++)
+        for (x = 2; x < (y == 4 ? 7 : 5); x++)
+            map[y * 9 + x] = 1;
+    CHECK_INT(flat_shape_rects(map, 9, 9, r, FLAT_SHAPE_RECTS), 3);
+    CHECK(r[0].x0 == 2 && r[0].y0 == 1 && r[0].x1 == 4 && r[0].y1 == 3);
+    CHECK(r[1].x0 == 2 && r[1].y0 == 4 && r[1].x1 == 6 && r[1].y1 == 4);
+    CHECK(r[2].x0 == 2 && r[2].y0 == 5 && r[2].x1 == 4 && r[2].y1 == 6);
+    for (i = 0; i < 32 * 32; i++)
+        map[i] = (uint8_t)(((i / 32) + i) & 1);
+    CHECK_INT(flat_shape_rects(map, 32, 32, r, FLAT_SHAPE_RECTS), -1);
+}
+
 void suite_flat_core_patina(void)
 {
     test_list_text_writes_all_planes_on_our_ground();
@@ -2961,6 +3038,7 @@ void suite_flat_core_patina(void)
     test_clone_clip_depth_marker();
     test_clone_v40_inactive_takes_normal_shape();
     test_clone_band_rows_strip();
+    test_clone_shape_cache();
     test_scroller();
     test_slider();
     test_which_from_gtype();

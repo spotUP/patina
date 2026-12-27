@@ -218,6 +218,7 @@ static uint8_t cl_scratch[FLAT_CLONE_SCRATCH];     /* the grids: static (held un
 /* S32 CLONE-PRIVATE-IMAGE (flat_glyph.h): the private marker images. 3.2 sysiclass keeps the SYSIA_DrawInfo pointer and bakes
  * its pens at OM_NEW, so the marker DrawInfo is static (it outlives every private image) and dri_Depth is FLAT_CLONE_DEPTH. */
 static struct DrawInfo cl_di;
+static flat_shapes cl_shapes;                       /* CLONE-SHAPE-CACHE: the glyphs rendered so far, held under cl_ss */
 static flat_clone_key cl_keys[FLAT_CLONE_OBJS];
 static Object *cl_objs[FLAT_CLONE_OBJS];
 static int cl_nobj;
@@ -675,6 +676,7 @@ static int c2_clone(struct Hook *hk, Object *obj, Msg msg, int reg, ULONG which,
     got = AttemptSemaphore(&cl_ss);
     if (got) {                  /* cl_in is guarded by cl_ss like cl_scratch: off the draw task's stack */
         cl_in.which = which; cl_in.method = msg->MethodID; cl_in.ids = d->imp_State;
+        cl_in.image = raw_which; cl_in.size = env.size; cl_in.shapes = &cl_shapes;
         cl_in.ox = im->LeftEdge + d->imp_Offset.X; cl_in.oy = im->TopEdge + d->imp_Offset.Y; cl_in.w = im->Width; cl_in.h = im->Height;
         cl_in.frame_pen = p->frame; cl_in.knob_pen = p->knob; cl_in.text_pen = p->text; cl_in.band_rows = p->band; cl_in.edge_pen = p->edge;
     }

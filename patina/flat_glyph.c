@@ -459,6 +459,7 @@ int flat_clone_draw(const flat_state *s, unsigned long which, unsigned long meth
                     int w, int h, int frame_pen, int knob_pen, int text_pen, int band_rows, int edge_pen, flat_render_fn render, void *rctx, flat_fill_fn fill, void *fctx, uint8_t *scratch)
 {
     flat_clone_in in;
+    in.image = which; in.size = 0; in.shapes = 0;
     in.which = which; in.method = method; in.ids = ids; in.ox = ox; in.oy = oy; in.w = w; in.h = h;
     in.frame_pen = frame_pen; in.knob_pen = knob_pen; in.text_pen = text_pen; in.band_rows = band_rows; in.edge_pen = edge_pen;
     return flat_clone_draw_in(s, &in, render, rctx, fill, fctx, scratch);
@@ -474,17 +475,21 @@ static void clone_pens(const flat_state *s, const flat_clone_in *in, int state, 
     *bpen = flat_clone_pen(s, flat_glyph_box_role(s, grole, brole, in->frame_pen, in->knob_pen), in->frame_pen, in->knob_pen);
 }
 
-/* The box fill (title band rows, then the rest) and the glyph runs of the map. Also its own function (flat budget). */
+/* The box fill: title band rows, then the rest. Also its own function (flat budget). */
+static void clone_box(const flat_clone_in *in, int bpen, flat_fill_fn fill, void *fctx)
+{
+    int br = in->band_rows < 0 ? 0 : in->band_rows > in->h ? in->h : in->band_rows;
+    if (br > 0)
+        fill(fctx, in->ox, in->oy, in->ox + in->w - 1, in->oy + br - 1, bpen);
+    if (br < in->h)
+        fill(fctx, in->ox, in->oy + br, in->ox + in->w - 1, in->oy + in->h - 1, in->edge_pen >= 0 ? in->edge_pen : bpen);
+}
+
+/* The box and the glyph runs of the map. */
 static void clone_paint(const flat_clone_in *in, const uint8_t *map, int gpen, int bpen, flat_fill_fn fill, void *fctx)
 {
     int x, y;
-    {
-        int br = in->band_rows < 0 ? 0 : in->band_rows > in->h ? in->h : in->band_rows;
-        if (br > 0)
-            fill(fctx, in->ox, in->oy, in->ox + in->w - 1, in->oy + br - 1, bpen);
-        if (br < in->h)
-            fill(fctx, in->ox, in->oy + br, in->ox + in->w - 1, in->oy + in->h - 1, in->edge_pen >= 0 ? in->edge_pen : bpen);
-    }
+    clone_box(in, bpen, fill, fctx);
     for (y = 0; y < in->h; y++)
         for (x = 0; x < in->w; x++)
             if (map[y * in->w + x]) {
@@ -496,14 +501,83 @@ static void clone_paint(const flat_clone_in *in, const uint8_t *map, int gpen, i
             }
 }
 
+int flat_shape_rects(const uint8_t *map, int w, int h, flat_shape_rect *r, int cap)
+{
+    int x, y, x1, i, n = 0;
+    for (y = 0; y < h; y++)
+        for (x = 0; x < w; x = x1 + 1) {
+            x1 = x;
+            if (!map[y * w + x])
+                continue;
+            while (x1 + 1 < w && map[y * w + x1 + 1])
+                x1++;
+            for (i = 0; i < n && !(r[i].y1 == y - 1 && r[i].x0 == x && r[i].x1 == x1); i++)
+                ;                           /* the same span one row up: that rectangle grows */
+            if (i == n) {
+                if (n == cap)
+                    return -1;
+                r[i].x0 = (uint8_t)x; r[i].x1 = (uint8_t)x1; r[i].y0 = (uint8_t)y;
+                n++;
+            }
+            r[i].y1 = (uint8_t)y;
+        }
+    return n;
+}
+
+/* CLONE-SHAPE-CACHE (flat_glyph.h): the kept shape of this draw, NULL when there is none */
+static const flat_shape *shape_find(const flat_clone_in *in)
+{
+    const flat_shape *s = in->shapes ? in->shapes->s : 0;
+    int i;
+    for (i = 0; s && i < in->shapes->n; i++, s++)
+        if (s->which == in->which && s->image == in->image && s->size == in->size && s->ids == in->ids && s->w == in->w && s->h == in->h)
+            return s;
+    return 0;
+}
+
+static void shape_keep(const flat_clone_in *in, const uint8_t *map)
+{
+    flat_shapes *t = in->shapes;
+    flat_shape *s;
+    int n;
+    if (!t)
+        return;
+    s = &t->s[t->next];
+    n = flat_shape_rects(map, in->w, in->h, s->r, FLAT_SHAPE_RECTS);
+    s->which = in->which; s->image = in->image; s->size = in->size; s->ids = in->ids;
+    s->w = n < 0 ? 0 : in->w;               /* too many rectangles: no draw has width 0, so the slot answers none */
+    s->h = in->h; s->glyph = in->dbg_glyph; s->n = n;
+    if (n < 0)
+        return;                             /* next stays: the slot is written again */
+    t->next = (t->next + 1) % FLAT_SHAPES;
+    if (t->n < FLAT_SHAPES)
+        t->n++;
+}
+
+static void shape_paint(const flat_clone_in *in, const flat_shape *s, int gpen, int bpen, flat_fill_fn fill, void *fctx)
+{
+    const flat_shape_rect *r = s->r;
+    int i;
+    clone_box(in, bpen, fill, fctx);
+    for (i = 0; i < s->n; i++, r++)
+        fill(fctx, in->ox + r->x0, in->oy + r->y0, in->ox + r->x1, in->oy + r->y1, gpen);
+}
+
 int flat_clone_draw_in(const flat_state *s, flat_clone_in *in, flat_render_fn render, void *rctx, flat_fill_fn fill, void *fctx, uint8_t *scratch)
 {
     uint8_t *grid = scratch, *map = scratch + FLAT_CLONE_MAX * FLAT_CLONE_MAX;
+    const flat_shape *kept;
     int state, gpen, bpen;
     if (!fill || !render || !scratch || !flat_clone_route(s, in->which, in->method) ||
         in->w < FLAT_GLYPH_MIN_SIZE || in->h < FLAT_GLYPH_MIN_SIZE || in->w > FLAT_CLONE_MAX || in->h > FLAT_CLONE_MAX)
         return FLAT_CLONE_NO;
     state = flat_glyph_state(in->ids);
+    if ((kept = shape_find(in)) != 0) {
+        clone_pens(s, in, state, &gpen, &bpen);
+        in->dbg_glyph = kept->glyph; in->dbg_gpen = gpen; in->dbg_bpen = bpen;
+        shape_paint(in, kept, gpen, bpen, fill, fctx);
+        return FLAT_CLONE_OK;
+    }
     memset(grid, 0, (size_t)(in->w * in->h));
     /* No glyph pixel is a failed clone, not a plain box: OS 3.2's sysiclass returns 1 from IM_DRAW for the window gadgets
      * yet puts nothing in our offscreen rastport, and drawing that empty map painted the active close/depth/zoom boxes solid. */
@@ -523,6 +597,7 @@ int flat_clone_draw_in(const flat_state *s, flat_clone_in *in, flat_render_fn re
         return FLAT_CLONE_FAIL;
     clone_pens(s, in, state, &gpen, &bpen);
     in->dbg_gpen = gpen; in->dbg_bpen = bpen;
+    shape_keep(in, map);
     clone_paint(in, map, gpen, bpen, fill, fctx);
     return FLAT_CLONE_OK;
 }
