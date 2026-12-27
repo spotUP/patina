@@ -119,6 +119,65 @@ static int fake_pen(void *u, int fgpen, int bgpen, int k)
     return 10 + k;
 }
 
+/* LABEL-AA-BYTES: the byte path of a pen screen gives the pixels of icl_mask, icl_fg, icl_coverage and icl_blend_pens, for
+ * glyph-like patterns over one and over changing background pens, in both draw modes */
+static int shade_pen(void *u, int fgpen, int bgpen, int k)
+{
+    (*(int *)u)++;
+    return k == 3 && (bgpen & 1) ? fgpen : bgpen == 9 ? -1 : 20 + k + bgpen;
+}
+
+static void t_bytes(void)
+{
+    static uint32_t before[40 * 12], after[40 * 12], want[40 * 12];
+    static uint8_t b8[48 * 12], a8[48 * 12], mask[40 * 12], mask8[40 * 12], cov[40 * 12];
+    int round, x, y, i, w, h, jam2, n = aa_ink_shades_for_depth(8), calls, asked, changed, fg8, partial, first, last;
+    icl_edge e;
+    unsigned seed = 1;
+    uint32_t fg;
+    for (round = 0; round < 400; round++) {
+        w = 1 + (int)(seed % 40); h = 1 + round % 12; jam2 = round & 1;
+        memset(a8, 0xEE, sizeof a8);
+        for (y = i = 0; y < h; y++)
+            for (x = 0; x < w; x++, i++) {
+                int ink;
+                seed = seed * 1103515245u + 12345u;
+                ink = round < 4 ? 0 : ((seed >> 16) & 7) < (unsigned)(round % 7);
+                before[i] = round & 2 ? 7 + ((seed >> 20) & 3) : 7;
+                after[i] = ink ? 3 : before[i];
+                b8[y * 48 + x] = (uint8_t)before[i]; a8[y * 48 + x] = (uint8_t)after[i];
+            }
+        icl_mask(jam2, 1, before, after, 3, 0, w * h, mask);
+        fg8 = icl_mask8(jam2, b8, a8, 48, w, h, 3, mask8);
+        CHECK(memcmp(mask, mask8, (size_t)(w * h)) == 0);
+        if (!icl_fg(mask, after, w * h, &fg)) {
+            CHECK_INT(fg8, -1);
+            continue;
+        }
+        CHECK_INT(fg8, (int)fg);
+        partial = icl_coverage(mask, w, h, cov);
+        calls = asked = 0;
+        changed = icl_blend_pens(cov, after, 3, n, shade_pen, &calls, w * h, want);
+        e.px = a8; e.mask = mask8; e.stride = 48; e.w = w; e.h = h; e.fgpen = 3; e.n = n; e.pen_for = shade_pen; e.u = &asked;
+        CHECK_INT(icl_edges8(&e), partial ? changed : -1);
+        CHECK(asked <= calls);
+        first = h; last = -1;
+        for (y = i = 0; y < h; y++)
+            for (x = 0; x < 48; x++) {
+                CHECK_INT(a8[y * 48 + x], x < w ? (int)want[i] : 0xEE);         /* the padding is not touched */
+                if (x < w) {
+                    if (want[i] != after[i]) {
+                        first = first < y ? first : y;
+                        last = y;
+                    }
+                    i++;
+                }
+            }
+        CHECK_INT(e.y0, first);
+        CHECK_INT(e.y1, last);
+    }
+}
+
 static void t_pens(void)
 {
     uint8_t cov[16];
@@ -447,6 +506,7 @@ void suite_iclabel(void)
     t_coverage();
     t_blend_rgb();
     t_pens();
+    t_bytes();
     t_cache();
     t_cache_full_no_obtain();
     t_pens_persist();

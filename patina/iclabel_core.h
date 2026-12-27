@@ -68,6 +68,24 @@ typedef int (*icl_pen_fn)(void *u, int fgpen, int bgpen, int k);
 int icl_blend_pens(const uint8_t *cov, const uint32_t *after, int fgpen, int n, icl_pen_fn pen_for, void *u, int count,
                    uint32_t *out);
 
+/* The same on a pen screen's own bytes (LABEL-AA-BYTES): rows stride apart, as ReadPixelArray8 leaves them and WritePixelArray8 takes them,
+ * so a label is not widened to one long a pixel and back. icl_mask8 is icl_mask (exact) and icl_fg: the mask (w bytes a row, as
+ * icl_coverage takes it) and the pen of the first glyph pixel, -1 when there is none. icl_edges8 is icl_coverage and icl_blend_pens:
+ * it writes the changed pens into e->px and their first and last row into e->y0, e->y1. Returns the pixels changed, -1 when no pixel
+ * is partly covered. pen_for is asked once for a run of pixels over the same pen. The call's arguments and state are one struct, which
+ * flat.c keeps off the drawing task's stack (S62-FLAT-RF-TX-BUDGET). */
+typedef struct {
+    uint8_t *px;                /* the box in pens */
+    const uint8_t *mask;
+    int stride, w, h, fgpen, n;
+    icl_pen_fn pen_for;
+    void *u;
+    int y0, y1;
+    int bg, p[2], k[2], partial;    /* icl_edges8's own: the pen under the last edge pixel, its two shades and their steps */
+} icl_edge;
+int icl_mask8(int jam2, const uint8_t *before, const uint8_t *after, int stride, int w, int h, int apen, uint8_t *mask);
+int icl_edges8(icl_edge *e);
+
 /* The shade pen cache: one entry per (fg pen, bg pen, step) and the colours it was made for, so a palette change
  * re-obtains. obtained = the pen came from ObtainBestPen and is released on unload. */
 #define ICL_CACHE 32

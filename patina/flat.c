@@ -2179,24 +2179,23 @@ static int ground_box_keep(flatshared *r, struct RastPort *rp, int x0, int y0, i
     return 1;
 }
 
-static void icl_read(struct RastPort *rp, int rtg, int x, int y, int w, int h, uint32_t *dst)
+static void icl_read(struct RastPort *rp, int x, int y, int w, int h, uint32_t *dst)
 {
     int i, n = w * h;
-    if (rtg) {
-        vr_cgx_read_pixels(icl_cgx, rp, (UWORD)x, (UWORD)y, dst, 0, 0, (UWORD)(w * 4), (UWORD)w, (UWORD)h, VR_RECTFMT_RGBA);
-        for (i = 0; i < n; i++)
-            dst[i] >>= 8;
-    } else {
-        int pw = ((w + 15) >> 4) << 4, xx, yy;
-        ReadPixelArray8(rp, (UWORD)x, (UWORD)y, (UWORD)(x + w - 1), (UWORD)(y + h - 1), icl_p8, &icl_trp);
-        for (yy = 0; yy < h; yy++)
-            for (xx = 0; xx < w; xx++)
-                dst[yy * w + xx] = icl_p8[yy * pw + xx];
-    }
+    vr_cgx_read_pixels(icl_cgx, rp, (UWORD)x, (UWORD)y, dst, 0, 0, (UWORD)(w * 4), (UWORD)w, (UWORD)h, VR_RECTFMT_RGBA);
+    for (i = 0; i < n; i++)
+        dst[i] >>= 8;
+}
+
+/* The box b in pens, one byte a pixel, rows ICL_ROW(w) apart (ReadPixelArray8's layout) */
+#define ICL_ROW(w) ((((w) + 15) >> 4) << 4)
+static void icl_read8(struct RastPort *rp, const int *b, uint8_t *dst)
+{
+    ReadPixelArray8(rp, (UWORD)b[0], (UWORD)b[1], (UWORD)(b[0] + b[2] - 1), (UWORD)(b[1] + b[3] - 1), dst, &icl_trp);
 }
 
 /* S62-FLAT-RF-TX-BUDGET: icl_label runs on the stack of whichever task calls Text; it is split so no frame holds more than its
- * own step (icl_box: the ink box; icl_run: draw, read, mask; icl_write: blend and write). */
+ * own step (icl_box: the ink box; icl_run / icl_run8: draw, read, mask; icl_write / icl_edges8 and icl_put8: blend and write). */
 
 /* The label's ink box b = x, y, w, h (TextExtent at the pen) when icl_accept takes it (ui-antialias on, the window box) */
 static int icl_box(flatshared *r, struct RastPort *rp, struct Window *w, CONST_STRPTR str, ULONG count, int *b)
@@ -2220,51 +2219,59 @@ static int icl_box(flatshared *r, struct RastPort *rp, struct Window *w, CONST_S
     return icl_accept(r->st.aa, rp->DrawMode, rp->FgPen, rp->BgPen, b[0], b[1], b[2], b[3], il, it, ir, ib);
 }
 
-/* The blended edges of the label in box b, ink colour fg, written back over the stock glyphs */
-static void icl_write(struct RastPort *rp, const int *b, int depth, uint32_t fg, icl_cx *icx)
+/* True colour: the blended edges of the label in box b, ink colour fg, written back over the stock glyphs */
+static void icl_write(struct RastPort *rp, const int *b, uint32_t fg)
 {
     int n = b[2] * b[3], i;
-    if (depth > 8) {
-        if (icl_blend_rgb(icl_cv, icl_after, fg, n, icl_out) > 0) {
-            for (i = 0; i < n; i++)
-                icl_out[i] = (icl_out[i] << 8) | 0xFF;
-            vr_cgx_write_pixels(icl_cgx, icl_out, 0, 0, (UWORD)(b[2] * 4), rp, (UWORD)b[0], (UWORD)b[1], (UWORD)b[2], (UWORD)b[3], VR_RECTFMT_RGBA);
-        }
-    } else {
-        if (icl_blend_pens(icl_cv, icl_after, (int)fg, aa_ink_shades_for_depth(depth), icl_pen_for, icx, n, icl_out) > 0) {
-            int pw = ((b[2] + 15) >> 4) << 4, xx, yy;
-            for (yy = 0; yy < b[3]; yy++)
-                for (xx = 0; xx < b[2]; xx++)
-                    icl_p8[yy * pw + xx] = (uint8_t)icl_out[yy * b[2] + xx];
-            WritePixelArray8(rp, (UWORD)b[0], (UWORD)b[1], (UWORD)(b[0] + b[2] - 1), (UWORD)(b[1] + b[3] - 1), icl_p8, &icl_trp);
-        }
-        /* The shade pens stay obtained (icl_pc, bound to this screen identity): a pen freed here would go to the next client,
-         * which recolours it under the glyph pixels already drawn (red in the grey antialias). */
+    if (icl_blend_rgb(icl_cv, icl_after, fg, n, icl_out) > 0) {
+        for (i = 0; i < n; i++)
+            icl_out[i] = (icl_out[i] << 8) | 0xFF;
+        vr_cgx_write_pixels(icl_cgx, icl_out, 0, 0, (UWORD)(b[2] * 4), rp, (UWORD)b[0], (UWORD)b[1], (UWORD)b[2], (UWORD)b[3], VR_RECTFMT_RGBA);
     }
 }
 
-/* Under icl_ss: stock Text in box b, the pixels before and after, the ink mask and coverage, then icl_write */
-/* 1 = the caller runs icl_write with *fg (kept out of this frame: FLAT-BUDGET-MAIN, the tx_c chain) */
-static int icl_run(flatshared *r, struct RastPort *rp, CONST_STRPTR str, ULONG count, const int *b, int depth, icl_cx *icx,
-                   uint32_t *fg)
+/* A pen screen: the edge pixels of the label in icl_p8 (its mask in icl_mk, ink pen fg) take their shade pens in icl_edges8 and the
+ * rows that changed go back over the stock glyphs (icl_put8). icl_label calls the three steps itself, so no frame of theirs lies above
+ * the shade pen look-up. The shade pens stay obtained (icl_pc, bound to this screen identity): a pen freed here would go to the next
+ * client, which recolours it under the glyph pixels already drawn (red in the grey antialias). */
+static icl_edge icl_ed;                 /* under icl_ss, like icl_p8 */
+
+static void icl_edge_set(const int *b, int depth, int fg, icl_cx *icx)
 {
-    int n = b[2] * b[3], rtg = depth > 8, jam2 = (rp->DrawMode & JAM2) != 0;
-    if (!rtg) {
-        icl_trp_set(rp, depth);
-    }
+    icl_ed.px = icl_p8; icl_ed.mask = icl_mk; icl_ed.stride = ICL_ROW(b[2]); icl_ed.w = b[2]; icl_ed.h = b[3];
+    icl_ed.fgpen = fg; icl_ed.n = aa_ink_shades_for_depth(depth); icl_ed.pen_for = icl_pen_for; icl_ed.u = icx;
+}
+
+static void icl_put8(struct RastPort *rp, const int *b)
+{
+    WritePixelArray8(rp, (UWORD)b[0], (UWORD)(b[1] + icl_ed.y0), (UWORD)(b[0] + b[2] - 1), (UWORD)(b[1] + icl_ed.y1),
+                     icl_p8 + icl_ed.y0 * icl_ed.stride, &icl_trp);
+}
+
+/* Under icl_ss: stock Text in box b, the pixels before and after, the ink mask and coverage */
+/* 1 = the caller runs icl_write with *fg (kept out of this frame: FLAT-BUDGET-MAIN, the tx_c chain) */
+static int icl_run(flatshared *r, struct RastPort *rp, CONST_STRPTR str, ULONG count, const int *b, icl_cx *icx, uint32_t *fg)
+{
+    int n = b[2] * b[3], jam2 = (rp->DrawMode & JAM2) != 0;
     if (!jam2)
-        icl_read(rp, rtg, b[0], b[1], b[2], b[3], icl_before);
+        icl_read(rp, b[0], b[1], b[2], b[3], icl_before);
     ((textfn)r->tsw.saved)(rp, str, count, (struct Library *)GfxBase);
-    icl_read(rp, rtg, b[0], b[1], b[2], b[3], icl_after);
-    if (rtg)
-        icl_mask(jam2, 0, icl_before, icl_after, icl_rgb(icx->cm, rp->FgPen), icl_rgb(icx->cm, rp->BgPen), n, icl_mk);
-    else
-        icl_mask(jam2, 1, icl_before, icl_after, rp->FgPen, rp->BgPen, n, icl_mk);
-    if (!icl_fg(icl_mk, icl_after, n, fg) || !icl_coverage(icl_mk, b[2], b[3], icl_cv)) {
-        r->lskip++;
-        return 0;
-    }
-    return 1;
+    icl_read(rp, b[0], b[1], b[2], b[3], icl_after);
+    icl_mask(jam2, 0, icl_before, icl_after, icl_rgb(icx->cm, rp->FgPen), icl_rgb(icx->cm, rp->BgPen), n, icl_mk);
+    return icl_fg(icl_mk, icl_after, n, fg) && icl_coverage(icl_mk, b[2], b[3], icl_cv);
+}
+
+/* The same on a pen screen: the pens after the text in icl_p8, the mask in icl_mk. Returns the ink pen, -1 when nothing was drawn.
+ * icl_before holds the pens before it: ICL_MAXPX longs, room for the padded rows of any accepted box. */
+static int icl_run8(flatshared *r, struct RastPort *rp, CONST_STRPTR str, ULONG count, const int *b, int depth)
+{
+    int jam2 = (rp->DrawMode & JAM2) != 0;
+    icl_trp_set(rp, depth);
+    if (!jam2)
+        icl_read8(rp, b, (uint8_t *)icl_before);
+    ((textfn)r->tsw.saved)(rp, str, count, (struct Library *)GfxBase);
+    icl_read8(rp, b, icl_p8);
+    return icl_mask8(jam2, (uint8_t *)icl_before, icl_p8, ICL_ROW(b[2]), b[2], b[3], rp->FgPen, icl_mk);
 }
 
 /* 1 = the label was drawn here (stock Text inside, edges blended or not); 0 = the caller draws stock */
@@ -2272,7 +2279,7 @@ static int icl_label(flatshared *r, struct RastPort *rp, CONST_STRPTR str, ULONG
 {
     struct Window *w;
     icl_cx icx;
-    int b[4], depth;
+    int b[4], depth, ok;
     uint32_t fg;
     if (!icl_ready || !rp->Layer || !rp->Layer->Window || !rp->Font || !rp->BitMap || count == 0)
         return 0;
@@ -2303,10 +2310,21 @@ static int icl_label(flatshared *r, struct RastPort *rp, CONST_STRPTR str, ULONG
                 ReleasePen(icx.cm, (ULONG)icl_rel[j]);
         }
     }
-    if (icl_run(r, rp, str, count, b, depth, &icx, &fg)) {
-        icl_write(rp, b, depth, fg, &icx);
+    if (depth <= 8) {
+        ok = icl_run8(r, rp, str, count, b, depth);         /* the ink pen */
+        if (ok >= 0) {
+            icl_edge_set(b, depth, ok, &icx);
+            ok = icl_edges8(&icl_ed);
+            if (ok > 0)
+                icl_put8(rp, b);
+        }
+        ok = ok >= 0;                                       /* -1: nothing drawn, or no edge to blend */
+    } else if ((ok = icl_run(r, rp, str, count, b, &icx, &fg)) != 0)
+        icl_write(rp, b, fg);
+    if (ok)
         r->labels++;
-    }
+    else
+        r->lskip++;
     ReleaseSemaphore(&icl_ss);
     return 1;
 }

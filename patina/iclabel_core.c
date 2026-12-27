@@ -144,6 +144,76 @@ int icl_blend_pens(const uint8_t *cov, const uint32_t *after, int fgpen, int n, 
     return changed;
 }
 
+int icl_mask8(int jam2, const uint8_t *before, const uint8_t *after, int stride, int w, int h, int apen, uint8_t *mask)
+{
+    int x, y, fg = -1;
+    for (y = 0; y < h; y++) {
+        for (x = 0; x < w; x++) {
+            int g = jam2 ? after[x] == apen : after[x] != before[x];
+            mask[x] = (uint8_t)g;
+            if (g && fg < 0)
+                fg = after[x];
+        }
+        mask += w; after += stride; before += jam2 ? 0 : stride;
+    }
+    return fg;
+}
+
+/* The pen for an edge pixel over pen bg, c = 1 when more than one glyph corner reaches it. e->p keeps pen_for's answers over the
+ * pen e->bg (-2 = not asked). */
+static int edge_pen(icl_edge *e, int bg, int c)
+{
+    if (e->k[c] <= 0)
+        return -1;
+    if (bg != e->bg) {
+        e->bg = bg;
+        e->p[0] = e->p[1] = -2;
+    }
+    if (e->p[c] == -2)
+        e->p[c] = e->k[c] >= e->n + 1 ? e->fgpen : e->pen_for(e->u, e->fgpen, bg, e->k[c]);
+    return e->p[c];
+}
+
+/* One row of pixels: m its mask, up and dn the masks of the rows beside it */
+static int edges_row8(icl_edge *e, uint8_t *px, const uint8_t *m, const uint8_t *up, const uint8_t *dn)
+{
+    int x, v, changed = 0;
+    for (x = 0; x < e->w; x++) {
+        if (m[x] || !(v = up[x] + dn[x]))
+            continue;
+        v *= (x > 0 && m[x - 1]) + (x < e->w - 1 && m[x + 1]);      /* the inner glyph corners the pixel sits in (icl_corners) */
+        if (!v)
+            continue;
+        e->partial = 1;
+        v = edge_pen(e, px[x], v > 1);
+        if (v >= 0 && v != px[x]) {
+            px[x] = (uint8_t)v;
+            changed++;
+        }
+    }
+    return changed;
+}
+
+int icl_edges8(icl_edge *e)
+{
+    static const uint8_t none[ICL_MAXW];    /* the rows above the first and below the last */
+    const uint8_t *m = e->mask;
+    int y, c, changed = 0;
+    e->bg = -1; e->partial = 0;
+    e->k[0] = aa_ink_index(ICL_COV_ONE, e->n); e->k[1] = aa_ink_index(ICL_COV_TWO, e->n);
+    e->y0 = e->h; e->y1 = -1;
+    for (y = 0; y < e->h; y++, m += e->w) {
+        c = edges_row8(e, e->px + y * e->stride, m, y ? m - e->w : none, y < e->h - 1 ? m + e->w : none);
+        if (!c)
+            continue;
+        if (e->y1 < 0)
+            e->y0 = y;
+        e->y1 = y;
+        changed += c;
+    }
+    return e->partial ? changed : -1;
+}
+
 void icl_cache_clear(icl_pencache *c)
 {
     memset(c, 0, sizeof(*c));
